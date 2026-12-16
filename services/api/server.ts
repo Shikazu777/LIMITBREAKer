@@ -1,0 +1,165 @@
+import {createServer} from 'node:http'
+import {createHash,randomBytes,randomUUID,scryptSync,timingSafeEqual} from 'node:crypto'
+import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import {resolve,extname} from 'node:path'
+import {database,guard} from './store.ts'
+import {create,view,play,str,type Body} from './game.ts'
+import {life,classes,stats,DAY,type Player} from '../../packages/rules.ts'
+import {exercises} from '../../packages/pose.ts'
+process.umask(0o077)
+const root=fileURLToPath(new URL('../../',import.meta.url))
+mkdirSync(root+'.dev/mail',{recursive:true})
+const demo=process.env.DEMO==='1'
+const s=database(root+'.dev/'+(demo?'demo':'game')+'.sqlite')
+const digest=(value:string)=>createHash('sha256').update(value).digest('hex')
+const key=()=>randomBytes(32).toString('hex')
+function password(value:string,salt:string){
+ guard(typeof value==='string'&&value.length>=10&&value.length<=128,'Use 10–128 characters.')
+ return scryptSync(value,salt,64).toString('hex')
+}
+function session(id:string,now:number){
+ const token=key()
+ s.run('INSERT INTO tokens VALUES(?,?,?)',digest(token),id,now+14*DAY)
+ return {token}
+}
+function issue(uid:string,email:string,purpose:string,now:number){
+ const code=randomBytes(8).toString('hex')
+ s.run('INSERT OR REPLACE INTO codes VALUES(?,?,?,?)',uid,digest(code),now+15*60000,purpose)
+ writeFileSync(root+'.dev/mail/'+digest(email)+'.json',JSON.stringify({email,purpose,code,expires:new Date(now+15*60000)}))
+}
+function auth(action:string,b:Body,now:number){
+ guard(!demo,'The demo database only supports the sample account.')
+ const email=str(b.email,254).toLowerCase()
+ guard(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'Enter a valid email address.')
+ const u=s.one('SELECT * FROM users WHERE email=?',email)
+ if(action==='register'){
+ guard(!u,'Email already registered. Sign in or recover access.')
+ const id=randomUUID(),salt=key()
+ s.run('INSERT INTO users(id,email,salt,hash) VALUES(?,?,?,?)',id,email,salt,password(b.password,salt))
+ issue(id,email,'verify',now);return {sent:true}
+ }
+ if(action==='recover'){
+ if(u)issue(u.id,email,'reset',now)
+ return {sent:true}
+ }
+ if(action==='login'){
+ const hash=password(b.password,u?.salt??'missing')
+ guard(u&&timingSafeEqual(Buffer.from(u.hash),Buffer.from(hash)),'Invalid login.')
+ if(!u.verified){issue(u.id,email,'verify',now);return {sent:true}}
+ }else{
+ guard(u&&s.one('SELECT uid FROM codes WHERE uid=? AND digest=? AND purpose=? AND until>?',u.id,digest(str(b.code)),action,now),'Invalid or expired code.')
+ if(action==='reset'){
+ const salt=key()
+ s.run('UPDATE users SET hash=?,salt=? WHERE id=?',password(b.password,salt),salt,u.id)
+ s.run('DELETE FROM tokens WHERE uid=?',u.id)
+ }
+ s.run('DELETE FROM codes WHERE uid=?',u.id)
+ s.run('UPDATE users SET verified=1 WHERE id=?',u.id)
+ }
+ return session(u.id,now)
+}
+function dispatch(action:string,b:Body,token:string,now:number):any{
+ if(['register','login','verify','recover','reset'].includes(action))return auth(action,b,now)
+ if(action==='demo'){
+ if(!demo)return {demo:false}
+ if(!s.one('SELECT id FROM users WHERE id=?','demo')){
+ const p=create({age:21,name:'Hunter',mode:'Balanced',path:'Shadow',experience:'Regular',zone:'Asia/Kolkata',goal:'Consistency',diet:'Flexible',wake:8,sleep:21,quietStart:10,quietEnd:16},now)
+ s.run("INSERT INTO users(id,email,verified,state,handle) VALUES('demo','demo@localhost',1,?,'hunter')",JSON.stringify(p))
+ }
+ return {...session('demo',now),demo:true}
+ }
+ if(action==='admin'){
+ guard(process.env.ADMIN_KEY&&process.env.ADMIN_KEY.length>=24&&timingSafeEqual(Buffer.from(digest(token)),Buffer.from(digest(process.env.ADMIN_KEY))),'Admin access denied.')
+ if(b.status)s.review(str(b.id),str(b.status),str(b.reason,250),now)
+ return {accounts:s.one('SELECT COUNT(*) AS n FROM users').n,payouts:s.all('SELECT * FROM payouts ORDER BY at DESC'),audit:s.all('SELECT * FROM audit ORDER BY at DESC LIMIT 50'),runs:s.all('SELECT * FROM runs ORDER BY at DESC LIMIT 12'),reports:s.all('SELECT * FROM reports')}
+ }
+ const u=s.one('SELECT users.* FROM users JOIN tokens ON uid=users.id WHERE digest=? AND until>?',digest(token),now)
+ guard(u,'Sign in again.')
+ const id=u.id
+ if(action==='logout'){s.run('DELETE FROM tokens WHERE digest=?',digest(token));return {}}
+ if(action==='delete'){
+ guard(!demo&&b.confirm==='DELETE','Type DELETE to confirm.')
+ s.run('DELETE FROM users WHERE id=?',id)
+ return {deleted:true}
+ }
+ let p:Player=JSON.parse(u.state)
+ if(action==='export')return {email:u.email,p,ranks:s.all('SELECT * FROM ranks WHERE uid=?',id),trial:s.wallet(id,'trial'),season:s.wallet(id,'season'),reports:s.all('SELECT at,reason FROM reports WHERE uid=?',id)}
+ if(action==='onboard'){
+ guard(!p&&b.consent===true,'Review and accept the development privacy notice.')
+ p=create(b,now)
+ guard(!s.one('SELECT id FROM users WHERE handle=?',p.profile.name.toLowerCase()),'Username taken.')
+ s.run('UPDATE users SET handle=?,expired=0 WHERE id=?',p.profile.name.toLowerCase(),id)
+ }
+ if(!p)return {onboard:true,expired:!!u.expired}
+ if(life(p,now).phase==='PROFILE_EXPIRED'){s.purge(id);return {onboard:true,expired:true}}
+ const {n,active}=life(p,now)
+ const w=Math.min(Math.floor((n-1)/7),p.paid===null?2:25)
+ for(let i=0;i<=w;i++)p.foes[i]??=stats(p).attributes
+ if(action==='ticket'){
+ guard(active&&exercises.includes(b.exercise))
+ const ticket=randomUUID()
+ s.run('INSERT INTO tickets(id,uid,at,exercise,day) VALUES(?,?,?,?,?)',ticket,id,now,b.exercise,n)
+ return {ticket}
+ }
+ if(action==='board'){
+ const runs=s.all('SELECT at FROM runs ORDER BY at DESC LIMIT 24').map(r=>r.at)
+ const at=b.at??runs[0],rank=b.rank
+ guard(classes.includes(rank)&&Number.isInteger(b.page)&&b.page>=0&&b.page<100000)
+ const query=" FROM ranks r JOIN users u ON u.id=r.uid WHERE r.at=? AND r.rank=? AND r.listed=1 AND json_extract(u.state,'$.profile.public')=1 AND instr(u.handle,?)>0"
+ const args=[at,rank,String(b.search??'').toLowerCase()]
+ const rows=s.all('SELECT r.*,u.state'+query+' ORDER BY position LIMIT 20 OFFSET ?',...args,b.page*20).map(r=>{
+ const player:Player=JSON.parse(r.state),a=player.profile
+ const prev=s.one('SELECT position,rank FROM ranks WHERE uid=? AND at<? AND listed=1 ORDER BY at DESC LIMIT 1',r.uid,at)
+ return {name:a.name,avatar:a.avatar,me:r.uid===id,position:r.position,population:r.population,score:r.score,consistency:r.consistency,move:prev?.rank===rank?prev.position-r.position:null,...(a.share?{method:a.path,attributes:stats(player).attributes,medals:player.wins.length+player.trialWins.length}:{})}
+ })
+ return {runs,rows,total:s.one('SELECT COUNT(*) AS n'+query,...args).n}
+ }
+ if(action==='report'){
+ const target=s.one('SELECT id FROM users WHERE handle=?',str(b.name).toLowerCase())
+ guard(target&&target.id!==id)
+ s.run('INSERT INTO reports VALUES(?,?,?,?,?)',randomUUID(),id,target.id,now,str(b.reason))
+ }else if(!['state','onboard'].includes(action)){
+ const req=str(b.request)
+ if(s.run('INSERT OR IGNORE INTO requests VALUES(?,?)',id,req).changes)play(s,id,p,action,b,now)
+ }
+ s.run('UPDATE users SET state=? WHERE id=?',JSON.stringify(p),id)
+ return {...view(s,id,p,now),demo}
+}
+const rates=new Map<string,number>()
+function maintain(){
+ try{s.tick(Date.now())}catch{console.error('Maintenance failed. Retrying in one minute.')}
+}
+maintain()
+setInterval(()=>{rates.clear();maintain()},60000).unref()
+createServer(async(req,res)=>{
+ res.setHeader('X-Content-Type-Options','nosniff')
+ res.setHeader('Cache-Control','no-store')
+ try{
+ const path=new URL(req.url??'/','http://localhost').pathname
+ if(req.method==='GET'){
+ const dist=resolve(root,'apps/mobile/dist')
+ const file=path==='/admin'?root+'apps/admin/index.html':resolve(dist,'.'+(path==='/'?'/index.html':path))
+ if((path!=='/admin'&&!file.startsWith(dist+'/'))||!existsSync(file)){res.writeHead(404);res.end('Run npm run web to build the preview.');return}
+ const types:Record<string,string>={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.png':'image/png','.wasm':'application/wasm','.mjs':'application/javascript','.ttf':'font/ttf'}
+ res.setHeader('Content-Type',types[extname(file)]??'application/octet-stream')
+ res.end(readFileSync(file));return
+ }
+ guard(req.method==='POST'&&path.startsWith('/api/')&&req.headers['content-type']==='application/json')
+ const action=path.slice(5)
+ const sensitive=['login','recover','register','verify','reset','admin'].includes(action)
+ const bucket=req.socket.remoteAddress+String(sensitive)
+ const count=(rates.get(bucket)??0)+1;rates.set(bucket,count)
+ guard(count<=(sensitive?20:240),'Slow down and retry in one minute.')
+ let size=0;const chunks:Buffer[]=[]
+ for await(const chunk of req){size+=chunk.length;guard(size<=600000);chunks.push(chunk)}
+ const b=JSON.parse(Buffer.concat(chunks).toString())
+ const token=req.headers.authorization?.replace(/^Bearer /,'')??''
+ const data=s.tx(()=>dispatch(action,b,token,Date.now()))
+ res.setHeader('Content-Type','application/json')
+ res.end(JSON.stringify(data))
+ }catch(e){
+ const message=e instanceof Error&&e.constructor===Error&&!('code' in e)?e.message:'Invalid request.'
+ res.writeHead(message==='Sign in again.'?401:400,{'Content-Type':'application/json'});res.end(JSON.stringify({error:message}))
+ }
+}).listen(Number(process.env.PORT??3000),process.env.HOST??'127.0.0.1',()=>console.log('LIMITBREAK API ready'+(demo?' · sample mode':'')))

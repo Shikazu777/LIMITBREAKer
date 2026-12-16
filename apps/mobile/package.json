@@ -1,0 +1,36 @@
+{
+  "name": "limitbreak-mobile",
+  "private": true,
+  "version": "0.1.0",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start --port 8090",
+    "web": "expo export --platform web"
+  },
+  "dependencies": {
+    "@expo/metro-runtime": "~55.0.12",
+    "@mediapipe/tasks-vision": "0.10.32",
+    "expo": "~55.0.32",
+    "expo-asset": "~55.0.20",
+    "expo-constants": "~55.0.17",
+    "expo-dev-client": "~55.0.41",
+    "expo-file-system": "~55.0.26",
+    "expo-linear-gradient": "~55.0.18",
+    "expo-notifications": "~55.0.27",
+    "expo-secure-store": "~55.0.18",
+    "expo-sharing": "~55.0.25",
+    "lucide-react-native": "^0.577.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "react-native": "0.83.10",
+    "react-native-mediapipe": "0.6.0",
+    "react-native-safe-area-context": "~5.6.2",
+    "react-native-svg": "15.15.3",
+    "react-native-vision-camera": "^4.7.3",
+    "react-native-web": "~0.21.0",
+    "react-native-worklets-core": "^1.6.2"
+  },
+  "devDependencies": {
+    "@types/react": "~19.2.2"
+  }
+}

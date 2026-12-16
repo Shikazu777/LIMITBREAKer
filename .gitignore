@@ -1,0 +1,11 @@
+.dev/
+node_modules/
+.env*
+!.env.example
+.expo/
+*.sqlite*
+dist/
+apps/mobile/ios/
+apps/mobile/android/
+*.log
+.DS_Store

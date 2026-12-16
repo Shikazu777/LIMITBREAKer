@@ -1,0 +1,24 @@
+{
+ "name": "limitbreak",
+ "private": true,
+ "workspaces": [
+  "apps/mobile"
+ ],
+ "engines": {
+  "node": ">=24.14"
+ },
+ "scripts": {
+  "start": "npm start -w apps/mobile",
+  "api": "node --env-file-if-exists=.env services/api/server.ts",
+  "test": "node --test tests/*.test.ts",
+  "check": "tsc --noEmit && tsc -p apps/mobile --noEmit",
+  "web": "npm run web -w apps/mobile"
+ },
+ "devDependencies": {
+  "@types/node": "^24",
+  "playwright-core": "^1.56.1",
+  "prettier": "^3.6.2",
+  "typescript": "~5.9.3"
+ },
+ "type": "module"
+}
