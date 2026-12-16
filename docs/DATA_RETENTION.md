@@ -1,0 +1,7 @@
+# Data retention and deletion
+
+Server time determines the day in the onboarding time zone. Trial training runs through day 21. During days 22–28, settings, previous results, simulation and export remain available. The maintenance loop removes expired trial profiles, ranks, reports, tickets and request records from active storage on day 29 or next startup. Account credentials and pseudonymous simulation entries remain. The user may reassess. Activated profiles remain after day 180 until account deletion.
+
+Account deletion removes credentials, profile data, reports, ranks, tickets, tokens and pending codes. Paired simulated entries, payout statuses and audit events retain opaque IDs indefinitely in this test build. Never include sensitive information in review reasons. The mailbox file is removed on successful use or expiry. Tokens expire in 14 days. Tickets expire after 30 minutes and are purged after one day. Logging out clears local cache and unsynced entries on that device.
+
+There is no automated backup or research corpus. SQLite pages, logs, exported copies and disconnected clients can retain data after logical deletion. Define secure deletion and bounded retention for all copies before any public beta.

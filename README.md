@@ -1,0 +1,56 @@
+# LIMITBREAK
+
+A native iOS and Android fitness RPG in development. Build a routine, face your starting self after seven days and see how verified training changes your monthly class.
+
+<p><img src="docs/screens/home.png" width="31%" alt="Hunter dashboard"><img src="docs/screens/story.png" width="31%" alt="Week one encounter"><img src="docs/screens/rank.png" width="31%" alt="Sample E-class leaderboard"></p>
+
+These are captures from the web build of the Expo client with development fixtures. All amounts are simulated. Use fictional data on a trusted local machine. This build has no store release, external mail delivery, payment processor or production verification guarantees.
+
+## First run on macOS or Linux
+
+Use Node 24.14 or newer in the Node 24 line, npm, curl and Git. Start in the directory where you want your project folder.
+
+```sh
+git clone https://github.com/Shikazu777/LIMITBREAKer.git "limit breaker"
+cd "limit breaker"
+npm ci
+npm run models
+npm run web
+DEMO=1 npm run api
+```
+
+Open [the local demo](http://localhost:3000). It signs in to one shared sample hunter in a separate SQLite database. Try Story, switch rank classes, inspect a public profile and record a meal. Never expose demo mode publicly. The model installer verifies a pinned Google Pose Landmarker Lite artifact and copies MediaPipe's local web runtime. No camera stream leaves the device.
+
+## Accounts and founder console
+
+Stop the demo with Ctrl+C. In a new private browser window use the same address after starting the normal API. Keep the generated admin key private.
+
+```sh
+export ADMIN_KEY="$(openssl rand -hex 32)"
+printf '%s\n' "$ADMIN_KEY"
+npm run api
+```
+
+Create an account using a fictional email. Open the newest JSON file in `.dev/mail/` on the API machine and enter its single-use code within 15 minutes. This is a local development mailbox, including for password resets. Open [the founder console](http://localhost:3000/admin) and enter the admin key. The normal database starts empty. Opt into rankings under Profile → Privacy.
+
+## Native development
+
+Expo Go cannot load the native camera modules. Install Xcode for iOS or Android Studio with an emulator, SDK and JDK 17 for Android. Run the normal API from the repository root. In another terminal, after the first-run dependencies and model installation, choose one command for your target.
+
+```sh
+cd apps/mobile
+npx expo run:ios --port 8090
+# Or
+npx expo run:android --port 8090
+```
+
+The iOS simulator uses localhost and the Android emulator uses 10.0.2.2. For a physical device on a trusted network, set HOST=0.0.0.0 on the API and EXPO_PUBLIC_API_URL to the computer's reachable API URL in the Expo shell. Prefer local HTTPS. Never embed the admin key in public client variables. Only use test data with development HTTP. After installing a development build, `npm start` at repository root runs Metro.
+
+## Checks and scope
+
+```sh
+npm run check
+npm test
+```
+
+See [test procedures](docs/TESTING.md), [project status](docs/PROJECT_STATUS.md), [known issues](docs/KNOWN_ISSUES.md), [architecture](docs/ARCHITECTURE.md), [retention](docs/DATA_RETENTION.md), [cashback simulation](docs/FINANCIAL_MODEL.md) and [roadmap](docs/ROADMAP.md). Physical device builds and exercise validation remain open. The optional local Ollama adapter selects a coaching topic. Without a running model the coach uses deterministic rules.

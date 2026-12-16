@@ -1,27 +1,120 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LIMITBREAK · Operations</title>
-<style>body{margin:5vw auto;max-width:900px;background:#090a0c;color:#eee;font:16px system-ui;padding:20px}strong{letter-spacing:.25em;color:#80fa99}section{background:#131518;border:1px solid #373a40;border-radius:16px;padding:18px;margin:14px 0}button,input{background:#212427;border:1px solid #67686a;color:white;padding:12px;border-radius:10px;margin:6px}button{color:#80fa99;cursor:pointer}p{overflow-wrap:anywhere}small{color:silver}</style>
-<strong>LIMITBREAK</strong><h1>Founder console</h1><p>Simulation only · no transfers or banking details</p>
-<form><input type="password" required placeholder="Admin key" aria-label="Admin key"><button>Load dashboard</button></form><p id="error" role="alert"></p><main></main>
-<script>
-const main=document.querySelector('main'),error=document.querySelector('#error')
-function add(tag,text,parent=main){const el=document.createElement(tag);el.textContent=text;parent.append(el);return el}
-async function load(body={}){
- error.textContent=''
- try{
- const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+document.querySelector('input').value},body:JSON.stringify(body)})
- const d=await r.json();main.replaceChildren();if(d.error)throw Error(d.error)
- add('h2',d.accounts+' accounts · '+d.payouts.length+' withdrawal requests')
- for(const p of d.payouts){
- const row=add('section','₹'+(p.amount/100).toFixed(2)+' · '+p.status)
- add('p',p.id+' · '+p.reason,row)
- for(const status of ({Requested:['Under review'],'Under review':['Approved','Rejected'],Approved:['Processing'],Processing:['Failed','Paid'],Paid:['Reversed']}[p.status]||[])){
- add('button',status,row).onclick=()=>{const reason=prompt('Record a reason for '+status);if(reason)load({id:p.id,status,reason})}
- }}
- for(const [title,rows] of [['Assessment runs',d.runs],['Player reports',d.reports],['Audit trail',d.audit]]){
- add('h2',title);if(!rows.length)add('small','No entries')
- for(const x of rows)add('p',[new Date(x.at).toLocaleString(),x.action,x.ref||x.target,x.reason].filter(Boolean).join(' · '))
- }
- }catch(e){error.textContent=e.message}
-}
-document.querySelector('form').onsubmit=e=>{e.preventDefault();load()}
-</script></html>
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>
+    LIMITBREAK · Operations
+  </title>
+  <style>
+    body {
+      margin: 5vw auto;
+      max-width: 900px;
+      background: #090a0c;
+      color: #eee;
+      font: 16px system-ui;
+      padding: 20px;
+    }
+    strong {
+      letter-spacing: 0.25em;
+      color: #80fa99;
+    }
+    section {
+      background: #131518;
+      border: 1px solid #373a40;
+      border-radius: 16px;
+      padding: 18px;
+      margin: 14px 0;
+    }
+    button,
+    input {
+      background: #212427;
+      border: 1px solid #67686a;
+      color: white;
+      padding: 12px;
+      border-radius: 10px;
+      margin: 6px;
+    }
+    button {
+      color: #80fa99;
+      cursor: pointer;
+    }
+    p {
+      overflow-wrap: anywhere;
+    }
+    small {
+      color: silver;
+    }
+  </style>
+  <strong>LIMITBREAK</strong>
+  <h1>Founder console</h1>
+  <p>Simulation only · no transfers or banking details</p>
+  <form>
+    <input type="password" required placeholder="Admin key" aria-label="Admin key" /><button>
+      Load dashboard
+    </button>
+  </form>
+  <p id="error" role="alert"></p>
+  <main></main>
+  <script>
+    const main = document.querySelector('main'),
+      error = document.querySelector('#error')
+    function add(tag, text, parent = main) {
+      const el = document.createElement(tag)
+      el.textContent = text
+      parent.append(el)
+      return el
+    }
+    async function load(body = {}) {
+      error.textContent = ''
+      try {
+        const r = await fetch('/api/admin', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + document.querySelector('input').value,
+          },
+          body: JSON.stringify(body),
+        })
+        const d = await r.json()
+        main.replaceChildren()
+        if (d.error) throw Error(d.error)
+        add('h2', d.accounts + ' accounts · ' + d.payouts.length + ' withdrawal requests')
+        for (const p of d.payouts) {
+          const row = add('section', '₹' + (p.amount / 100).toFixed(2) + ' · ' + p.status)
+          add('p', p.id + ' · ' + p.reason, row)
+          for (const status of {
+            Requested: ['Under review'],
+            'Under review': ['Approved', 'Rejected'],
+            Approved: ['Processing'],
+            Processing: ['Failed', 'Paid'],
+            Paid: ['Reversed'],
+          }[p.status] || []) {
+            add('button', status, row).onclick = () => {
+              const reason = prompt('Record a reason for ' + status)
+              if (reason) load({ id: p.id, status, reason })
+            }
+          }
+        }
+        for (const [title, rows] of [
+          ['Assessment runs', d.runs],
+          ['Player reports', d.reports],
+          ['Audit trail', d.audit],
+        ]) {
+          add('h2', title)
+          if (!rows.length) add('small', 'No entries')
+          for (const x of rows)
+            add(
+              'p',
+              [new Date(x.at).toLocaleString(), x.action, x.ref || x.target, x.reason]
+                .filter(Boolean)
+                .join(' · '),
+            )
+        }
+      } catch (e) {
+        error.textContent = e.message
+      }
+    }
+    document.querySelector('form').onsubmit = (e) => {
+      e.preventDefault()
+      load()
+    }
+  </script>
+</html>

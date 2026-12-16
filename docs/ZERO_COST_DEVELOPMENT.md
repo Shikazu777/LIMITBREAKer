@@ -1,0 +1,3 @@
+# Zero cost development
+
+Development requires no subscriptions. The API and database run locally. MediaPipe Tasks uses local inference. The JS runtime is Apache-2.0 and the native bridge MIT. Verify model distribution terms separately before shipping. Optional Ollama must use an installed local model. Evaluate a small quantized text model for routing and a distinct vision-capable model such as Qwen2.5-VL-3B for food suggestions. Review the exact weight licence before downloading. On the proposed 24 GB Mac, benchmark peak resident memory, cold latency, p95 inference time and thermal behavior. These measurements remain unknown. Store enrollment, infrastructure, commercial content and financial services may cost money.

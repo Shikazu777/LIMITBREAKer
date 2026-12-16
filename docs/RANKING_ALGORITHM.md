@@ -1,0 +1,3 @@
+# Ranking algorithm
+
+The 1,000-point development score combines mean capped verified completion (300), consistency against five active days per seven (250), improvement versus first observed movement capped at 120% of target and normalized (200), exercise variety (150) and recovery-day participation (100). Thresholds are 0, 250, 400, 550, 700, 850, 900 and 950. Sort descending by score, consistency, improvement and quality, then ascending stable account ID. Percentile displays the ceiling of 100 times position divided by published class population. The rules are game mechanics without scientific validation.

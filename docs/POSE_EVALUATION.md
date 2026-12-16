@@ -1,0 +1,3 @@
+# Pose evaluation
+
+Record ground truth from consenting adults separately from ordinary app use. Compare independently annotated repetitions and plank seconds with counter output. Include full and partial range, interrupted frames, backlighting, different clothing, occlusion, camera angle, body proportions and accessible variants. Report absolute error, false accepts and rejects, p50 and p95 latency, dropped frames, battery drain and temperature by device. Test at least one physical iPhone and Android phone, including permission denial and app backgrounding. Only synthetic tests and browser startup have run.
