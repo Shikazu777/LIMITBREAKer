@@ -4,13 +4,52 @@
     LIMITBREAK · Operations
   </title>
   <style>
+    @font-face {
+      font-family: Rajdhani;
+      font-weight: 600;
+      src: url('/admin/body.ttf');
+    }
+    @font-face {
+      font-family: Rajdhani;
+      font-weight: 700;
+      src: url('/admin/heading.ttf');
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      src: url('/admin/mono.ttf');
+    }
     body {
       margin: 5vw auto;
       max-width: 900px;
       background: #090a0c;
       color: #eee;
-      font: 16px system-ui;
+      font:
+        600 17px/1.35 Rajdhani,
+        sans-serif;
       padding: 20px;
+    }
+    h1,
+    h2,
+    strong,
+    button {
+      font:
+        700 1em/1.2 Rajdhani,
+        sans-serif;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+    h1 {
+      font-size: 2em;
+    }
+    h2 {
+      font-size: 1.2em;
+    }
+    input,
+    main p,
+    small {
+      font:
+        14px/1.5 'JetBrains Mono',
+        monospace;
     }
     strong {
       letter-spacing: 0.25em;
@@ -29,7 +68,9 @@
       border: 1px solid #67686a;
       color: white;
       padding: 12px;
-      border-radius: 10px;
+      max-width: 100%;
+      box-sizing: border-box;
+      border-radius: 11px;
       margin: 6px;
     }
     button {

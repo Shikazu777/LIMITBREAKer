@@ -102,6 +102,7 @@ export function Radar({ levels }: { levels: number[] }) {
     <Svg viewBox="0 0 200 200" width="100%" height="100%" accessibilityLabel="Relative attribute levels">
       {[18, 36, 54, 72].map((r) => (
         <Polygon
+          strokeLinejoin="round"
           key={r}
           points={points(levels.map(() => r))}
           fill="none"
@@ -114,6 +115,7 @@ export function Radar({ levels }: { levels: number[] }) {
         return <Line key={i} x1={100} x2={x} y1={100} y2={y} stroke={border} />
       })}
       <Polygon
+        strokeLinejoin="round"
         points={points(levels.map((l) => (72 * l) / max))}
         fill={accent}
         fillOpacity={0.23}
@@ -129,7 +131,7 @@ export function Radar({ levels }: { levels: number[] }) {
             <SvgText
               x={a}
               y={b + 4}
-              fontSize={12}
+              fontSize={13}
               fontFamily={mono}
               textAnchor="middle"
               fill={semantic[i]}
@@ -155,7 +157,7 @@ export function Matrix({ s }: { s: State }) {
           return (
             <View key={v.name} style={{ ...row, gap: 6 }}>
               <Icon size={14} color={semantic[i]} />
-              <T size={width < 360 ? 11 : 13} style={{ flex: 1 }}>
+              <T size={width < 360 ? 13 : 14} style={{ flex: 1 }}>
                 {v.name}
               </T>
               <Label color={semantic[i]} size={12}>

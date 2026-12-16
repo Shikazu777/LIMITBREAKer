@@ -14,6 +14,25 @@ import { routeQuestion, selectTopic } from './coach.ts'
 import { sample } from './demo.ts'
 process.umask(0o077)
 const root = fileURLToPath(new URL('../../', import.meta.url))
+const adminAssets = new Map([
+  ['/admin', root + 'apps/admin/index.html'],
+  [
+    '/admin/heading.ttf',
+    fileURLToPath(import.meta.resolve('@expo-google-fonts/rajdhani/700Bold/Rajdhani_700Bold.ttf')),
+  ],
+  [
+    '/admin/body.ttf',
+    fileURLToPath(
+      import.meta.resolve('@expo-google-fonts/rajdhani/600SemiBold/Rajdhani_600SemiBold.ttf'),
+    ),
+  ],
+  [
+    '/admin/mono.ttf',
+    fileURLToPath(
+      import.meta.resolve('@expo-google-fonts/jetbrains-mono/500Medium/JetBrainsMono_500Medium.ttf'),
+    ),
+  ],
+])
 mkdirSync(root + '.dev/mail', { recursive: true })
 const demo = process.env.DEMO === '1'
 const testing = process.env.NODE_ENV === 'test'
@@ -283,11 +302,9 @@ createServer(async (req, res) => {
     }
     if (req.method === 'GET') {
       const dist = resolve(root, 'apps/mobile/dist')
-      const file =
-        path === '/admin'
-          ? root + 'apps/admin/index.html'
-          : resolve(dist, '.' + (path === '/' ? '/index.html' : path))
-      if ((path !== '/admin' && !file.startsWith(dist + '/')) || !existsSync(file)) {
+      const asset = adminAssets.get(path)
+      const file = asset ?? resolve(dist, '.' + (path === '/' ? '/index.html' : path))
+      if ((!asset && !file.startsWith(dist + '/')) || !existsSync(file)) {
         res.writeHead(404)
         res.end('Run npm run web to build the preview.')
         return

@@ -37,10 +37,27 @@ export function themeFor(rank?: string) {
           .padStart(2, '0'),
       )
       .join('')
-  return { accent, ink, tint: accent + '1A', edge: accent + '70' }
+  // Bright classes already have enough contrast on the dark canvas.
+  return {
+    accent,
+    ink: ['D', 'C', 'S', 'SSS'].includes(rank ?? '') ? accent : ink,
+    tint: accent + '1A',
+    edge: accent + '70',
+  }
 }
 export const Theme = createContext(themeFor())
 export const useTheme = () => useContext(Theme)
-export const display = 'Chakra',
-  mono = 'Plex',
-  wordmark = 'ChakraItalic'
+// Each weight is registered separately so native clients never synthesize bold.
+export const display = 'RajdhaniBold',
+  body = 'RajdhaniSemiBold',
+  mono = 'JetBrainsMedium',
+  monoBold = 'JetBrainsBold'
+
+export const radius = {
+  window: 16,
+  card: 13,
+  control: 11,
+  chip: 8,
+  badge: 4,
+  pill: 999,
+} as const

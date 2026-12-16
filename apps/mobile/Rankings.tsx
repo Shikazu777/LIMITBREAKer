@@ -29,7 +29,7 @@ import {
   useTheme,
   white,
 } from './ui'
-import { surface } from './theme'
+import { surface, radius } from './theme'
 type Entry = {
   name: string
   avatar: number
@@ -70,7 +70,6 @@ function Leader({
         gap: 0,
         borderColor: open ? accent : border,
         backgroundColor: r.me ? tint : surface,
-        borderRadius: 9,
       }}
     >
       <Tap
@@ -200,7 +199,7 @@ export function Rankings({ s, go, run }: Props) {
         </Head>
         {s.estimate.breakdown.map((f) => (
           <View key={f.name} style={row}>
-            <T size={13} style={{ width: 90 }}>
+            <T size={14} style={{ width: 90 }}>
               {f.name}
             </T>
             <View style={{ flex: 1 }}>
@@ -262,7 +261,7 @@ export function Rankings({ s, go, run }: Props) {
               flexGrow: 1,
               flexBasis: compact ? '23%' : '11%',
               borderWidth: 1,
-              borderRadius: 7,
+              borderRadius: radius.chip,
               borderColor: rank === x ? accent : border,
               backgroundColor: rank === x ? tint : surface,
             }}

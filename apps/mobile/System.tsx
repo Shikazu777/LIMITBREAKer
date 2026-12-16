@@ -1,3 +1,4 @@
+import { radius } from './theme'
 import React, { useEffect, useRef } from 'react'
 import { Animated, AccessibilityInfo, Platform, View } from 'react-native'
 import { Hexagon, X, ChevronRight } from 'lucide-react-native'
@@ -48,7 +49,7 @@ export function Pulse({ notice, close, go }: { notice: Signal; close: () => void
         borderColor: edge,
         borderWidth: 1,
         borderLeftWidth: 3,
-        borderRadius: 9,
+        borderRadius: radius.card,
         backgroundColor: '#11161e',
         transform: [{ translateY: offset }],
       }}

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { View, Animated, AccessibilityInfo } from 'react-native'
 import {
   Medal,
+  Check,
   ChevronRight,
   Dumbbell,
   Utensils,
@@ -23,7 +24,6 @@ import {
   Bar,
   Item,
   Btn,
-  RankBadge,
   Window,
   Title,
   row,
@@ -37,9 +37,9 @@ import {
 } from './ui'
 import { tasks, calendar } from '../../packages/rules'
 import { readinessThreshold, walkReferenceMetres } from '../../packages/scoring'
-import { surface } from './theme'
+import { surface, radius, monoBold } from './theme'
 
-import Svg, { Circle, Line } from 'react-native-svg'
+import Svg, { Circle } from 'react-native-svg'
 import { MessageBox } from './Character'
 import { hours } from './device'
 import type { Props, State } from './client'
@@ -59,7 +59,7 @@ function Countdown({ s }: { s: State }) {
   next.setHours(slots.find((h) => h > now.getHours()) ?? slots[0] + 24, 0, 0, 0)
   const sec = Math.ceil((+next - +now) / 1000)
   return (
-    <Label size={15} color={ink}>
+    <Label size={14} strong color={ink}>
       {[Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60]
         .map((x) => String(x).padStart(2, '0'))
         .join(':')}
@@ -88,47 +88,115 @@ function details({ day, plan }: State) {
   ]
 }
 function QuestDial({ done }: { done: number }) {
-  const { ink, accent } = useTheme()
-  const percent = (done / 8) * 100
+  const { accent } = useTheme()
+  const fraction = done / tasks.length
+  const circumference = 2 * Math.PI * 42
   return (
     <View style={{ ...center, width: 100, height: 100 }}>
       <Svg width={100} height={100} viewBox="0 0 100 100" style={{ position: 'absolute' }}>
-        <Circle cx={50} cy={50} r={42} stroke="#242A35" strokeWidth={5} fill="none" />
+        <Circle cx={50} cy={50} r={42} stroke="#1E2129" strokeWidth={6} fill="none" />
         {done > 0 && (
           <Circle
             cx={50}
             cy={50}
             r={42}
             stroke={accent}
-            strokeWidth={5}
+            strokeWidth={6}
             fill="none"
-            strokeDasharray={[(Math.PI * 84 * done) / 8, 264]}
+            strokeLinecap="round"
+            strokeDasharray={[circumference * fraction, circumference]}
             transform="rotate(-90 50 50)"
           />
         )}
-        {Array.from({ length: 40 }, (_, i) => (
-          <Line
-            key={i}
-            x1={50}
-            x2={50}
-            y1={i === 30 ? 1 : 2}
-            y2={i === 30 ? 12 : 4}
-            stroke={i === 30 ? ink : '#49556A'}
-            strokeWidth={i === 30 ? 2 : 1}
-            transform={'rotate(' + i * 9 + ' 50 50)'}
-          />
-        ))}
       </Svg>
-      <Head size={24} color={percent >= readinessThreshold ? ink : white}>
-        {Math.round(percent)}%
+      <Head size={22} style={{ fontFamily: monoBold }}>
+        {Math.round(fraction * 100)}%
       </Head>
-      <Label size={10}>{done} / 8</Label>
+      <Label size={10}>
+        {done} / {tasks.length}
+      </Label>
     </View>
+  )
+}
+
+function QuestRow({
+  name,
+  value,
+  done,
+  badge,
+  label,
+  on,
+}: {
+  name: string
+  value: string
+  done: boolean
+  badge?: string
+  label: string
+  on: () => void
+}) {
+  const { ink, accent, tint, edge } = useTheme()
+  return (
+    <Tap
+      label={label}
+      on={on}
+      style={{
+        ...row,
+        gap: 7,
+        paddingHorizontal: 11,
+        paddingVertical: 7,
+        borderWidth: 1,
+        borderColor: done ? edge : border,
+        backgroundColor: '#101217',
+        borderRadius: radius.card,
+      }}
+    >
+      <View
+        style={{
+          ...center,
+          width: 17,
+          height: 17,
+          borderRadius: radius.badge,
+          borderColor: done ? accent : '#576378',
+          borderWidth: 1,
+          backgroundColor: done ? tint : 'transparent',
+        }}
+      >
+        {done && <Check color={ink} size={12} strokeWidth={3} />}
+      </View>
+      <View style={{ ...row, flex: 1, gap: 7, flexWrap: 'wrap' }}>
+        <Head
+          size={15}
+          style={{ letterSpacing: 0.8, textTransform: 'uppercase' }}
+          color={done ? white : '#CDD4DF'}
+        >
+          {name}
+        </Head>
+        {badge && (
+          <View
+            style={{
+              backgroundColor: tint,
+              borderWidth: 1,
+              borderColor: edge,
+              borderRadius: radius.badge,
+              paddingVertical: 2,
+              paddingHorizontal: 5,
+            }}
+          >
+            <Label color={ink} strong size={10}>
+              {badge}
+            </Label>
+          </View>
+        )}
+      </View>
+      <Label strong={done} color={done ? ink : gray} size={13} style={{ textTransform: 'none' }}>
+        {value}
+      </Label>
+    </Tap>
   )
 }
 export function Home({ s, go }: Props) {
   const { day, plan, p, stats } = s
-  const { ink, tint, edge } = useTheme()
+  const { ink } = useTheme()
   const rest = plan.rest || day.recovery,
     own = s.history[0],
     fight = s.battles[s.week]
@@ -141,30 +209,36 @@ export function Home({ s, go }: Props) {
   const amount = (n: number) => '₹' + (n / 100).toLocaleString('en-IN')
   return (
     <>
-      <View style={{ ...between, paddingVertical: 4, flexWrap: 'wrap' }}>
-        <Tap label="Global rank" style={{ ...row, flex: 1 }} on={() => go('Rank')}>
-          <RankBadge rank={own?.rank ?? '–'} size={55} />
-          <View style={{ gap: 3, flex: 1 }}>
-            <Head size={17}>
-              {own ? own.rank + '-CLASS' : 'UNPLACED'}
-              {own?.listed ? '  •  #' + own.position : ''}
-            </Head>
-            <Label>
+      <Card style={{ gap: 6, paddingVertical: 9 }}>
+        <View style={between}>
+          <Tap label="Global rank" style={{ flex: 1, gap: 3 }} on={() => go('Rank')}>
+            <View style={{ ...row, flexWrap: 'wrap', gap: 8 }}>
+              <Label size={14} strong color={white}>
+                {own ? own.rank + '-CLASS' : 'UNPLACED'}
+              </Label>
+              {!!own?.listed && (
+                <Label color={ink} strong size={14}>
+                  #{own.position}
+                </Label>
+              )}
+            </View>
+            <Label size={10}>
               {p.profile.name} · Day {s.n}
             </Label>
-          </View>
-        </Tap>
-        <Tap label="Open progression" on={() => go('Progress')} style={{ width: '36%', gap: 5 }}>
-          <View style={between}>
-            <Label color={ink}>LV {stats.level}</Label>
-            <Label size={9}>XP</Label>
-          </View>
-          <Bar value={(stats.xp % 250) / 2.5} />
-          <Label size={10} style={{ textAlign: 'right' }}>
-            {stats.xp % 250} / 250
-          </Label>
-        </Tap>
-      </View>
+          </Tap>
+          <Tap
+            label="Open progression"
+            on={() => go('Progress')}
+            style={{ alignItems: 'flex-end', gap: 3 }}
+          >
+            <Label size={14} strong color={white}>
+              LV. {stats.level}
+            </Label>
+            <Label size={10}>{stats.xp % 250} / 250 XP</Label>
+          </Tap>
+        </View>
+        <Bar value={(stats.xp % 250) / 2.5} height={6} />
+      </Card>
       <Window
         title="Daily quest"
         aside={
@@ -198,52 +272,38 @@ export function Home({ s, go }: Props) {
             </Note>
           </View>
         </View>
-        <View>
+        <View style={{ gap: 8 }}>
           {(['Push-up', 'Squat', 'Plank'] as const).map((ex) => {
             const valid = day.sessions.filter((x) => x.exercise === ex && x.verified)
             const count = Math.max(0, ...valid.map((v) => v.count))
             const target = plan.targets[ex],
               unit = ex === 'Plank' ? 's' : ''
             return (
-              <Tap
+              <QuestRow
                 key={ex}
+                name={ex === 'Plank' ? ex : ex + 's'}
                 label={'Train ' + ex}
                 on={() => go(rest ? 'Train' : 'Train/' + ex)}
-                style={{ ...row, ...line }}
-              >
-                <View style={{ flex: 1 }}>
-                  <Label color={ex === plan.exercise && !rest ? ink : white} size={12}>
-                    {ex === 'Plank' ? ex : ex + 's'}
-                  </Label>
-                </View>
-                {valid.length > 0 ? (
-                  <Label color={ink}>[ CV ]</Label>
-                ) : !rest && ex === plan.exercise ? (
-                  <Label color={ink}>Today</Label>
-                ) : null}
-                <Label color={count >= target ? ink : gray} size={13}>
-                  {rest && !count ? 'Rest' : count + unit + ' / ' + target + unit}
-                </Label>
-                <ChevronRight size={14} color={gray} />
-              </Tap>
+                done={count >= target}
+                badge={valid.length ? '[CV]' : !rest && ex === plan.exercise ? 'Today' : undefined}
+                value={rest && !count ? 'Rest' : count + unit + ' / ' + target + unit}
+              />
             )
           })}
-          <Tap on={() => go('Take a Walk')} style={{ ...between, ...line }}>
-            <Label color={white} size={12}>
-              Walk
-            </Label>
-            <View style={row}>
-              <Label size={12} color={day.done.includes(4) ? ink : gray}>
-                {day.recovery
-                  ? 'Adapted'
-                  : ((day.walkMetres ?? 0) / 1000).toFixed(1) +
-                    ' / ' +
-                    (walkReferenceMetres / 1000).toFixed(1) +
-                    ' km'}
-              </Label>
-              <ChevronRight color={gray} size={14} />
-            </View>
-          </Tap>
+          <QuestRow
+            name="Walk"
+            label="Take a Walk"
+            done={day.done.includes(4)}
+            on={() => go('Take a Walk')}
+            value={
+              day.recovery
+                ? 'Adapted'
+                : ((day.walkMetres ?? 0) / 1000).toFixed(1) +
+                  ' / ' +
+                  (walkReferenceMetres / 1000).toFixed(1) +
+                  ' km'
+            }
+          />
         </View>
         <Btn on={() => go(tasksLeft < 0 ? 'Progress' : questRoute(tasksLeft))}>
           {tasksLeft < 0
@@ -273,17 +333,17 @@ export function Home({ s, go }: Props) {
               paddingVertical: 10,
               minHeight: 84,
               gap: 5,
-              backgroundColor: i ? surface : tint,
-              borderColor: i ? border : edge,
+              backgroundColor: surface,
+              borderColor: border,
               borderWidth: 1,
-              borderRadius: 12,
+              borderRadius: radius.card,
             }}
           >
             <View style={between}>
               <Label size={10}>{i ? 'Cashback · Sim' : name}</Label>
               <ChevronRight size={15} color={gray} />
             </View>
-            <Head size={18} color={i ? white : ink}>
+            <Head size={14} style={{ fontFamily: monoBold }} color={i ? white : ink}>
               {i ? '+' + amount(earned) + ' / ' + amount(s.wallet.earned) : fight.progress + '% ready'}
             </Head>
             <Label size={9}>
@@ -374,7 +434,7 @@ export function Story({ s, save }: Props) {
       </View>
       <Window
         title={v.won ? 'Cleared' : 'Weekly boss'}
-        aside={<Label>{left < 0 ? 'Closed week' : left + 1 + ' days incl. today'}</Label>}
+        aside={<Label size={10}>{left < 0 ? 'Closed week' : left + 1 + ' days incl. today'}</Label>}
       >
         <View style={between}>
           <Head size={24} style={{ flex: 1 }}>
@@ -425,7 +485,7 @@ export function Story({ s, save }: Props) {
             max = Math.max(you, them, 1)
           return (
             <View key={name} style={row}>
-              <T size={13} style={{ width: 80 }}>
+              <T size={14} style={{ width: 80 }}>
                 {name}
               </T>
               <View style={{ flex: 1, gap: 3 }}>

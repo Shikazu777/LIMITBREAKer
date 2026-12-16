@@ -12,9 +12,21 @@ import {
   type TextStyle,
 } from 'react-native'
 import { ChevronRight, Check } from 'lucide-react-native'
-import Svg, { Path, Polygon } from 'react-native-svg'
 import * as Haptics from 'expo-haptics'
-import { black, white, gray, border, surface, track, useTheme, display, mono, wordmark } from './theme'
+import {
+  black,
+  white,
+  gray,
+  border,
+  surface,
+  track,
+  useTheme,
+  display,
+  body,
+  mono,
+  monoBold,
+  radius,
+} from './theme'
 export { black, white, gray, border, useTheme } from './theme'
 export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 9 },
   between: ViewStyle = { ...row, justifyContent: 'space-between' },
@@ -23,7 +35,7 @@ export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap:
 type Kids = { children?: React.ReactNode }
 export function T({
   children,
-  size = 15,
+  size = 16,
   color = white,
   bold,
   style,
@@ -34,7 +46,7 @@ export function T({
         {
           color,
           fontSize: size,
-          fontWeight: bold ? '600' : '400',
+          fontFamily: bold ? display : body,
           lineHeight: Math.ceil(size * 1.29),
           fontVariant: ['tabular-nums'],
         },
@@ -47,7 +59,7 @@ export function T({
 }
 export function Note({ children }: Kids) {
   return (
-    <T size={13} color={gray}>
+    <T size={14} color={gray}>
       {children}
     </T>
   )
@@ -55,14 +67,20 @@ export function Note({ children }: Kids) {
 export function Label({
   children,
   color = gray,
-  size = 10,
+  size = 11,
+  strong = false,
   style,
-}: Kids & { color?: string; size?: number; style?: TextStyle }) {
+}: Kids & { color?: string; size?: number; strong?: boolean; style?: TextStyle }) {
   return (
     <T
       color={color}
       size={size}
-      style={{ fontFamily: mono, letterSpacing: 0.65, textTransform: 'uppercase', ...style }}
+      style={{
+        fontFamily: strong ? monoBold : mono,
+        letterSpacing: 0.24,
+        textTransform: 'uppercase',
+        ...style,
+      }}
     >
       {children}
     </T>
@@ -78,28 +96,25 @@ export function Head({
     <T
       size={size}
       color={color}
-      style={{ fontFamily: display, lineHeight: Math.ceil(size * 1.18), ...style }}
+      style={{
+        fontFamily: display,
+        letterSpacing: size * 0.025,
+        lineHeight: Math.ceil(size * 1.2),
+        ...style,
+      }}
     >
       {children}
     </T>
   )
 }
 export function Title({ children }: Kids) {
-  return <Head size={18}>{children}</Head>
+  return <Head size={19}>{children}</Head>
 }
 export function Brand() {
-  const { accent } = useTheme()
   return (
-    <View style={{ ...row, gap: 3 }}>
-      <View style={{ ...row, gap: 2, marginHorizontal: 5, transform: [{ skewX: '-24deg' }] }}>
-        {[0.4, 0.7, 1].map((x) => (
-          <View key={x} style={{ height: 17, width: 4, backgroundColor: accent, opacity: x }} />
-        ))}
-      </View>
-      <T size={21} style={{ fontFamily: wordmark, letterSpacing: -0.8, paddingRight: 4 }}>
-        LIMITBREAK
-      </T>
-    </View>
+    <Head size={19} style={{ letterSpacing: 2.15 }}>
+      LIMITBREAK
+    </Head>
   )
 }
 export function Card({ children, style }: Kids & { style?: ViewStyle }) {
@@ -111,7 +126,7 @@ export function Card({ children, style }: Kids & { style?: ViewStyle }) {
           gap: 11,
           borderColor: border,
           borderWidth: 1,
-          borderRadius: 8,
+          borderRadius: radius.card,
           backgroundColor: surface + 'F5',
           overflow: 'hidden',
         },
@@ -190,6 +205,7 @@ export function Btn({
   return (
     <Tap
       on={on}
+      label={typeof children === 'string' ? children : undefined}
       disabled={disabled}
       style={{
         ...center,
@@ -197,11 +213,15 @@ export function Btn({
         minHeight: 46,
         borderWidth: 1,
         borderColor: ghost ? border : accent,
-        borderRadius: 9,
+        borderRadius: radius.control,
         paddingHorizontal: 12,
       }}
     >
-      <Head size={16} color={ghost ? white : black}>
+      <Head
+        size={16}
+        style={{ textTransform: 'uppercase', letterSpacing: 0.65, textAlign: 'center' }}
+        color={ghost ? white : black}
+      >
         {children}
       </Head>
     </Tap>
@@ -243,8 +263,9 @@ export function Field({
         style={{
           color: white,
           fontSize: 16,
+          fontFamily: mono,
           padding: 11,
-          borderRadius: 8,
+          borderRadius: radius.control,
           borderWidth: 1,
           borderColor: focus ? accent : border,
           backgroundColor: black,
@@ -274,13 +295,13 @@ export function Choices({
           style={{
             ...center,
             paddingHorizontal: 12,
-            borderRadius: 8,
+            borderRadius: radius.chip,
             borderWidth: 1,
             borderColor: x === value ? accent : border,
             backgroundColor: x === value ? tint : surface,
           }}
         >
-          <T bold size={14} color={x === value ? ink : white}>
+          <T bold size={15} color={x === value ? ink : white}>
             {x}
           </T>
         </Tap>
@@ -307,7 +328,7 @@ export function Bar({
       style={{
         height: height ?? (large ? 8 : 5),
         backgroundColor: track,
-        borderRadius: 4,
+        borderRadius: radius.pill,
         overflow: 'hidden',
       }}
     >
@@ -316,7 +337,7 @@ export function Bar({
           backgroundColor: color ?? accent,
           height: '100%',
           width: `${Math.min(100, Math.max(0, value))}%`,
-          borderRadius: 4,
+          borderRadius: radius.pill,
         }}
       />
     </View>
@@ -346,7 +367,7 @@ export function Item({
             ...center,
             width: 30,
             height: 30,
-            borderRadius: 8,
+            borderRadius: radius.chip,
             backgroundColor: done ? tint : track,
             borderWidth: 1,
             borderColor: done ? accent : border,
@@ -358,7 +379,7 @@ export function Item({
         icon
       )}
       <View style={{ flex: 1, gap: 1 }}>
-        <T bold size={14}>
+        <T bold size={16} style={{ letterSpacing: 0.35 }}>
           {name}
         </T>
         {!!sub && <Note>{sub}</Note>}
@@ -372,16 +393,17 @@ export function RankBadge({ rank, size = 67 }: { rank: string; size?: number }) 
   const { accent, ink, tint } = useTheme()
   return (
     <View style={{ ...center, width: size, height: size }}>
-      <Svg viewBox="0 0 88 88" width={size} height={size} style={{ position: 'absolute' }}>
-        <Polygon
-          points="44,2 80,22 80,65 44,86 8,65 8,22"
-          fill={tint}
-          stroke={accent}
-          strokeWidth={1.6}
-        />
-        <Polygon points="44,8 75,25 75,62 44,80 13,62 13,25" stroke={accent} opacity={0.5} fill="none" />
-        <Path d="M28 74L44 83L60 74 M33 11L44 5L55 11" stroke={ink} strokeWidth={3} fill="none" />
-      </Svg>
+      <View
+        style={{
+          position: 'absolute',
+          width: '92%',
+          height: '92%',
+          borderWidth: 1,
+          borderColor: accent,
+          backgroundColor: tint,
+          borderRadius: radius.card,
+        }}
+      />
       <Head
         size={Math.round(size * (rank.length === 1 ? 0.55 : rank.length === 2 ? 0.39 : 0.28))}
         color={ink}
@@ -405,7 +427,7 @@ export function Metric({
   return (
     <View style={{ flex: 1, gap: 3 }}>
       <Label>{name}</Label>
-      <Head size={20} color={color}>
+      <Head size={16} color={color} style={{ fontFamily: monoBold }}>
         {value}
       </Head>
       {!!sub && <Note>{sub}</Note>}
@@ -449,21 +471,37 @@ export function Sections({
 }) {
   const { accent, ink, tint } = useTheme()
   return (
-    <View style={{ ...row, gap: 0, borderBottomColor: border, borderBottomWidth: 1 }}>
+    <View
+      style={{
+        ...row,
+        gap: 4,
+        padding: 3,
+        borderColor: border,
+        borderWidth: 1,
+        borderRadius: radius.card,
+        backgroundColor: surface,
+      }}
+    >
       {items.map((x) => (
         <Tap
           key={x}
+          label={x}
           selected={value === x}
           on={() => set(x)}
           style={{
             ...center,
             flex: 1,
-            borderBottomWidth: 2,
-            borderBottomColor: value === x ? accent : 'transparent',
+            borderWidth: 1,
+            borderRadius: radius.control,
+            borderColor: value === x ? accent : 'transparent',
             backgroundColor: value === x ? tint : 'transparent',
           }}
         >
-          <Head size={15} color={value === x ? ink : gray}>
+          <Head
+            size={15}
+            style={{ letterSpacing: 0.55, textTransform: 'uppercase', textAlign: 'center' }}
+            color={value === x ? ink : gray}
+          >
             {x}
           </Head>
         </Tap>
@@ -480,29 +518,64 @@ export function Window({
 }: Kids & { title: string; aside?: React.ReactNode; style?: ViewStyle }) {
   const { accent, ink, edge } = useTheme()
   return (
-    <Card style={{ borderRadius: 4, borderColor: edge, backgroundColor: surface + 'EF', ...style }}>
-      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
-        {[0, 1, 2, 3].map((i) => (
-          <View
-            key={i}
-            style={{
-              position: 'absolute',
-              width: 17,
-              height: 13,
-              borderColor: accent,
-              ...(i < 2 ? { top: 0, borderTopWidth: 2 } : { bottom: 0, borderBottomWidth: 2 }),
-              ...(i % 2 ? { right: 0, borderRightWidth: 2 } : { left: 0, borderLeftWidth: 2 }),
-            }}
-          />
-        ))}
-      </View>
-      <View style={between}>
-        <Label style={{ flexShrink: 1, letterSpacing: 1.3 }} color={ink} size={12}>
-          [ {title} ]
-        </Label>
-        {aside}
-      </View>
-      {children}
-    </Card>
+    <View>
+      <Card
+        style={{
+          borderRadius: radius.window,
+          borderColor: edge,
+          backgroundColor: surface + 'EF',
+          ...style,
+        }}
+      >
+        <View
+          style={{
+            ...between,
+            flexWrap: 'wrap',
+            borderBottomWidth: 1,
+            borderBottomColor: border,
+            paddingBottom: 11,
+          }}
+        >
+          <Head
+            style={{ flexShrink: 1, letterSpacing: 1.2, textTransform: 'uppercase' }}
+            color={ink}
+            size={17}
+          >
+            {'[\u00a0' + title + '\u00a0]'}
+          </Head>
+          {aside}
+        </View>
+        {children}
+      </Card>
+      {/* Quadrants follow the window outline without interrupting touch targets. */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: radius.window,
+          height: radius.window,
+          borderTopLeftRadius: radius.window,
+          borderTopWidth: 2,
+          borderLeftWidth: 2,
+          borderColor: accent,
+        }}
+      />
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          bottom: 0,
+          right: 0,
+          width: radius.window,
+          height: radius.window,
+          borderBottomRightRadius: radius.window,
+          borderBottomWidth: 2,
+          borderRightWidth: 2,
+          borderColor: accent,
+        }}
+      />
+    </View>
   )
 }

@@ -1,3 +1,4 @@
+import { radius } from './theme'
 import { Inbox } from './System'
 import { MessageBox } from './Character'
 import React, { useState } from 'react'
@@ -146,7 +147,7 @@ export function Privacy({ s, save }: Props) {
               style={{
                 borderWidth: 2,
                 borderColor: avatar === x ? accent : 'transparent',
-                borderRadius: 30,
+                borderRadius: radius.pill,
               }}
             >
               <Avatar index={x} size={48} />

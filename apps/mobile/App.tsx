@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font'
-import { Theme, themeFor, useTheme } from './theme'
+import { Theme, themeFor, useTheme, radius, surface, body, display, mono, monoBold } from './theme'
 import { Brand, Head, Label, Reveal, Sections } from './ui'
 import { Progression } from './Progression'
 import { Pulse } from './System'
@@ -232,7 +232,7 @@ function Shell() {
     [offline, F] = useState(false)
   const tab = currentTab(route)
   const theme = themeFor(s?.history[0]?.rank)
-  const { accent, ink, tint } = theme
+  const { accent, ink } = theme
   const stack = useRef<string[]>([])
   const lock = useRef(false),
     scroll = useRef<ScrollView>(null)
@@ -411,22 +411,34 @@ function Shell() {
                 <Tap label="Dashboard" on={() => go('Home')}>
                   <Brand />
                 </Tap>
-                <View style={{ ...row, gap: 1 }}>
+                <View style={{ ...row, gap: 4 }}>
                   <Tap
                     label="Notifications"
-                    style={{ ...center, minWidth: 62 }}
+                    style={{ ...center, minWidth: 52 }}
                     on={() => go('Reminders')}
                   >
-                    <Label color={ink} size={16}>
-                      [ ! ]
-                    </Label>
+                    <View
+                      style={{
+                        ...center,
+                        borderColor: border,
+                        borderWidth: 1,
+                        borderRadius: radius.chip,
+                        backgroundColor: surface,
+                        width: 48,
+                        height: 34,
+                      }}
+                    >
+                      <Label color={ink} size={12} strong>
+                        [ ! ]
+                      </Label>
+                    </View>
                     {s.p.signals?.some((m) => !m.read) && (
                       <View
                         style={{
                           position: 'absolute',
                           width: 9,
                           height: 9,
-                          borderRadius: 6,
+                          borderRadius: radius.pill,
                           top: 6,
                           right: 1,
                           backgroundColor: ink,
@@ -454,7 +466,7 @@ function Shell() {
                 <Tap label="Back" on={back} style={{ ...center, width: 44 }}>
                   <ChevronLeft size={23} color={white} />
                 </Tap>
-                <Head size={19}>
+                <Head size={19} style={{ flex: 1, textAlign: 'center', textTransform: 'uppercase' }}>
                   {route.startsWith('Guide/') ? 'Inspiration guide' : (labels[route] ?? route)}
                 </Head>
                 <View style={{ width: 44 }} />
@@ -468,7 +480,16 @@ function Shell() {
             </Tap>
           )}
           {!!error && (
-            <Tap style={{ ...between, padding: 14, backgroundColor: '#382228' }} on={() => E('')}>
+            <Tap
+              style={{
+                ...between,
+                padding: 14,
+                marginHorizontal: 14,
+                borderRadius: radius.card,
+                backgroundColor: '#382228',
+              }}
+              on={() => E('')}
+            >
               <T style={{ flex: 1 }} size={14}>
                 {error}
               </T>
@@ -533,7 +554,7 @@ function Shell() {
                 borderColor: border,
                 paddingTop: 0,
                 paddingBottom: 4,
-                backgroundColor: '#0B0D12',
+                backgroundColor: black,
               }}
             >
               <View style={{ ...row, gap: 0 }}>
@@ -550,14 +571,12 @@ function Shell() {
                         ...center,
                         gap: 4,
                         minHeight: 53,
-                        backgroundColor: tab === x ? tint : 'transparent',
-                        borderTopWidth: 2,
-                        borderColor: tab === x ? accent : 'transparent',
+                        borderRadius: radius.control,
                       }}
                       on={() => go(x)}
                     >
-                      <Icon color={color} size={24} strokeWidth={1.8} />
-                      <Label color={color} size={10}>
+                      <Icon color={x === tab ? accent : gray} size={20} strokeWidth={1.9} />
+                      <Label color={color} size={10} strong={tab === x}>
                         {names[i]}
                       </Label>
                     </Tap>
@@ -585,14 +604,16 @@ function Shell() {
                     width: '92%',
                     maxWidth: 435,
                     height: '100%',
+                    borderTopLeftRadius: radius.window,
+                    borderBottomLeftRadius: radius.window,
                     borderLeftWidth: 1,
                     borderColor: theme.edge,
                   }}
                 >
                   <View style={{ ...between, paddingHorizontal: 16, paddingVertical: 8 }}>
-                    <Label color={ink} size={14}>
+                    <Head color={ink} size={17} style={{ letterSpacing: 1.1 }}>
                       [ ! ] SYSTEM ALERTS
-                    </Label>
+                    </Head>
                     <Tap
                       label="Close alerts"
                       on={() => setDrawer(false)}
@@ -622,9 +643,10 @@ async function shareExport() {
 }
 export default function App() {
   const [loaded, error] = useFonts({
-    Chakra: require('@expo-google-fonts/chakra-petch/700Bold/ChakraPetch_700Bold.ttf'),
-    ChakraItalic: require('@expo-google-fonts/chakra-petch/700Bold_Italic/ChakraPetch_700Bold_Italic.ttf'),
-    Plex: require('@expo-google-fonts/ibm-plex-mono/500Medium/IBMPlexMono_500Medium.ttf'),
+    [display]: require('@expo-google-fonts/rajdhani/700Bold/Rajdhani_700Bold.ttf'),
+    [body]: require('@expo-google-fonts/rajdhani/600SemiBold/Rajdhani_600SemiBold.ttf'),
+    [mono]: require('@expo-google-fonts/jetbrains-mono/500Medium/JetBrainsMono_500Medium.ttf'),
+    [monoBold]: require('@expo-google-fonts/jetbrains-mono/700Bold/JetBrainsMono_700Bold.ttf'),
   })
   if (!loaded && !error)
     return (

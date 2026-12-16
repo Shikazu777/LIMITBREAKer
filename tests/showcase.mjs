@@ -12,12 +12,18 @@ try {
     reducedMotion: 'reduce',
   })
   page.setDefaultTimeout(10000)
+  let gold = false
   await page.route('**/api/state', async (route) => {
     const response = await route.fetch()
     const state = await response.json()
     assert.ok(state.demo && state.history.length, 'Use the isolated demo')
     const { history, day, plan, stats, wallet, estimate } = state
-    Object.assign(history[0], { rank: 'A', position: 247, population: 12480, score: 832 })
+    Object.assign(history[0], {
+      rank: gold ? 'SSS' : 'A',
+      position: 247,
+      population: 12480,
+      score: gold ? 972 : 832,
+    })
     // Next reminder falls at 17:00 IST.
     state.now = Date.UTC(2026, 11, 16, 11, 5, 42)
     state.next = Date.UTC(2027, 0, 13)
@@ -141,6 +147,11 @@ try {
   await btn('[ WITHDRAW ]')
   await see('Reserve ₹540 for review in the simulation?')
   await btn('Cancel')
+  gold = true
+  await page.reload()
+  await see('SSS-CLASS')
+  await see('75%')
+  await shot('sss-home')
   console.log('Populated Home, score breakdown and simulated withdrawal preview passed')
 } finally {
   await browser.close()

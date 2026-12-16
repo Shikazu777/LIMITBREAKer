@@ -8,7 +8,7 @@ A native iOS and Android fitness RPG in development. Build a routine, face your 
 
 **Home** shows your next quest. **Train** verifies a set. **Stats** holds your attributes, records and global rank. **Rivals** opens the [training guide](docs/CHARACTER_KNOWLEDGE.md) and compares your last two verified practice days. **Ledger** tracks the weekly boss and simulated cashback. Open **[ ! ]** for system alerts and reminders. Optional coaching starts off.
 
-The A-class examples use [illustrative test data](tests/showcase.mjs). The default demo starts at E. New accounts start unplaced until they qualify for an assessment. Your [official class](docs/DESIGN_SYSTEM.md) sets the accent across the app.
+The [SSS Home](docs/screens/sss-home.png) and A-class examples use [illustrative test data](tests/showcase.mjs). The default demo starts at E. New accounts start unplaced until they qualify for an assessment. Your [official class](docs/DESIGN_SYSTEM.md) sets the accent across the app.
 
 These are captures from the web build of the Expo client with development fixtures. All amounts are simulated. Use fictional data on a trusted local machine. This build has no store release, external mail delivery, payment processor or production verification guarantees.
 

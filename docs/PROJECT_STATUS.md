@@ -27,3 +27,9 @@ The five tabs are Home, Train, Stats, Rivals and Ledger. A private alert drawer 
 The previous preset atlas and index selector were removed. The reference guide links to training priorities, neutral anatomical diagrams and a personal benchmark. Coaching intensity and frequency survive migration. Unconfirmed dimensions remain unverified. Optional local inference chooses a topic for a bounded check-in.
 
 Verified with TypeScript, 25 Node tests, the normal and sample Chromium workflows, all eight rank themes, populated A-class fixtures, and layout checks at 320, 390 and 430 px. Android prebuild and Expo exports for web, iOS and Android passed. The [screens](screens/) directory includes isolated examples. No hardware verification, native compilation, live model quality evaluation or real payment was performed. See [open checks](KNOWN_ISSUES.md).
+
+## Typography and rounded surfaces · 16 December 2026
+
+The latest phone reference informed the upright wordmark, condensed headings, monospaced values, rounded quest rows and two curved corner accents. Rajdhani and JetBrains Mono are local dependencies with [font licenses](FONT_LICENSES.txt). Shared text styles and radii apply across mobile screens, including onboarding, the camera viewport and system alerts. The founder console serves the same type families locally. This pass leaves gameplay, account data and rewards unchanged.
+
+TypeScript, 25 unit tests, both Chromium account workflows, eight rank themes and populated A and SSS examples passed. Checked layouts at 320, 390 and 430 px and added a narrow weekly heading regression check. Android prebuild and web, Android and iOS exports passed. The [SSS example](screens/sss-home.png) uses illustrative data. Native font rendering has yet to be checked on physical devices.

@@ -1,3 +1,4 @@
+import { radius } from './theme'
 import { Wireframe } from './Wireframe'
 import { View } from 'react-native'
 import React, { useEffect, useState } from 'react'
@@ -31,7 +32,7 @@ export default function Tracker({ receive }: CameraProps) {
   return status ? (
     <Note>{status}</Note>
   ) : (
-    <View style={{ width: '100%', height: 300, overflow: 'hidden' }}>
+    <View style={{ width: '100%', height: 300, borderRadius: radius.window, overflow: 'hidden' }}>
       <MediapipeCamera style={{ width: '100%', height: 300 }} solution={solution} />
       <Wireframe points={pose} />
     </View>

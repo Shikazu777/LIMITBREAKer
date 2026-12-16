@@ -1,3 +1,4 @@
+import { radius } from './theme'
 import { Wireframe } from './Wireframe'
 import { View } from 'react-native'
 import React, { useEffect, useRef, useState } from 'react'
@@ -74,7 +75,7 @@ export default function Tracker({ receive }: { receive: (p: Point[], aspect: num
   return (
     <>
       {!!msg && <Note>{msg}</Note>}
-      <View style={{ width: '100%' }}>
+      <View style={{ width: '100%', borderRadius: radius.window, overflow: 'hidden' }}>
         <video
           muted
           playsInline
