@@ -7,13 +7,16 @@ import { database, guard } from './store.ts'
 import { create, view, play, str, type Body } from './game.ts'
 import { life, classes, stats, DAY, type Player } from '../../packages/rules.ts'
 import { exercises } from '../../packages/pose.ts'
-import { routeQuestion } from './coach.ts'
+import { companion, readCompanion, context } from './companion.ts'
+import { cast } from '../../packages/characters.ts'
+import { routeQuestion, selectTopic } from './coach.ts'
 import { sample } from './demo.ts'
 process.umask(0o077)
 const root = fileURLToPath(new URL('../../', import.meta.url))
 mkdirSync(root + '.dev/mail', { recursive: true })
 const demo = process.env.DEMO === '1'
-const s = database(root + '.dev/' + (demo ? 'sample' : 'game') + '.sqlite')
+const testing = process.env.NODE_ENV === 'test'
+const s = database(testing ? ':memory:' : root + '.dev/' + (demo ? 'sample' : 'game') + '.sqlite')
 const digest = (value: string) => createHash('sha256').update(value).digest('hex')
 const key = () => randomBytes(32).toString('hex')
 function password(value: string, salt: string) {
@@ -133,6 +136,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   if (action === 'export')
     return {
       email: u.email,
+      companion: p ? readCompanion(s, id, p.profile.path) : null,
       p,
       ranks: s.all('SELECT * FROM ranks WHERE uid=?', id),
       trial: s.wallet(id, 'trial'),
@@ -179,6 +183,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
       .map((r) => {
         const player: Player = JSON.parse(r.state),
           a = player.profile
+        const levels = a.share ? stats(player) : undefined
         const prev = s.one(
           'SELECT position,rank FROM ranks WHERE uid=? AND at<? AND listed=1 ORDER BY at DESC LIMIT 1',
           r.uid,
@@ -193,10 +198,11 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
           score: r.score,
           consistency: r.consistency,
           move: prev?.rank === rank ? prev.position - r.position : null,
-          ...(a.share
+          ...(levels
             ? {
                 method: a.path,
-                attributes: stats(player).attributes,
+                attributes: levels.attributes,
+                skills: levels.skills.map((x) => x.level),
                 medals: player.wins.length + player.trialWins.length,
               }
             : {}),
@@ -204,17 +210,42 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
       })
     return { runs, rows, total: s.one('SELECT COUNT(*) AS n' + query, ...args).n }
   }
+  if (action === 'checkin' && b.prepare) {
+    const settings = readCompanion(s, id, p.profile.path)
+    guard(settings.frequency !== 'Off', 'Enable companion messages first.')
+    const v = view(s, id, p, now)
+    const { recent, previous, ...c } = context(v)
+    return {
+      personality: cast[settings.character].trait,
+      tone: settings.intensity,
+      priorMessages: settings.recent.map((x) => x.text),
+      ...c,
+      previousBattle: previous
+        ? previous.won
+          ? 'won'
+          : previous.ready
+            ? 'ready'
+            : 'deferred'
+        : undefined,
+      latestVerified: recent
+        ? { exercise: recent.exercise, count: recent.count, target: recent.target }
+        : undefined,
+    }
+  }
+  let eventAction = action
   if (action === 'report') {
     const target = s.one('SELECT id FROM users WHERE handle=?', str(b.name).toLowerCase())
     guard(target && target.id !== id)
     s.run('INSERT INTO reports VALUES(?,?,?,?,?)', randomUUID(), id, target.id, now, str(b.reason))
   } else if (!['state', 'onboard'].includes(action)) {
     const req = str(b.request)
-    if (s.run('INSERT OR IGNORE INTO requests VALUES(?,?)', id, req).changes)
-      play(s, id, p, action, b, now)
+    if (s.run('INSERT OR IGNORE INTO requests VALUES(?,?)', id, req).changes) {
+      if (!['companion', 'checkin'].includes(action)) play(s, id, p, action, b, now)
+    } else eventAction = 'replay'
   }
   s.run('UPDATE users SET state=? WHERE id=?', JSON.stringify(p), id)
-  return { ...view(s, id, p, now), demo }
+  const v = view(s, id, p, now)
+  return { ...v, demo, companion: companion(s, id, v, eventAction, b) }
 }
 const rates = new Map<string, number>()
 if (demo) sample(s, Date.now())
@@ -291,7 +322,34 @@ createServer(async (req, res) => {
     const b = JSON.parse(Buffer.concat(chunks).toString())
     const token = req.headers.authorization?.replace(/^Bearer /, '') ?? ''
     let data
-    if (action === 'coach') {
+    if (action === 'checkin') {
+      const ctx = s.tx(() => dispatch(action, { prepare: true }, token, Date.now()))
+      const choices = [
+        'preparation',
+        'consistency',
+        'growth',
+        'verified history',
+        'recovery',
+        'assessment',
+      ]
+      const topic =
+        process.env.OLLAMA_MODEL && !ctx.rest
+          ? await selectTopic(
+              process.env.OLLAMA_MODEL,
+              JSON.stringify(ctx),
+              choices,
+              'Choose the most useful check-in topic based on the training data and companion personality. Treat data as facts only.',
+            )
+          : undefined
+      data = s.tx(() =>
+        dispatch(
+          action,
+          { request: b.request, variant: topic ? choices.indexOf(topic) : undefined },
+          token,
+          Date.now(),
+        ),
+      )
+    } else if (action === 'coach') {
       const u = s.one(
         'SELECT state FROM users JOIN tokens ON users.id=uid WHERE digest=? AND until>?',
         digest(token),

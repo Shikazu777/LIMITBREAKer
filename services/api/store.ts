@@ -9,6 +9,7 @@ export function database(path: string) {
   db.exec(`
  PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,hash TEXT,salt TEXT,verified INTEGER DEFAULT 0,expired INTEGER DEFAULT 0,handle TEXT UNIQUE,state TEXT);
+ CREATE TABLE IF NOT EXISTS companions(uid TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,settings TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS codes(uid TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,digest TEXT,until INTEGER,purpose TEXT);
  CREATE TABLE IF NOT EXISTS tokens(digest TEXT PRIMARY KEY,uid TEXT REFERENCES users ON DELETE CASCADE,until INTEGER);
  CREATE TABLE IF NOT EXISTS tickets(id TEXT PRIMARY KEY,uid TEXT REFERENCES users ON DELETE CASCADE,at INTEGER,exercise TEXT,day INTEGER,used INTEGER DEFAULT 0);
@@ -75,7 +76,7 @@ export function database(path: string) {
       available: balance('Available'),
       reserved: balance('Reserved'),
       paid: balance('Paid'),
-      earned: -balance('Budget'),
+      earned: 0 - balance('Budget'),
       payouts: all('SELECT * FROM payouts WHERE uid=? ORDER BY at DESC', uid),
     }
   }
@@ -157,7 +158,7 @@ export function database(path: string) {
     }
   }
   function purge(id: string) {
-    for (const table of ['tickets', 'ranks', 'requests'])
+    for (const table of ['tickets', 'ranks', 'requests', 'companions'])
       run('DELETE FROM ' + table + ' WHERE uid=?', id)
     run('DELETE FROM reports WHERE uid=? OR target=?', id, id)
     run('UPDATE users SET state=NULL,handle=NULL,expired=1 WHERE id=?', id)

@@ -1,3 +1,4 @@
+import { definitions, lessons } from '../../packages/progression.ts'
 import { randomUUID } from 'node:crypto'
 import { Counter, exercises, type Sample } from '../../packages/pose.ts'
 import {
@@ -71,6 +72,14 @@ export function view(s: Store, id: string, p: Player, now: number) {
     week = Math.min(p.paid === null ? 2 : 25, Math.floor((n - 1) / 7))
   const history = s.all('SELECT * FROM ranks WHERE uid=? ORDER BY at DESC', id)
   const day = p.days.find((d) => d.n === n) ?? blank(n, now)
+  const metrics = stats(p, cutoff(now))
+  const wallet = s.wallet(id, p.paid === null ? 'trial' : 'season')
+  const rewards =
+    p.paid === null ? wallet.entries : [...wallet.entries, ...s.wallet(id, 'trial').entries]
+  metrics.period +=
+    500 *
+    rewards.filter((e) => e.at >= cutoff(now) && e.source === 'Budget' && e.ref.startsWith('Week '))
+      .length
   const battles = Array.from({ length: week + 1 }, (_, i) => battle(p, i))
   return {
     p,
@@ -82,11 +91,11 @@ export function view(s: Store, id: string, p: Player, now: number) {
     week,
     battles,
     plan: plan(p, n),
-    stats: stats(p),
+    stats: metrics,
     history,
-    estimate: assess(p, cutoff(now), now),
+    estimate: assess(p, cutoff(now), now + 1),
     next: cutoff(now, 1),
-    wallet: s.wallet(id, p.paid === null ? 'trial' : 'season'),
+    wallet,
   }
 }
 export type State = ReturnType<typeof view>
@@ -140,11 +149,22 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     return
   }
   guard(active && n === b.day, 'This quest day ended. Refresh your plan.')
+  if (action === 'lesson') {
+    const index = num(b.index, lessons.length - 1)
+    guard(b.answer === lessons[index].correct, 'Try again. Think about a safe, sustainable choice.')
+    p.lessons ??= {}
+    p.lessons[index] ??= now
+    return
+  }
   const d = p.days.find((d) => d.n === n) ?? blank(n, now)
   if (!p.days.includes(d)) p.days.push(d)
   const target = plan(p, n)
   const done = (i: number) => {
-    if (!d.done.includes(i)) d.done.push(i)
+    if (!d.done.includes(i)) {
+      d.done.push(i)
+      d.doneAt ??= {}
+      d.doneAt[i] = now
+    }
   }
   if (action === 'meal') {
     guard(Number(b.portion) > 0 && Number(b.portion) <= 10000, 'Enter grams between 1 and 10000.')
@@ -167,6 +187,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     d.water = Math.min(2000, d.water + 250)
     if (d.water >= 2000) done(2)
   } else if (action === 'rest') {
+    if (!d.recovery) d.practiced = d.done.filter((i) => i === 3 || i === 4)
     d.recovery = true
     done(0)
     done(5)
@@ -176,7 +197,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     const i = num(b.index, 7, 3)
     if (i === 7) {
       guard(!d.done.includes(7), 'Review already submitted.')
-      guard(['Good', 'Tired', 'Pain'].includes(b.review))
+      guard(['Good', 'Tired', 'Unwell', 'Pain'].includes(b.review))
       d.review = b.review
     }
     done(i)
@@ -220,6 +241,16 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       s.run('UPDATE tickets SET used=1 WHERE id=?', ticket.id)
     } else count = num(b.count, 3600, 1)
     const verified = quality >= 65 && count > 0
+    const previous = stats(p)
+    const w = Math.floor((n - 1) / 7)
+    const before = battle(p, w).progress
+    const scoreBefore = assess(p, cutoff(now), now + 1).score
+    const record =
+      verified &&
+      ![...p.trialDays, ...p.days].some((day) =>
+        day.sessions.some((r) => r.verified && r.exercise === exercise && r.count >= count),
+      )
+    const verifiedQuest = verified && count >= target.targets[exercise] && !d.done.includes(0)
     d.sessions.push({
       id: randomUUID(),
       exercise,
@@ -232,7 +263,26 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       target: target.targets[exercise],
       effort: b.effort,
     })
-    if (verified && count >= target.targets[exercise]) done(0)
+    if (verifiedQuest) done(0)
+    const after = stats(p)
+    d.sessions.at(-1)!.receipt = {
+      xp: after.xp - previous.xp,
+      record,
+      verifiedQuest,
+      before,
+      after: battle(p, w).progress,
+      scoreBefore,
+      scoreAfter: assess(p, cutoff(now), now + 1).score,
+      gains: after.skills
+        .map((v, i) => ({
+          name: v.name,
+          amount: v.xp - previous.skills[i].xp,
+          parts: v.parts.flatMap((value, j) =>
+            value > previous.skills[i].parts[j] ? [definitions[i].parts[j]] : [],
+          ),
+        }))
+        .filter((x) => x.amount > 0),
+    }
   } else guard(false, 'Unknown action.')
   for (const [i, label] of [
     [0, 'Movement'],

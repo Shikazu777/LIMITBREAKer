@@ -18,3 +18,17 @@ Send POST /api/{action} with Content-Type application/json. Authenticated calls 
 | export, logout, delete | Account JSON, revoke current session, or delete with confirm equal to DELETE. |
 | admin | Separate admin bearer key. Empty object for dashboard, or payout id, next status and reason. |
 | demo | Only returns a sample credential for a server explicitly started with DEMO=1. |
+
+## Progression and companions
+
+| Action | Parameters and result |
+| --- | --- |
+| state | stats includes total xp, level, period XP, daily activity, ordered skills with level, xp, recent and parts, plus the legacy five attributes. Private companion settings accompany the state. |
+| finish, manual | Newly saved sessions have a receipt with xp, record, verifiedQuest, gains, before and after weekly percentages, scoreBefore and scoreAfter. |
+| lesson | day, request, zero-based index and answer. Correct answers count once per topic. |
+| companion | request, character index 0–3, intensity (Supportive, Balanced, Strict), frequency (Off, Milestones, Regular). Returns updated private state. |
+| checkin | request. Requires enabled messages. Selects a safe topic with local rules or optional loopback inference. The server controls message content and source. |
+| board | With sharing enabled, skills is an array of eight public levels in definition order. Companion settings, goals, receipts, sessions, health responses, meals and finances stay private. |
+| export | Includes companion preferences and retained messages. |
+
+Weekly preparation, XP and assessment are separate. Only the monthly snapshot supplies an official rank.

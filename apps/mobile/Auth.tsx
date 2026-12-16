@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { View, Switch } from 'react-native'
-import { Art, T, Title, Note, Btn, Field, Choices, Card, green, between } from './ui'
+import { Brand, Head, useTheme, T, Title, Note, Btn, Field, Choices, Card, between } from './ui'
 import { pathways, modes } from '../../packages/rules'
 import { api } from './client'
 import { token } from './device'
@@ -24,15 +24,10 @@ export function Welcome({
   }
   return (
     <>
-      <View style={{ height: 215, justifyContent: 'center', gap: 14 }}>
-        <Art />
-        <T size={18} style={{ letterSpacing: 4 }}>
-          LIMITBREAK
-        </T>
-        <T size={28} bold>
-          Begin your{'\n'}awakening.
-        </T>
-        <View style={{ width: 64, height: 3, backgroundColor: green }} />
+      <View style={{ paddingVertical: 18, gap: 18 }}>
+        <Brand />
+        <Head size={30}>Your training, recorded.</Head>
+        <Note>Track each set, earn XP and meet your weekly rival.</Note>
       </View>
       <Card>
         <Title>{titles[mode]}</Title>
@@ -95,6 +90,7 @@ export function Onboard({
   save: (a: string, b: any) => Promise<boolean>
   expired: boolean
 }) {
+  const { ink, accent } = useTheme()
   const [b, B] = useState({
     name: '',
     age: '',
@@ -117,7 +113,7 @@ export function Onboard({
   )
   return (
     <>
-      <T color={green} size={14}>
+      <T color={ink} size={14}>
         AWAKENING / 0{step + 1} OF 03
       </T>
       {expired && (
@@ -135,7 +131,7 @@ export function Onboard({
               <T>Recovery only</T>
               <Note>Choose for pain, illness or physical limitations.</Note>
             </View>
-            <Switch value={b.limited} onValueChange={set('limited')} />
+            <Switch trackColor={{ true: accent }} value={b.limited} onValueChange={set('limited')} />
           </View>
           {field('goal', 'Personal goal')}
           {field('diet', 'Food preferences')}
@@ -143,9 +139,6 @@ export function Onboard({
       ) : step === 1 ? (
         <>
           <Title>Choose your path</Title>
-          <View style={{ height: 174 }}>
-            <Art shadow={b.path === 'Shadow'} />
-          </View>
           <Choices items={pathways} value={b.path} set={set('path')} />
           <Card>
             <Title>{b.path}</Title>
@@ -189,7 +182,7 @@ export function Onboard({
             <View style={{ flex: 1 }}>
               <T>I agree to this data use and confirm I’m 18+.</T>
             </View>
-            <Switch value={b.consent} onValueChange={set('consent')} />
+            <Switch trackColor={{ true: accent }} value={b.consent} onValueChange={set('consent')} />
           </View>
         </>
       )}

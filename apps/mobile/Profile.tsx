@@ -1,6 +1,23 @@
+import { MessageBox } from './Character'
 import React, { useState } from 'react'
 import { View, Switch, Platform } from 'react-native'
-import { T, Title, Note, Btn, Field, Card, Tap, Avatar, Item, green, between, center, row } from './ui'
+import {
+  T,
+  Title,
+  Note,
+  Btn,
+  Field,
+  Card,
+  Tap,
+  Avatar,
+  Item,
+  useTheme,
+  Label,
+  border,
+  between,
+  center,
+  row,
+} from './ui'
 import { api } from './client'
 import type { Props } from './client'
 import { share, reminders, clearReminders, hours, vault } from './device'
@@ -13,7 +30,7 @@ export function Profile({ s, go, run, save }: Props) {
   return (
     <>
       <View style={{ ...center, gap: 8 }}>
-        <Avatar size={80} index={a.avatar} />
+        <Label>Player profile</Label>
         <Title>{a.name}</Title>
         <Note>
           {a.path} · Level {s.stats.level} · Day {s.n}
@@ -25,8 +42,32 @@ export function Profile({ s, go, run, save }: Props) {
         {!s.p.paid && <Note>Export before day 29. Unsubscribed trial profiles are then deleted.</Note>}
       </Card>
       <Card style={{ gap: 0 }}>
-        {['Progress', 'Coach', 'Rewards', 'Assessment', 'Reminders', 'Privacy'].map((x) => (
-          <Item name={x} key={x} on={() => go(x)} />
+        {[
+          'Character Path',
+          'Progress',
+          'Records',
+          'Rank',
+          'Meals',
+          'Coach',
+          'Rewards',
+          'Assessment',
+          'Reminders',
+          'Privacy',
+        ].map((x) => (
+          <Item
+            name={
+              (
+                {
+                  Rank: 'Global Rankings',
+                  Progress: 'Progression',
+                  Records: 'Training history',
+                  Meals: 'Nutrition',
+                } as Record<string, string>
+              )[x] ?? x
+            }
+            key={x}
+            on={() => go(x)}
+          />
         ))}
         <Item name="Export my data" on={() => run(async () => share(await api('export')))} />
       </Card>
@@ -78,6 +119,7 @@ export function Profile({ s, go, run, save }: Props) {
   )
 }
 export function Privacy({ s, save }: Props) {
+  const { accent } = useTheme()
   const a = s.p.profile
   const [pub, P] = useState(a.public),
     [share, S] = useState(a.share),
@@ -95,14 +137,16 @@ export function Privacy({ s, save }: Props) {
               on={() => A(x)}
               style={{
                 borderWidth: 2,
-                borderColor: avatar === x ? green : 'transparent',
+                borderColor: avatar === x ? accent : 'transparent',
                 borderRadius: 30,
               }}
             >
               <Avatar index={x} size={48} />
             </Tap>
           ))}
-          <Title>{a.name}</Title>
+          <View style={{ flex: 1 }}>
+            <Title>{a.name}</Title>
+          </View>
         </View>
         <Note>
           Class, position, score and consistency appear after assessment.
@@ -112,16 +156,31 @@ export function Privacy({ s, save }: Props) {
       <Card>
         <View style={between}>
           <T>Join public rankings</T>
-          <Switch accessibilityLabel="Join public rankings" value={pub} onValueChange={P} />
+          <Switch
+            trackColor={{ true: accent }}
+            accessibilityLabel="Join public rankings"
+            value={pub}
+            onValueChange={P}
+          />
         </View>
         <Note>Opting out removes past listings. Rejoining takes effect at the next assessment.</Note>
         <View style={between}>
           <T>Share training summary</T>
-          <Switch accessibilityLabel="Share training summary" value={share} onValueChange={S} />
+          <Switch
+            trackColor={{ true: accent }}
+            accessibilityLabel="Share training summary"
+            value={share}
+            onValueChange={S}
+          />
         </View>
         <View style={between}>
           <T>Optional research</T>
-          <Switch accessibilityLabel="Optional research" value={research} onValueChange={R} />
+          <Switch
+            trackColor={{ true: accent }}
+            accessibilityLabel="Optional research"
+            value={research}
+            onValueChange={R}
+          />
         </View>
         <Note>
           Save a preference for future analysis of training trends. No research pipeline is active.
@@ -141,7 +200,8 @@ export function Rewards({ s, save }: Props) {
     <>
       <Card>
         <Note>SIMULATED · {s.p.paid ? '180-DAY PLAN' : 'TRIAL ONLY'}</Note>
-        <T size={32} bold color={green}>
+        <Note>Available balance</Note>
+        <T size={30} bold>
           {money(w.available)}
         </T>
         <T>
@@ -172,20 +232,31 @@ export function Rewards({ s, save }: Props) {
       ))}
       <Title>Ledger</Title>
       {!w.entries.length && <Note>No entries yet.</Note>}
-      {w.entries.map((e) => (
-        <Card key={e.id}>
-          <T>
-            {e.ref.length > 32 ? 'Withdrawal' : e.ref} · {money(e.amount)}
-          </T>
-          <Note>
-            {new Date(e.at).toLocaleDateString()} · {e.source} → {e.destination}
-          </Note>
+      {!!w.entries.length && (
+        <Card style={{ gap: 0, paddingVertical: 4 }}>
+          {w.entries.map((e) => (
+            <View
+              key={e.id}
+              style={{ ...between, paddingVertical: 10, borderBottomWidth: 1, borderColor: border }}
+            >
+              <View style={{ flex: 1 }}>
+                <T bold size={14}>
+                  {e.ref.length > 32 ? 'Withdrawal' : e.ref}
+                </T>
+                <Note>
+                  {new Date(e.at).toLocaleDateString()} · {e.source} → {e.destination}
+                </Note>
+              </View>
+              <T>{money(e.amount)}</T>
+            </View>
+          ))}
         </Card>
-      ))}
+      )}
     </>
   )
 }
 export function Reminders({ s, run }: Props) {
+  const { ink } = useTheme()
   const [message, M] = useState('')
   const a = s.p.profile
   return (
@@ -236,10 +307,11 @@ export function Reminders({ s, run }: Props) {
             </Btn>
           </>
         )}
-        {!!message && <T color={green}>{message}</T>}
+        {!!message && <T color={ink}>{message}</T>}
       </Card>
       <Card>
         <Title>Inbox</Title>
+        <MessageBox s={s} />
         <T>
           Week {s.week + 1} · {s.battles[s.week].name}
         </T>

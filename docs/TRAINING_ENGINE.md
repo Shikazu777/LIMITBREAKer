@@ -1,3 +1,11 @@
 # Training engine
 
 Training alternates squats, planks and push-ups. Experience changes starting targets. Three recent verified easy completions at the same target and at least 80% usable frames allow a single increment after observation. Hard effort, reduced performance or fatigue can reduce volume. Every seventh day, limitations and pain favor recovery. Records reflect all valid counts, including extra repetitions. Manual entries are saved separately. These heuristics need professional and device evaluation.
+
+## Progression and receipts
+
+`stats()` uses a single derived progression model in `packages/progression.ts`. The five original campaign slots retain their order. Frozen opponent snapshots remain unchanged. Each player level takes 250 XP. Quests give 10 each. Verified counts contribute up to 25 daily, wins give 500 and each first correct learning check gives 5. The current period starts at the last 13th UTC. The daily activity chart covers the latest 14 activity days and excludes lesson and battle bonuses. Session and recovery timestamps determine monthly scoring across local days that straddle a UTC cutoff.
+
+Each 10 attribute XP adds a game level. Strength, Endurance, Mobility, Discipline and Recovery start at 7 or 10 from onboarding. Conditioning, Agility and Knowledge start at 1. Each verified movement contributes its best daily target fraction, rounded down to tenths, up to 10 points for its pattern and 10 for work capacity. A verified target adds 2 adherence points. A complete squat set with no detected partials and at least 90% usable frames gives 5 controlled-movement points once daily. Walking and mobility participation, review and recovery give 10 each to their relevant skill. Adapted rest retains quest credit and excludes unperformed physical practice. Learning gives 5 Knowledge points per new topic. Unsupported subattributes show No data. Levels and muscle exposure reflect practice, with no measured physiological conclusion.
+
+A session receipt records actual before/after changes to player XP, attribute XP, the training quest, verified personal best, battle preparation and provisional assessment. Manual entries remain personal history only. A target never stops the counter. XP never publishes a class.

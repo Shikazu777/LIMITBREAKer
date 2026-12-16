@@ -8,6 +8,8 @@
     "web": "expo export --platform web"
   },
   "dependencies": {
+    "@expo-google-fonts/chakra-petch": "^0.4.1",
+    "@expo-google-fonts/ibm-plex-mono": "^0.4.2",
     "@expo/metro-runtime": "~55.0.12",
     "@mediapipe/tasks-vision": "0.10.32",
     "expo": "~55.0.32",
@@ -17,10 +19,13 @@
     "expo-crypto": "~55.0.19",
     "expo-dev-client": "~55.0.41",
     "expo-file-system": "~55.0.26",
+    "expo-font": "~55.0.8",
+    "expo-haptics": "~55.0.18",
     "expo-linear-gradient": "~55.0.18",
     "expo-notifications": "~55.0.27",
     "expo-secure-store": "~55.0.18",
     "expo-sharing": "~55.0.25",
+    "expo-system-ui": "~55.0.22",
     "lucide-react-native": "^0.577.0",
     "react": "19.2.0",
     "react-dom": "19.2.0",

@@ -4,6 +4,10 @@ A native iOS and Android fitness RPG in development. Build a routine, face your 
 
 <p><img src="docs/screens/home.png" width="31%" alt="Hunter dashboard"><img src="docs/screens/story.png" width="31%" alt="Week one encounter"><img src="docs/screens/rank.png" width="31%" alt="Sample E-class leaderboard"></p>
 
+<p><img src="docs/screens/progression.png" width="31%" alt="Expandable progression attributes"><img src="docs/screens/training.png" width="31%" alt="Training and camera setup"><img src="docs/screens/character.png" width="31%" alt="Character Path"></p>
+
+Tap your level to inspect eight attributes, recent XP, history and learning checks. Open Profile → Character Path to select a [companion](docs/CHARACTER_KNOWLEDGE.md). Messages start off. Your [official class](docs/DESIGN_SYSTEM.md) sets the accent across the app.
+
 These are captures from the web build of the Expo client with development fixtures. All amounts are simulated. Use fictional data on a trusted local machine. This build has no store release, external mail delivery, payment processor or production verification guarantees.
 
 ## First run on macOS or Linux
@@ -53,4 +57,4 @@ npm run check
 npm test
 ```
 
-See [test procedures](docs/TESTING.md), [project status](docs/PROJECT_STATUS.md), [known issues](docs/KNOWN_ISSUES.md), [architecture](docs/ARCHITECTURE.md), [retention](docs/DATA_RETENTION.md), [cashback simulation](docs/FINANCIAL_MODEL.md) and [roadmap](docs/ROADMAP.md). Physical device builds and exercise validation remain open. The optional local Ollama adapter selects a coaching topic. Without a running model the coach uses deterministic rules.
+See [test procedures](docs/TESTING.md), [project status](docs/PROJECT_STATUS.md), [known issues](docs/KNOWN_ISSUES.md), [architecture](docs/ARCHITECTURE.md), [retention](docs/DATA_RETENTION.md), [cashback simulation](docs/FINANCIAL_MODEL.md) and [roadmap](docs/ROADMAP.md). Physical device builds and exercise validation remain open. The optional local Ollama adapter selects coaching and companion check-in topics. Without a running model both use local rules.

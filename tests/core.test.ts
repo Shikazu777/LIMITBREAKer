@@ -240,3 +240,156 @@ test('duplicate or interrupted jobs retry transactionally', () => {
   s.tick(stamp)
   assert.equal(s.all('SELECT * FROM runs').length, 2)
 })
+
+import { companion, readCompanion } from '../services/api/companion.ts'
+import { themeFor } from '../apps/mobile/theme.ts'
+test('themes use official ranks, with a muted default before assessment', () => {
+  assert.deepEqual(
+    [undefined, 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'].map((x) => themeFor(x).accent),
+    ['#479B65', '#479B65', '#39FF88', '#00E5DF', '#2979FF', '#AD46FF', '#FF652F', '#FF204E', '#FFD700'],
+  )
+})
+test('learning checks are idempotent, never grant physical, quest, rank or ledger credit', () => {
+  const p = player(),
+    s = setup(),
+    before = stats(p)
+  const lesson = (answer: number) => play(s, 'a', p, 'lesson', { day: 1, index: 0, answer }, now)
+  assert.throws(() => lesson(0))
+  lesson(1)
+  lesson(1)
+  const after = view(s, 'a', p, now)
+  assert.equal(after.stats.period, 5)
+  assert.equal(after.stats.xp, 5)
+  assert.deepEqual(after.stats.skills.slice(0, 7), before.skills.slice(0, 7))
+  assert.equal(after.stats.skills[7].xp, 5)
+  assert.equal(after.wallet.earned, 0)
+  assert.equal(after.history.length, 0)
+  assert.deepEqual(after.day.done, [])
+})
+test('manual history, adaptive rest and direct mobility evidence remain distinct', () => {
+  const s = setup(),
+    p = player()
+  play(s, 'a', p, 'manual', { exercise: 'Squat', effort: 'Easy', count: 50, day: 1 }, now)
+  const result = p.days[0].sessions[0].receipt!
+  assert.equal(result.record, false)
+  assert.equal(result.xp, 0)
+  assert.deepEqual(result.gains, [])
+  play(s, 'a', p, 'rest', { day: 1 }, now)
+  assert.equal(stats(p).skills[6].xp, 10)
+  assert.ok(
+    stats(p)
+      .skills.slice(0, 5)
+      .every((v) => v.xp === 0),
+  )
+  play(s, 'a', p, 'quest', { day: 2, index: 3 }, now + DAY)
+  play(s, 'a', p, 'rest', { day: 2 }, now + DAY)
+  assert.equal(stats(p).skills[3].xp, 10)
+})
+test('verified receipts reconcile attribute gains, progress, score and daily limits', () => {
+  const p = player(),
+    s = setup()
+  for (let i = 0; i < 2; i++) {
+    const t = now + 30000 * i
+    s.run("INSERT INTO tickets VALUES(?, 'a', ?, 'Squat',1,0)", String(i), t)
+    play(
+      s,
+      'a',
+      p,
+      'finish',
+      { ticket: String(i), frames: frames(15), exercise: 'Squat', day: 1, effort: 'Easy' },
+      t + 15000,
+    )
+  }
+  const [first, second] = p.days[0].sessions.map((x) => x.receipt!)
+  assert.equal(first.xp, 25)
+  assert.ok(first.record && first.verifiedQuest)
+  assert.ok(first.scoreAfter > first.scoreBefore && first.after > first.before)
+  assert.deepEqual(first.gains[0], { name: 'Strength', amount: 10, parts: ['Knee-dominant movements'] })
+  assert.deepEqual(second.gains, [])
+  assert.equal(second.xp, 10)
+  assert.equal(second.record, false)
+  assert.equal(stats(p).xp, 35)
+  assert.equal(stats(p, now + 20000).skills[0].recent, 0)
+  assert.equal(stats(p, now + 20000).period, 10)
+  assert.ok(assess(p, now + 20000, now + 50000).score > 0)
+})
+const strict = { character: 1, intensity: 'Strict', frequency: 'Regular' }
+test('companion is opt-in, bounded, isolated from training and removed on deletion', () => {
+  const s = setup(),
+    p = player()
+  const talk = (action: string, b = {}, t = now) => companion(s, 'a', view(s, 'a', p, t), action, b)
+  assert.equal(talk('state').frequency, 'Off')
+  assert.throws(() => talk('checkin'))
+  assert.throws(() => talk('companion', { ...strict, character: 20 }))
+  const before = structuredClone(p)
+  talk('companion', strict)
+  for (let i = 1; i <= 7; i++) talk('checkin', {}, now + i)
+  const memory = readCompanion(s, 'a', 'Shadow').recent
+  assert.equal(memory.length, 5)
+  assert.equal(new Set(memory.map((m) => m.text)).size, 5)
+  assert.equal(talk('companion', { ...strict, character: 3 }).recent.length, 1)
+  assert.deepEqual(p, before)
+  assert.deepEqual(talk('companion', { ...strict, frequency: 'Off' }).recent, [])
+  s.run("DELETE FROM users WHERE id='a'")
+  assert.equal(s.all('SELECT * FROM companions').length, 0)
+})
+test('pain overrides strict intensity and expired profiles clear companion history', () => {
+  const s = setup(),
+    p = player()
+  companion(s, 'a', view(s, 'a', p, now), 'companion', strict)
+  play(s, 'a', p, 'quest', { index: 7, review: 'Pain', day: 1 }, now + 1)
+  const message = companion(s, 'a', view(s, 'a', p, now + 1), 'quest', { index: 7 }).recent[0].text
+  assert.match(message, /Recovery comes first/)
+  assert.doesNotMatch(message, /Hold the standard/)
+  s.run('UPDATE users SET state=?', JSON.stringify(p))
+  s.tick(now + 28 * DAY)
+  assert.equal(s.all('SELECT * FROM companions').length, 0)
+})
+
+test('milestones use the verified result and do not repeat on refresh or replay', () => {
+  const s = setup(),
+    p = player()
+  companion(s, 'a', view(s, 'a', p, now), 'companion', { ...strict, frequency: 'Milestones' })
+  s.run("INSERT INTO tickets VALUES('one','a',?,'Squat',1,0)", now)
+  play(
+    s,
+    'a',
+    p,
+    'finish',
+    { day: 1, exercise: 'Squat', effort: 'Easy', ticket: 'one', frames: frames(7) },
+    now + 13000,
+  )
+  const state = view(s, 'a', p, now + 13000)
+  const first = companion(s, 'a', state, 'finish', {})
+  assert.match(
+    first.recent[0].text,
+    /First verified session.+Personal record.+Target exceeded.+7\/5 reps.+Strength \+10/,
+  )
+  assert.deepEqual(companion(s, 'a', state, 'replay', {}), first)
+  assert.deepEqual(companion(s, 'a', state, 'state', {}), first)
+})
+test('unwell and tired reviews suppress competitive messaging', () => {
+  for (const review of ['Unwell', 'Tired']) {
+    const s = setup(),
+      p = player()
+    play(s, 'a', p, 'quest', { day: 1, index: 7, review }, now)
+    const state = view(s, 'a', p, now)
+    const message = companion(s, 'a', state, 'companion', strict).recent[0]
+    assert.match(message.text, /Recovery comes first/)
+    if (review === 'Unwell') assert.ok(state.plan.rest && plan(p, 2).rest)
+  }
+})
+test('local model topic selection accepts only a listed topic and safely falls back', async (t) => {
+  const { selectTopic } = await import('../services/api/coach.ts')
+  const topic = () => selectTopic('local', '{}', ['growth', 'consistency'], 'Pick a topic')
+  const stub = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ response: '{"topic":"growth"}' }),
+  )
+  assert.equal(await topic(), 'growth')
+  stub.mock.mockImplementation(async () => Response.json({ response: '{"topic":"unlisted"}' }))
+  assert.equal(await topic(), undefined)
+  stub.mock.mockImplementation(async () => {
+    throw new Error('unavailable')
+  })
+  assert.equal(await topic(), undefined)
+})

@@ -1,8 +1,24 @@
 import React, { useState } from 'react'
 import { View } from 'react-native'
-import { tasks, sessions, type Meal } from '../../packages/rules'
+import { tasks, sessions, type Session } from '../../packages/rules'
 import { exercises } from '../../packages/pose'
-import { T, Title, Note, Btn, Field, Choices, Card, Bar, Item, green, between } from './ui'
+import {
+  T,
+  Title,
+  Note,
+  Btn,
+  Field,
+  Choices,
+  Card,
+  Bar,
+  Item,
+  Tap,
+  Reveal,
+  useTheme,
+  Label,
+  line,
+  between,
+} from './ui'
 import { api, type Props } from './client'
 import { advice, classify } from '../../packages/coach'
 const food: Record<string, [number, number]> = {
@@ -117,8 +133,8 @@ export function Quest({ s, save, route }: Props & { route: string }) {
           ][i]
         }
       </T>
-      {i === 7 && <Choices items={['Good', 'Tired', 'Pain']} value={review} set={R} />}
-      {review === 'Pain' && (
+      {i === 7 && <Choices items={['Good', 'Tired', 'Unwell', 'Pain']} value={review} set={R} />}
+      {(review === 'Pain' || review === 'Unwell') && (
         <Note>Stop exercise. Consider getting medical advice. Tomorrow will be a recovery day.</Note>
       )}
       <Btn
@@ -135,38 +151,58 @@ export function Quest({ s, save, route }: Props & { route: string }) {
     </Card>
   )
 }
+function TrainingRecord({ r, index }: { r: Session; index: number }) {
+  const [open, setOpen] = useState(false)
+  const { ink } = useTheme()
+  const result = r.receipt
+  return (
+    <View style={{ ...line, paddingTop: 7 }}>
+      <Tap on={() => setOpen(!open)} expanded={open} style={between}>
+        <View style={{ flex: 1 }}>
+          <T bold>
+            {r.exercise} · Set {index + 1}
+          </T>
+          <Note>
+            {r.verified ? 'Verified' : 'Unverified'} · {r.effort}
+          </Note>
+        </View>
+        <T>
+          {r.count} / {r.target} {r.exercise === 'Plank' ? 's' : 'reps'}
+        </T>
+        <T color={ink}>{open ? '−' : '+'}</T>
+      </Tap>
+      {open && (
+        <Reveal>
+          <Note>
+            {new Date(r.at).toLocaleTimeString()} ·{' '}
+            {r.duration
+              ? Math.round(r.duration / 1000) + ' s · ' + r.quality + '% usable frames'
+              : 'Manual entry'}
+          </Note>
+          {result && (
+            <T size={14}>
+              +{result.xp} XP {result.record ? '· Personal record' : ''}
+            </T>
+          )}
+          {result?.gains.map((g) => (
+            <Note key={g.name}>
+              {g.name} +{g.amount} · {g.parts.join(', ')}
+            </Note>
+          ))}
+        </Reveal>
+      )}
+    </View>
+  )
+}
 export function Progress({ s, go }: Props) {
   const days = [...s.p.trialDays, ...s.p.days],
     records = sessions(days)
   return (
     <>
-      <Card>
-        <Title>
-          Level {s.stats.level} · {s.stats.xp} XP
-        </Title>
-        <Bar value={(s.stats.xp % 250) / 2.5} />
-        <Note>{250 - (s.stats.xp % 250)} XP to level up</Note>
-        <T>
-          {records.length} verified sessions · {days.filter((d) => d.done.includes(5)).length} recovery
-          days
-        </T>
-        <Note>Last 7 logged days · quests completed</Note>
-        <View style={{ ...between, alignItems: 'flex-end' }}>
-          {days.slice(-7).map((d, i) => (
-            <View key={i} style={{ flex: 1, alignItems: 'center', gap: 5 }}>
-              <View
-                style={{
-                  height: 3 + d.done.length * 8,
-                  width: 16,
-                  borderRadius: 7,
-                  backgroundColor: green,
-                }}
-              />
-              <Note>{d.n}</Note>
-            </View>
-          ))}
-        </View>
-      </Card>
+      <Note>
+        {records.length} verified sessions · {days.filter((d) => d.done.includes(5)).length} recovery
+        days
+      </Note>
       <Card>
         <Title>Personal records</Title>
         {exercises.map((x, i) => {
@@ -186,22 +222,40 @@ export function Progress({ s, go }: Props) {
           )
         })}
       </Card>
+      <Card>
+        <Title>Muscle exposure</Title>
+        {exercises.map((movement, i) => {
+          const sets = records.filter((r) => r.exercise === movement).length
+          return (
+            <View key={movement} style={{ gap: 5 }}>
+              <View style={between}>
+                <T size={14}>{['Quads & glutes', 'Chest & triceps', 'Core'][i]}</T>
+                <Label>{sets} sets</Label>
+              </View>
+              <Bar value={(100 * sets) / Math.max(1, records.length)} />
+            </View>
+          )
+        })}
+        <Note>Share of verified sets by primary muscle group. This measures participation only.</Note>
+      </Card>
       <Title>Training history</Title>
       {!days.some((d) => d.sessions.length) && <Btn on={() => go('Train')}>Start training</Btn>}
       {days
-        .flatMap((d) => d.sessions)
+        .slice()
         .reverse()
-        .map((r) => (
-          <Card key={r.id}>
-            <Title>
-              {r.exercise} · {r.count} / {r.target}
-            </Title>
-            <Note>
-              {new Date(r.at).toLocaleDateString()} · {r.verified ? 'Verified' : 'Unverified'} ·{' '}
-              {r.effort}
-            </Note>
-          </Card>
-        ))}
+        .map(
+          (d) =>
+            d.sessions.length > 0 && (
+              <Card key={d.at} style={{ gap: 5 }}>
+                <Label>
+                  {new Date(d.at).toLocaleDateString()} · Day {d.n}
+                </Label>
+                {d.sessions.map((r, i) => (
+                  <TrainingRecord key={r.id} r={r} index={i} />
+                ))}
+              </Card>
+            ),
+        )}
     </>
   )
 }

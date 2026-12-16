@@ -1,3 +1,5 @@
 # Design references
 
-The founder supplied one inline three-panel reference for Home, Story and Global Rankings. The original chat image was not available as a standalone workspace asset. The rendered results are in screens/home.png, screens/story.png and screens/rank.png. The portrait atlas in apps/mobile/assets/hunter.png is original generated artwork. Do not treat sample names, countdown values or positions as production data.
+The first LIMITBREAK mockup informed the five main destinations. The supplied ASCEND examples informed statistical density, radar axes, expandable skills and set history. The A-class reference informed the current standing, class controls and inline public details. Screens use the signed-in player's official rank and real API results. Decorative figures were removed from functional views.
+
+The files under [screens](screens/) are Chromium captures of the exported Expo app using the isolated development sample. The sample's assessment places it in E, so those screenshots use muted green. The app bundles original portrait atlases and locally served font assets. Reference images are not application backgrounds.

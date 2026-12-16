@@ -1,8 +1,9 @@
+import type { Companion } from '../../packages/characters'
 import { Platform } from 'react-native'
 import { randomUUID } from 'expo-crypto'
 import { token, vault } from './device'
 import type { State as ServerState, Body } from '../../services/api/game'
-export type State = ServerState & { demo: boolean }
+export type State = ServerState & { demo: boolean; companion: Companion }
 export type Props = {
   s: State
   go: (route: string) => void

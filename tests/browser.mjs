@@ -21,6 +21,7 @@ try {
   await p.goto(url)
   const see = (x) => p.getByText(x, { exact: true }).first().waitFor()
   const click = (x) => p.getByText(x, { exact: true }).first().click()
+  const button = (name) => p.getByRole('button', { name, exact: true }).first().click()
   const input = (name, value) => p.getByLabel(name, { exact: true }).fill(value)
   const shot = async (name) => {
     await p.waitForTimeout(450)
@@ -47,14 +48,70 @@ try {
   }
   await see('Today’s Quests')
   await shot('home')
-  await click('Story')
+  await button('Open progression')
+  await button('Strength details')
+  await see('Horizontal push')
+  await button('Learning')
+  if (await p.getByText('Stop and reassess', { exact: true }).count()) await click('Stop and reassess')
+  await p.getByText(/Stop and reassess · Completed/).waitFor()
+  await button('Back')
+  await button('Story')
   await see('Weekly Goals (75% to Win)')
   await shot('story')
-  await click('Rank')
+  await button('Rankings')
   await see(process.env.SIGNUP ? 'No ranked players yet' : 'VoidHunter')
+  if (!process.env.SIGNUP) {
+    await button('Player VoidHunter')
+    await p.getByText(/public player profile/i).waitFor()
+    await see('Knowledge')
+    const fields = await p.evaluate(async () => {
+      const res = await fetch('/api/board', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer ' + sessionStorage.getItem('lb'),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ rank: 'E', page: 0 }),
+      })
+      return Object.keys((await res.json()).rows[0]).sort()
+    })
+    assert.deepEqual(
+      fields,
+      [
+        'name',
+        'avatar',
+        'me',
+        'position',
+        'population',
+        'score',
+        'consistency',
+        'move',
+        'method',
+        'attributes',
+        'skills',
+        'medals',
+      ].sort(),
+    )
+  }
   await shot('rank')
   await click('SSS')
   await click('Profile')
+  await click('Character Path')
+  await button('Sena Vale')
+  await click('Regular')
+  await click('Strict')
+  await click('Save character path')
+  await click('Check in with Sena')
+  await see('Earlier messages')
+  await p.reload()
+  await button('Profile')
+  await click('Character Path')
+  await see('Check in with Sena')
+  await click('Off')
+  await click('Save character path')
+  await see('Settings saved')
+  assert.equal(await p.getByText('Earlier messages').count(), 0)
+  await button('Back')
   await click('Coach')
   await input('Ask about training, meals or progress', 'meal ideas')
   await click('Ask coach')
@@ -67,7 +124,10 @@ try {
   await click('Home')
   await click('Log Your Meals')
   await click('Confirm meal')
-  await see('Dal')
+  await p
+    .getByText(/g · 116 kcal · 9 g protein/)
+    .first()
+    .waitFor()
   await p.getByText('Dal', { exact: true }).first().click()
   await input('Calories (kcal)', '138')
   await click('Save correction')
@@ -80,15 +140,19 @@ try {
   await click('Log 250 ml')
   await p.getByText(/ml logged/).waitFor()
   await p.getByLabel('Back', { exact: true }).click()
-  await click('Train')
+  await button('Training')
   await click('Manual log')
   await input('reps', '12')
   await click('Save training')
   await see('View progress')
   await click('View progress')
+  await button('History')
+  await click('Personal records & training history')
   await see('Training history')
-  await p.getByLabel('Back', { exact: true }).click()
-  await click('Train')
+  await button('Back')
+  await button('Back')
+  await button('Home')
+  await button('Training')
   await click('Start camera session')
   await see('Finish session')
   await p.getByText('Step into view', { exact: true }).waitFor({ timeout: 25000 })

@@ -1,3 +1,4 @@
+import { progression, type Receipt } from './progression.ts'
 import type { Exercise } from './pose.ts'
 export const DAY = 86400000,
   classes = ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS']
@@ -77,6 +78,7 @@ export type Meal = {
   at: number
 }
 export type Session = {
+  receipt?: Receipt
   id: string
   exercise: Exercise
   verified: boolean
@@ -89,6 +91,8 @@ export type Session = {
   duration: number
 }
 export type Day = {
+  doneAt?: Record<number, number>
+  practiced?: number[]
   n: number
   done: number[]
   meals: Meal[]
@@ -99,6 +103,7 @@ export type Day = {
   review?: string
 }
 export type Player = {
+  lessons?: Record<number, number>
   profile: Profile
   start: number
   paid: number | null
@@ -134,32 +139,8 @@ export function life(p: Player, now: number) {
   return { n, phase, active: phase.endsWith('_ACTIVE') }
 }
 export const sessions = (days: Day[]) => days.flatMap((d) => d.sessions).filter((s) => s.verified)
-export function stats(p: Player) {
-  const days = [...p.trialDays, ...p.days],
-    base = p.profile.experience === 'Regular' ? 10 : 7
-  const earned = (i: number) => days.filter((d) => d.done.includes(i)).length
-  const trained = (ex: Exercise) =>
-    days.filter((d) => sessions([d]).some((s) => s.exercise === ex && s.count >= s.target)).length
-  const attributes = [
-    base + trained('Push-up') + trained('Squat'),
-    base + trained('Plank') + earned(4),
-    base + earned(3),
-    base + earned(7),
-    base + earned(5),
-  ]
-  const xp =
-    days.reduce(
-      (v, d) =>
-        v +
-        10 * d.done.length +
-        Math.min(
-          25,
-          sessions([d]).reduce((n, s) => n + s.count, 0),
-        ),
-      0,
-    ) +
-    500 * (p.wins.length + p.trialWins.length)
-  return { attributes, xp, level: 1 + Math.floor(xp / 250) }
+export function stats(p: Player, from = 0) {
+  return progression(p, from)
 }
 export function plan(p: Player, n: number) {
   const days = [...p.trialDays, ...p.days].filter((d) => p.trialDays.includes(d) || d.n < n)
@@ -167,10 +148,12 @@ export function plan(p: Player, n: number) {
   const today = p.days.find((d) => d.n === n)
   const rest =
     today?.review === 'Pain' ||
+    today?.review === 'Unwell' ||
     today?.sessions.some((s) => s.effort === 'Pain') ||
     p.profile.limited ||
     n % 7 === 0 ||
     last?.review === 'Pain' ||
+    last?.review === 'Unwell' ||
     last?.sessions.some((s) => s.effort === 'Pain')
   const order: Exercise[] =
     p.profile.path === 'Warrior'
@@ -238,9 +221,10 @@ export function cutoff(now: number, offset = 0) {
 export const tier = (score: number) =>
   classes[[250, 400, 550, 700, 850, 900, 950, 1001].findIndex((v) => score < v)]
 export function assess(p: Player, from: number, to: number) {
-  const days = [...p.trialDays, ...p.days]
-    .filter((d) => d.at >= from && d.at < to)
-    .map((d) => ({ ...d, sessions: d.sessions.filter((s) => s.at >= from && s.at < to) }))
+  const days = [...p.trialDays, ...p.days].map((d) => ({
+    ...d,
+    sessions: d.sessions.filter((s) => s.at >= from && s.at < to),
+  }))
   const active = days.filter((d) => sessions([d]).some((s) => s.count > 0 && s.quality >= 65))
   const records = sessions(active).filter((s) => s.count > 0 && s.quality >= 65)
   const window = Math.max(7, Math.ceil((to - Math.max(from, p.start)) / DAY))
@@ -260,7 +244,11 @@ export function assess(p: Player, from: number, to: number) {
     )
   })
   const balance = new Set(records.map((s) => s.exercise)).size / 3
-  const recovery = days.filter((d) => d.done.includes(5)).length / window
+  const recovery =
+    days.filter((d) => {
+      const at = d.doneAt?.[5] ?? d.at
+      return d.done.includes(5) && at >= from && at < to
+    }).length / window
   const score = Math.min(
     1000,
     Math.round(

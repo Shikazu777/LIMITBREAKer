@@ -9,21 +9,35 @@
     "ios": {
       "bundleIdentifier": "app.limitbreak.dev",
       "infoPlist": {
-        "NSAppTransportSecurity": { "NSAllowsLocalNetworking": true },
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        },
         "NSLocalNetworkUsageDescription": "Connect to your development fitness server."
       }
     },
-    "android": { "package": "app.limitbreak.dev" },
+    "android": {
+      "package": "app.limitbreak.dev"
+    },
     "plugins": [
       "expo-secure-store",
       "expo-sharing",
       "expo-notifications",
       [
         "react-native-vision-camera",
-        { "cameraPermissionText": "See your pose to count reps on this device." }
+        {
+          "cameraPermissionText": "See your pose to count reps on this device."
+        }
       ],
-      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }],
-      "./withPose.js"
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "./withPose.js",
+      "expo-font"
     ]
   }
 }

@@ -1,29 +1,29 @@
-import React from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import {
   Image,
   View,
   Text,
   Pressable,
   TextInput,
-  StyleSheet,
+  Platform,
+  Animated,
+  AccessibilityInfo,
   type ViewStyle,
   type TextStyle,
 } from 'react-native'
-import { LinearGradient } from 'expo-linear-gradient'
 import { ChevronRight, Check } from 'lucide-react-native'
-export const green = '#70f68b',
-  gray = '#b4b5bf',
-  border = '#38393e',
-  black = '#09090b',
-  white = '#f8f8fa'
-export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 10 },
+import Svg, { Path, Polygon } from 'react-native-svg'
+import * as Haptics from 'expo-haptics'
+import { black, white, gray, border, surface, track, useTheme, display, mono, wordmark } from './theme'
+export { black, white, gray, border, useTheme } from './theme'
+export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 9 },
   between: ViewStyle = { ...row, justifyContent: 'space-between' },
   center: ViewStyle = { alignItems: 'center', justifyContent: 'center' },
   line: ViewStyle = { borderTopColor: border, borderTopWidth: 1 }
 type Kids = { children?: React.ReactNode }
 export function T({
   children,
-  size = 16,
+  size = 15,
   color = white,
   bold,
   style,
@@ -31,7 +31,13 @@ export function T({
   return (
     <Text
       style={[
-        { color, fontSize: size, fontWeight: bold ? '600' : '400', lineHeight: Math.round(size * 1.32) },
+        {
+          color,
+          fontSize: size,
+          fontWeight: bold ? '600' : '400',
+          lineHeight: Math.ceil(size * 1.29),
+          fontVariant: ['tabular-nums'],
+        },
         style,
       ]}
     >
@@ -41,36 +47,79 @@ export function T({
 }
 export function Note({ children }: Kids) {
   return (
-    <T size={14} color={gray}>
+    <T size={13} color={gray}>
+      {children}
+    </T>
+  )
+}
+export function Label({
+  children,
+  color = gray,
+  size = 10,
+  style,
+}: Kids & { color?: string; size?: number; style?: TextStyle }) {
+  return (
+    <T
+      color={color}
+      size={size}
+      style={{ fontFamily: mono, letterSpacing: 0.65, textTransform: 'uppercase', ...style }}
+    >
+      {children}
+    </T>
+  )
+}
+export function Head({
+  children,
+  size = 21,
+  color = white,
+  style,
+}: Kids & { size?: number; color?: string; style?: TextStyle }) {
+  return (
+    <T
+      size={size}
+      color={color}
+      style={{ fontFamily: display, lineHeight: Math.ceil(size * 1.18), ...style }}
+    >
       {children}
     </T>
   )
 }
 export function Title({ children }: Kids) {
+  return <Head size={18}>{children}</Head>
+}
+export function Brand() {
+  const { accent } = useTheme()
   return (
-    <T size={19} bold>
-      {children}
-    </T>
+    <View style={{ ...row, gap: 3 }}>
+      <View style={{ ...row, gap: 2, marginHorizontal: 5, transform: [{ skewX: '-24deg' }] }}>
+        {[0.4, 0.7, 1].map((x) => (
+          <View key={x} style={{ height: 17, width: 4, backgroundColor: accent, opacity: x }} />
+        ))}
+      </View>
+      <T size={21} style={{ fontFamily: wordmark, letterSpacing: -0.8, paddingRight: 4 }}>
+        LIMITBREAK
+      </T>
+    </View>
   )
 }
 export function Card({ children, style }: Kids & { style?: ViewStyle }) {
   return (
-    <LinearGradient
-      colors={['#151517', '#0d0d0f', '#111113']}
+    <View
       style={[
         {
-          padding: 17,
-          gap: 13,
+          padding: 14,
+          gap: 11,
           borderColor: border,
           borderWidth: 1,
-          borderRadius: 19,
+          borderRadius: 13,
+          backgroundColor: surface,
           overflow: 'hidden',
         },
         style,
       ]}
     >
       {children}
-    </LinearGradient>
+    </View>
   )
 }
 export function Tap({
@@ -79,18 +128,57 @@ export function Tap({
   label,
   style,
   disabled,
-}: Kids & { on: () => void; label?: string; style?: ViewStyle; disabled?: boolean }) {
+  expanded,
+  selected,
+}: Kids & {
+  on: () => void
+  label?: string
+  style?: ViewStyle
+  disabled?: boolean
+  expanded?: boolean
+  selected?: boolean
+}) {
+  const { accent } = useTheme(),
+    [focus, F] = useState(false)
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ expanded, selected, disabled }}
       accessibilityLabel={label}
-      onPress={on}
+      onFocus={() => F(true)}
+      onBlur={() => F(false)}
+      onPress={() => {
+        if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {})
+        on()
+      }}
       disabled={disabled}
-      style={({ pressed }) => [style, { opacity: disabled ? 0.4 : pressed ? 0.62 : 1 }]}
+      style={({ pressed }) => [
+        { minHeight: 44, justifyContent: 'center' },
+        style,
+        { opacity: disabled ? 0.45 : pressed ? 0.65 : 1 },
+        focus && Platform.OS !== 'web' ? { outlineColor: accent, outlineWidth: 1 } : {},
+      ]}
     >
       {children}
     </Pressable>
   )
+}
+export function Reveal({ children }: Kids) {
+  const opacity = useRef(new Animated.Value(1)).current
+  useEffect(() => {
+    let active = true
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => {
+      if (active && !reduced) {
+        opacity.setValue(0.6)
+        Animated.timing(opacity, { toValue: 1, duration: 140, useNativeDriver: true }).start()
+      }
+    })
+    return () => {
+      active = false
+      opacity.stopAnimation()
+    }
+  }, [])
+  return <Animated.View style={{ opacity, gap: 12 }}>{children}</Animated.View>
 }
 export function Btn({
   children,
@@ -98,23 +186,24 @@ export function Btn({
   ghost,
   disabled,
 }: Kids & { on: () => void; ghost?: boolean; disabled?: boolean }) {
+  const { accent, ink } = useTheme()
   return (
     <Tap
       on={on}
       disabled={disabled}
       style={{
         ...center,
-        backgroundColor: ghost ? '#18181c' : green,
-        minHeight: 48,
+        backgroundColor: ghost ? surface : ink,
+        minHeight: 46,
         borderWidth: 1,
-        borderColor: ghost ? border : green,
-        borderRadius: 13,
+        borderColor: ghost ? border : accent,
+        borderRadius: 9,
         paddingHorizontal: 12,
       }}
     >
-      <T bold color={ghost ? white : black}>
+      <Head size={16} color={ghost ? white : black}>
         {children}
-      </T>
+      </Head>
     </Tap>
   )
 }
@@ -133,8 +222,10 @@ export function Field({
   number?: boolean
   placeholder?: string
 }) {
+  const { accent } = useTheme(),
+    [focus, F] = useState(false)
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 5 }}>
       <Note>{title}</Note>
       <TextInput
         accessibilityLabel={title}
@@ -143,18 +234,21 @@ export function Field({
         keyboardType={number ? 'number-pad' : 'default'}
         secureTextEntry={secret}
         placeholder={placeholder}
-        placeholderTextColor="#96969e"
+        placeholderTextColor={gray}
         value={value}
         onChangeText={set}
+        onFocus={() => F(true)}
+        onBlur={() => F(false)}
+        selectionColor={accent}
         style={{
           color: white,
           fontSize: 16,
-          padding: 13,
-          borderRadius: 12,
+          padding: 11,
+          borderRadius: 8,
           borderWidth: 1,
-          borderColor: border,
-          backgroundColor: '#101013',
-          minHeight: 48,
+          borderColor: focus ? accent : border,
+          backgroundColor: black,
+          minHeight: 45,
         }}
       />
     </View>
@@ -169,23 +263,24 @@ export function Choices({
   value: string
   set: (v: string) => void
 }) {
+  const { accent, ink, tint } = useTheme()
   return (
-    <View style={{ ...row, flexWrap: 'wrap', gap: 7 }}>
+    <View style={{ ...row, flexWrap: 'wrap', gap: 6 }}>
       {items.map((x) => (
         <Tap
           key={x}
+          selected={x === value}
           on={() => set(x)}
           style={{
             ...center,
-            minHeight: 43,
-            paddingHorizontal: 13,
-            borderRadius: 12,
+            paddingHorizontal: 12,
+            borderRadius: 8,
             borderWidth: 1,
-            borderColor: x === value ? green : border,
-            backgroundColor: x === value ? '#193422' : '#131316',
+            borderColor: x === value ? accent : border,
+            backgroundColor: x === value ? tint : surface,
           }}
         >
-          <T size={15} color={x === value ? green : white}>
+          <T bold size={14} color={x === value ? ink : white}>
             {x}
           </T>
         </Tap>
@@ -193,22 +288,35 @@ export function Choices({
     </View>
   )
 }
-export function Bar({ value, large }: { value: number; large?: boolean }) {
+export function Bar({
+  value,
+  large,
+  color,
+  height,
+}: {
+  value: number
+  large?: boolean
+  color?: string
+  height?: number
+}) {
+  const { accent } = useTheme()
   return (
     <View
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(value) }}
       style={{
-        height: large ? 10 : 6,
-        backgroundColor: '#2b2c31',
-        borderRadius: 10,
+        height: height ?? (large ? 8 : 5),
+        backgroundColor: track,
+        borderRadius: 4,
         overflow: 'hidden',
       }}
     >
       <View
         style={{
-          backgroundColor: green,
+          backgroundColor: color ?? accent,
           height: '100%',
-          width: (Math.min(100, value) + '%') as any,
-          borderRadius: 8,
+          width: `${Math.min(100, Math.max(0, value))}%`,
+          borderRadius: 4,
         }}
       />
     </View>
@@ -229,77 +337,95 @@ export function Item({
   icon?: React.ReactNode
   right?: string
 }) {
+  const { accent, ink, tint } = useTheme()
   return (
-    <Tap on={on} style={{ ...row, ...line, minHeight: sub ? 68 : 56, gap: 14, paddingVertical: 9 }}>
-      {icon ??
-        (done !== undefined && (
-          <View
-            style={{
-              ...center,
-              width: 27,
-              height: 27,
-              borderRadius: 15,
-              borderWidth: 2,
-              borderColor: done ? green : gray,
-            }}
-          >
-            {done && <Check size={17} color={green} />}
-          </View>
-        ))}
-      <View style={{ flex: 1, gap: 2 }}>
-        <T bold size={16}>
+    <Tap on={on} style={{ ...row, ...line, minHeight: sub ? 53 : 47, gap: 11, paddingVertical: 7 }}>
+      {done !== undefined ? (
+        <View
+          style={{
+            ...center,
+            width: 30,
+            height: 30,
+            borderRadius: 8,
+            backgroundColor: done ? tint : track,
+            borderWidth: 1,
+            borderColor: done ? accent : border,
+          }}
+        >
+          {done ? <Check size={16} color={ink} /> : icon}
+        </View>
+      ) : (
+        icon
+      )}
+      <View style={{ flex: 1, gap: 1 }}>
+        <T bold size={14}>
           {name}
         </T>
         {!!sub && <Note>{sub}</Note>}
       </View>
       {!!right && <Note>{right}</Note>}
-      <ChevronRight color={gray} size={19} />
+      <ChevronRight color={gray} size={16} />
     </Tap>
   )
 }
-export function Art({ shadow = false, avatar = false }: { shadow?: boolean; avatar?: boolean }) {
+export function RankBadge({ rank, size = 67 }: { rank: string; size?: number }) {
+  const { accent, ink, tint } = useTheme()
   return (
-    <View
-      pointerEvents="none"
-      style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: 'black' }]}
-    >
+    <View style={{ ...center, width: size, height: size }}>
+      <Svg viewBox="0 0 88 88" width={size} height={size} style={{ position: 'absolute' }}>
+        <Polygon
+          points="44,2 80,22 80,65 44,86 8,65 8,22"
+          fill={tint}
+          stroke={accent}
+          strokeWidth={1.6}
+        />
+        <Polygon points="44,8 75,25 75,62 44,80 13,62 13,25" stroke={accent} opacity={0.5} fill="none" />
+        <Path d="M28 74L44 83L60 74 M33 11L44 5L55 11" stroke={ink} strokeWidth={3} fill="none" />
+      </Svg>
+      <Head
+        size={Math.round(size * (rank.length === 1 ? 0.55 : rank.length === 2 ? 0.39 : 0.28))}
+        color={ink}
+      >
+        {rank}
+      </Head>
+    </View>
+  )
+}
+export function Metric({
+  name,
+  value,
+  color,
+  sub,
+}: {
+  name: string
+  value: string | number
+  color?: string
+  sub?: string
+}) {
+  return (
+    <View style={{ flex: 1, gap: 3 }}>
+      <Label>{name}</Label>
+      <Head size={20} color={color}>
+        {value}
+      </Head>
+      {!!sub && <Note>{sub}</Note>}
+    </View>
+  )
+}
+export function Portrait({ index, size = 80 }: { index: number; size?: number }) {
+  return (
+    <View style={{ height: size, width: size, overflow: 'hidden', borderRadius: 9 }}>
       <Image
-        source={require('./assets/hunter.png')}
+        source={require('./assets/paths.png')}
         resizeMode="stretch"
-        style={
-          avatar
-            ? {
-                position: 'absolute',
-                width: '350%',
-                height: '350%',
-                top: shadow ? '-204%' : '-14%',
-                left: '-200%',
-              }
-            : {
-                position: 'absolute',
-                width: '100%',
-                height: '200%',
-                top: shadow ? '-100%' : '0%',
-                opacity: shadow ? 0.71 : 0.86,
-              }
-        }
+        style={{
+          width: '200%',
+          height: '200%',
+          position: 'absolute',
+          left: index % 2 ? '-100%' : 0,
+          top: index > 1 ? '-100%' : 0,
+        }}
       />
-      {!avatar && (
-        <>
-          <LinearGradient
-            style={StyleSheet.absoluteFill}
-            colors={['#09090b', '#09090b00', '#09090b00', black]}
-            locations={[0, 0.21, 0.79, 1]}
-          />
-          <LinearGradient
-            style={StyleSheet.absoluteFill}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            colors={[black, '#09090bb5', '#09090b00']}
-            locations={[0, 0.33, 0.74]}
-          />
-        </>
-      )}
     </View>
   )
 }
@@ -311,11 +437,32 @@ export function Avatar({ index = 0, size = 38 }: { index?: number; size?: number
         height: size,
         borderRadius: size / 2,
         borderWidth: 1,
-        borderColor: '#656569',
+        borderColor: border,
         overflow: 'hidden',
       }}
     >
-      <Art avatar shadow={index === 1} />
+      <Image
+        source={require('./assets/hunter.png')}
+        resizeMode="stretch"
+        style={{
+          position: 'absolute',
+          width: '350%',
+          height: '350%',
+          top: index === 1 ? '-204%' : '-14%',
+          left: '-200%',
+        }}
+      />
+    </View>
+  )
+}
+export function Rival() {
+  return (
+    <View style={{ height: 96, width: 92, borderRadius: 9, overflow: 'hidden' }}>
+      <Image
+        source={require('./assets/hunter.png')}
+        style={{ position: 'absolute', width: '220%', height: '210%', top: '-108%', left: '-106%' }}
+        resizeMode="stretch"
+      />
     </View>
   )
 }
