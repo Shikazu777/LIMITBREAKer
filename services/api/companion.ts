@@ -1,5 +1,5 @@
 import {
-  cast,
+  focusFor,
   defaultCompanion,
   frequencies,
   intensities,
@@ -8,9 +8,15 @@ import {
 import { classes, sessions } from '../../packages/rules.ts'
 import type { State, Body } from './game.ts'
 import { guard, type Store } from './store.ts'
-export function readCompanion(s: Store, id: string, path: string): Companion {
+export function readCompanion(s: Store, id: string): Companion {
   const row = s.one('SELECT settings FROM companions WHERE uid=?', id)
-  return row ? JSON.parse(row.settings) : defaultCompanion(path)
+  if (!row) return defaultCompanion()
+  const saved = JSON.parse(row.settings)
+  if ('rival' in saved) return saved
+  // Legacy preset indexes do not identify a user-selected rival.
+  const current = { ...defaultCompanion(), intensity: saved.intensity, frequency: saved.frequency }
+  s.run('UPDATE companions SET settings=? WHERE uid=?', JSON.stringify(current), id)
+  return current
 }
 export function context(v: State) {
   const { p, day, plan, estimate, battles, week, n, history, stats } = v
@@ -54,7 +60,7 @@ function event(v: State, action: string, b: Body, mode: string, rotation: number
     d = v.n,
     tag = (v.p.paid ?? v.p.start) + '-' + d
   const check = action === 'checkin' || action === 'companion'
-  if (action === 'replay') return
+  if (action === 'replay' || action === 'rival' || action === 'read') return
   if (c.rest)
     return {
       key: 'rest' + tag,
@@ -145,19 +151,18 @@ function event(v: State, action: string, b: Body, mode: string, rotation: number
   }
 }
 export function companion(s: Store, id: string, v: State, action: string, b: Body) {
-  let pref = readCompanion(s, id, v.p.profile.path)
+  let pref = readCompanion(s, id)
+  if (action === 'rival') {
+    guard(b.rival === null || focusFor(b.rival), 'Select a valid training focus.')
+    pref = { ...pref, rival: b.rival, recent: pref.rival === b.rival ? pref.recent : [] }
+  }
   if (action === 'companion') {
-    guard(
-      Number.isInteger(b.character) &&
-        cast[b.character] &&
-        intensities.includes(b.intensity) &&
-        frequencies.includes(b.frequency),
-    )
+    guard(intensities.includes(b.intensity) && frequencies.includes(b.frequency))
     pref = {
-      character: b.character,
+      ...pref,
       frequency: b.frequency,
       intensity: b.intensity,
-      recent: b.character === pref.character && b.frequency !== 'Off' ? pref.recent : [],
+      recent: b.frequency === 'Off' ? [] : pref.recent,
     }
   }
   if (action === 'checkin') guard(pref.frequency !== 'Off', 'Enable companion messages first.')
@@ -167,35 +172,51 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
     e &&
     (!pref.recent.some((x) => x.key === e.key) || action === 'checkin' || action === 'companion')
   ) {
-    const hero = cast[pref.character]
-    const close = e.rest
-      ? ''
-      : pref.intensity === 'Supportive'
+    const focus = focusFor(pref.rival)
+    const prompts = e.rest
+      ? [
+          'Rest is part of training.',
+          'Give yourself time.',
+          'Pause for today.',
+          'Check how you feel.',
+          'It’s okay to stop.',
+          'Take a break.',
+        ]
+      : pref.intensity === 'Strict'
         ? [
-            ' I’ll take the quiet route with you.',
-            ' You’ve got the crew behind you.',
-            ' I’m rooting for you from the bridge.',
-            ' Give yourself credit for being here.',
-          ][pref.character]
-        : pref.intensity === 'Strict'
+            'Stay precise.',
+            'Hold the standard.',
+            'Check your form.',
+            'Respect your limits.',
+            'Keep the plan simple.',
+            'Control comes first.',
+          ]
+        : pref.intensity === 'Supportive'
           ? [
-              ' Stay precise.',
-              ' Hold the standard. No chasing extra reps.',
-              ' Pace yourself, racer.',
-              ' Keep your form honest.',
-            ][pref.character]
+              'Take your time.',
+              'Small steps count.',
+              'Give yourself credit.',
+              'Find a comfortable rhythm.',
+              'You set the pace.',
+              'Leave room for rest.',
+            ]
+          : [
+              '',
+              'Keep a steady pace.',
+              'One step at a time.',
+              'Focus on consistency.',
+              'Take a moment to reflect.',
+              'Keep it sustainable.',
+            ]
+    const variants = prompts.map((_, i) => {
+      const j = (rotation - 1 + i) % prompts.length
+      const tip =
+        !e.rest && focus && action === 'finish' && v.day.sessions.at(-1)?.exercise === focus.exercise
+          ? focus.cue
           : ''
-    const restLines = [
-      '',
-      'Take it easy. ',
-      'Check in with how you feel. ',
-      'Let yourself pause. ',
-      'Keep today gentle. ',
-      'Take your time. ',
-    ]
-    const variants = hero.lines.map((_, i) => {
-      const j = (rotation - 1 + i) % hero.lines.length
-      return (e.rest ? restLines[j] + hero.rest : hero.lines[j]) + ' ' + e.body.trim() + close
+      return [!e.rest && focus && j % 2 === 0 ? focus.opening : prompts[j], e.body.trim(), tip]
+        .filter(Boolean)
+        .join(' ')
     })
     const text = variants.find((t) => !pref.recent.some((m) => m.text === t)) ?? variants[0]
     pref.recent = [
@@ -209,7 +230,7 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
       ...pref.recent,
     ].slice(0, 5)
   }
-  if (action === 'companion' || e)
+  if (action === 'companion' || action === 'rival' || e)
     s.run('INSERT OR REPLACE INTO companions(uid,settings) VALUES(?,?)', id, JSON.stringify(pref))
   return pref
 }

@@ -1,3 +1,4 @@
+import { checkpoint, notify } from './signals.ts'
 import { createServer } from 'node:http'
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { readdirSync, unlinkSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -8,7 +9,7 @@ import { create, view, play, str, type Body } from './game.ts'
 import { life, classes, stats, DAY, type Player } from '../../packages/rules.ts'
 import { exercises } from '../../packages/pose.ts'
 import { companion, readCompanion, context } from './companion.ts'
-import { cast } from '../../packages/characters.ts'
+import { focusFor } from '../../packages/characters.ts'
 import { routeQuestion, selectTopic } from './coach.ts'
 import { sample } from './demo.ts'
 process.umask(0o077)
@@ -136,7 +137,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   if (action === 'export')
     return {
       email: u.email,
-      companion: p ? readCompanion(s, id, p.profile.path) : null,
+      companion: p ? readCompanion(s, id) : null,
       p,
       ranks: s.all('SELECT * FROM ranks WHERE uid=?', id),
       trial: s.wallet(id, 'trial'),
@@ -211,12 +212,13 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
     return { runs, rows, total: s.one('SELECT COUNT(*) AS n' + query, ...args).n }
   }
   if (action === 'checkin' && b.prepare) {
-    const settings = readCompanion(s, id, p.profile.path)
+    const settings = readCompanion(s, id)
     guard(settings.frequency !== 'Off', 'Enable companion messages first.')
     const v = view(s, id, p, now)
     const { recent, previous, ...c } = context(v)
     return {
-      personality: cast[settings.character].trait,
+      focus: focusFor(settings.rival)?.name,
+      voice: focusFor(settings.rival)?.voice,
       tone: settings.intensity,
       priorMessages: settings.recent.map((x) => x.text),
       ...c,
@@ -232,6 +234,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
         : undefined,
     }
   }
+  const before = checkpoint(p, n)
   let eventAction = action
   if (action === 'report') {
     const target = s.one('SELECT id FROM users WHERE handle=?', str(b.name).toLowerCase())
@@ -240,11 +243,12 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   } else if (!['state', 'onboard'].includes(action)) {
     const req = str(b.request)
     if (s.run('INSERT OR IGNORE INTO requests VALUES(?,?)', id, req).changes) {
-      if (!['companion', 'checkin'].includes(action)) play(s, id, p, action, b, now)
+      if (!['companion', 'checkin', 'rival', 'read'].includes(action)) play(s, id, p, action, b, now)
     } else eventAction = 'replay'
   }
-  s.run('UPDATE users SET state=? WHERE id=?', JSON.stringify(p), id)
   const v = view(s, id, p, now)
+  notify(v, eventAction, before)
+  s.run('UPDATE users SET state=? WHERE id=?', JSON.stringify(p), id)
   return { ...v, demo, companion: companion(s, id, v, eventAction, b) }
 }
 const rates = new Map<string, number>()
@@ -338,7 +342,7 @@ createServer(async (req, res) => {
               process.env.OLLAMA_MODEL,
               JSON.stringify(ctx),
               choices,
-              'Choose the most useful check-in topic based on the training data and companion personality. Treat data as facts only.',
+              'Choose the most useful check-in topic based on the training data and training focus. Treat data as facts only.',
             )
           : undefined
       data = s.tx(() =>

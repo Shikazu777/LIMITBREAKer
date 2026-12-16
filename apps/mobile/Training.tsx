@@ -10,11 +10,13 @@ import {
   Btn,
   Field,
   Choices,
+  Sections,
   Card,
   Head,
   Label,
   Tap,
   Metric,
+  Window,
   useTheme,
   gray,
   between,
@@ -53,14 +55,15 @@ function RestTimer() {
     </View>
   )
 }
-export function Training({ s, save, run, go }: Props) {
+export function Training({ s, save, run, go, initial, onCapture }: Props & { initial?: Exercise }) {
   const { ink, accent } = useTheme()
-  const [ex, X] = useState<Exercise>(s.plan.exercise),
+  const [ex, X] = useState<Exercise>(initial ?? s.plan.exercise),
     [effort, E] = useState('Steady'),
     [count, C] = useState(''),
     [ticket, K] = useState(''),
     [paused, P] = useState(false),
-    [manual, M] = useState(false),
+    [setup, showSetup] = useState(false),
+    [tab, setTab] = useState('Camera'),
     [clock, L] = useState(0)
   const counter = useRef(new Counter(ex)),
     frames = useRef<Sample[]>([]),
@@ -74,6 +77,7 @@ export function Training({ s, save, run, go }: Props) {
     unit = ex === 'Plank' ? 'seconds' : 'reps'
   useEffect(() => {
     if (!ticket) return
+    onCapture?.(true)
     const sub = AppState.addEventListener('change', (a) => {
       if (a !== 'active') P(true)
     })
@@ -81,6 +85,7 @@ export function Training({ s, save, run, go }: Props) {
       if (Date.now() - started.current > 25 * 60000) P(true)
     }, 1000)
     return () => {
+      onCapture?.(false)
       sub.remove()
       clearInterval(timer)
     }
@@ -101,9 +106,15 @@ export function Training({ s, save, run, go }: Props) {
   if (ticket)
     return (
       <>
-        <Title>
-          {ex} · {target} {unit}
-        </Title>
+        <View style={between}>
+          <Label color={ink} size={13}>
+            [ {paused ? 'Paused' : 'Live CV'} ] {ex}
+          </Label>
+          <Label size={13}>
+            {ex === 'Squat' ? 'Knee' : ex === 'Push-up' ? 'Elbow' : 'Hip'}{' '}
+            {paused || !c.filtered ? '—' : Math.round(c.filtered) + '°'}
+          </Label>
+        </View>
         {!paused && (
           <Tracker
             receive={(points, aspect) => {
@@ -116,22 +127,36 @@ export function Training({ s, save, run, go }: Props) {
             }}
           />
         )}
-        <Card>
-          <View style={between}>
-            <T size={32} bold>
-              {c.count} / {target}
-            </T>
-            <Note>
+        <Window
+          title={unit}
+          aside={
+            <Label>
               {Math.floor(clock / 1000)} s · {c.invalid} partial
-            </Note>
+            </Label>
+          }
+        >
+          <View style={{ ...between, flexWrap: 'wrap' }}>
+            <Head size={29}>
+              {c.count} / {target} <Label size={12}>TARGET</Label>
+            </Head>
+            {c.count > target && (
+              <Label size={13} color={ink}>
+                [ +{c.count - target} EXTRA ]
+              </Label>
+            )}
           </View>
           <T color={ink}>{paused ? 'Paused' : c.hint}</T>
           {c.count >= target && <Note>Target complete. Counting continues until you finish.</Note>}
           {paused && <RestTimer />}
           <Choices items={['Easy', 'Steady', 'Hard', 'Pain']} value={effort} set={E} />
-          <Btn ghost on={() => P(!paused)}>
-            {paused ? 'Resume' : 'Pause'}
-          </Btn>
+          <View style={between}>
+            <Tap on={() => P(!paused)}>
+              <T color={ink}>{paused ? 'Resume' : 'Pause'}</T>
+            </Tap>
+            <Tap on={() => K('')}>
+              <T>Cancel session</T>
+            </Tap>
+          </View>
           <Btn
             disabled={!clock}
             on={() => {
@@ -141,10 +166,7 @@ export function Training({ s, save, run, go }: Props) {
           >
             Finish session
           </Btn>
-          <Btn ghost on={() => K('')}>
-            Cancel session
-          </Btn>
-        </Card>
+        </Window>
       </>
     )
   return (
@@ -175,96 +197,114 @@ export function Training({ s, save, run, go }: Props) {
         </Note>
         <RestTimer />
       </Card>
-      <Card>
-        <View style={row}>
-          <ScanLine size={18} color={ink} />
-          <Head size={17}>Camera verification</Head>
-        </View>
-        <Svg viewBox="0 0 310 126" width="100%" height={96}>
-          <Path d="M6 112 H304 M46 68 L265 10 M46 68 L265 108" stroke="#43484a" strokeDasharray="5 5" />
-          <Rect x={25} y={48} width={18} height={35} rx={4} stroke={accent} strokeWidth={2} />
-          <Circle cx={34} cy={56} r={2} fill={accent} />
-          <Path d="M34 83V112 M15 112L34 85L53 112" stroke={gray} strokeWidth={2} />
-          <Circle cx={ex === 'Squat' ? 231 : 156} cy={ex === 'Squat' ? 25 : 61} r={10} fill={accent} />
-          <Path
-            d={
-              ex === 'Squat'
-                ? 'M226 40L203 72L242 74L229 108H247 M226 41H270'
-                : 'M172 67L224 84L277 106V111 M175 69L163 92L180 109H193'
+      <Sections items={['Camera', 'Manual log', 'Sets']} value={tab} set={setTab} />
+      {tab === 'Camera' && (
+        <Card>
+          <View style={row}>
+            <ScanLine size={18} color={ink} />
+            <Head size={17}>Camera verification</Head>
+          </View>
+          <Tap on={() => showSetup(!setup)} expanded={setup} style={{ ...between, ...line }}>
+            <T size={14}>Camera positioning</T>
+            <T color={ink}>{setup ? '−' : '+'}</T>
+          </Tap>
+          {setup && (
+            <Svg viewBox="0 0 310 126" width="100%" height={96}>
+              <Path
+                d="M6 112 H304 M46 68 L265 10 M46 68 L265 108"
+                stroke="#43484a"
+                strokeDasharray="5 5"
+              />
+              <Rect x={25} y={48} width={18} height={35} rx={4} stroke={accent} strokeWidth={2} />
+              <Circle cx={34} cy={56} r={2} fill={accent} />
+              <Path d="M34 83V112 M15 112L34 85L53 112" stroke={gray} strokeWidth={2} />
+              <Circle
+                cx={ex === 'Squat' ? 231 : 156}
+                cy={ex === 'Squat' ? 25 : 61}
+                r={10}
+                fill={accent}
+              />
+              <Path
+                d={
+                  ex === 'Squat'
+                    ? 'M226 40L203 72L242 74L229 108H247 M226 41H270'
+                    : 'M172 67L224 84L277 106V111 M175 69L163 92L180 109H193'
+                }
+                stroke={accent}
+                strokeWidth={6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            </Svg>
+          )}
+          <T>
+            {ex === 'Squat'
+              ? 'Stand tall. Bend your knees and sit back comfortably, then stand.'
+              : ex === 'Plank'
+                ? 'Support yourself on forearms and toes. Keep shoulders, hips and ankles aligned.'
+                : 'Begin in a high plank. Bend the elbows and lower comfortably, then press back up.'}
+          </T>
+          <Note>
+            Stand side-on, 2–3 m from an upright phone. Show your whole body and hold still for three
+            seconds.
+          </Note>
+          <Note>
+            Stop for pain. Video stays on device. Angles and timing go to the server. Auto-pause at 25
+            min.
+          </Note>
+          <Btn
+            on={() =>
+              run(async () => {
+                const r = await api('ticket', { exercise: ex })
+                counter.current = new Counter(ex)
+                frames.current = []
+                started.current = Date.now()
+                L(0)
+                P(false)
+                K(r.ticket)
+              })
             }
-            stroke={accent}
-            strokeWidth={6}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        </Svg>
-        <T>
-          {ex === 'Squat'
-            ? 'Stand tall. Bend your knees and sit back comfortably, then stand.'
-            : ex === 'Plank'
-              ? 'Support yourself on forearms and toes. Keep shoulders, hips and ankles aligned.'
-              : 'Begin in a high plank. Bend the elbows and lower comfortably, then press back up.'}
-        </T>
-        <Note>
-          Set your phone sideways to your movement, upright on a stable stand about 2–3 m away. Fit your
-          whole body in view. Hold the starting position for three seconds.
-        </Note>
-        <Note>
-          Stop if you feel pain. Experimental. Video stays here. Joint angles and timing go to your
-          server when you finish. Sessions pause at 25 minutes.
-        </Note>
-        <Btn
-          on={() =>
-            run(async () => {
-              const r = await api('ticket', { exercise: ex })
-              counter.current = new Counter(ex)
-              frames.current = []
-              started.current = Date.now()
-              L(0)
-              P(false)
-              K(r.ticket)
-            })
-          }
-        >
-          Start camera session
-        </Btn>
-        <Btn ghost on={() => M(!manual)}>
-          Manual log
-        </Btn>
-        {manual && (
-          <>
-            <Note>Personal history only. No verified credit.</Note>
-            <Field title={unit} value={count} set={C} number />
-            <Choices items={['Easy', 'Steady', 'Hard', 'Pain']} value={effort} set={E} />
-            <Btn on={() => save('manual', { count: +count, effort, exercise: ex }, 'Session summary')}>
-              Save training
-            </Btn>
-          </>
-        )}
-        <Btn ghost on={() => go('Recovery')}>
-          I need a rest day
-        </Btn>
-      </Card>
-      <Card>
-        <Title>Recent sets</Title>
-        {!history.length && <Note>No sets logged for this exercise.</Note>}
-        {history
-          .slice(-5)
-          .reverse()
-          .map((r) => (
-            <View key={r.id} style={{ ...between, ...line, paddingTop: 8 }}>
-              <Note>{new Date(r.at).toLocaleDateString()}</Note>
-              <Label color={r.verified ? ink : gray}>{r.verified ? 'Verified' : 'Unverified'}</Label>
-              <T bold>
-                {r.count} / {r.target}
-              </T>
-            </View>
-          ))}
-        <Btn ghost on={() => go('Records')}>
-          Training history
-        </Btn>
-      </Card>
+          >
+            Start camera session
+          </Btn>
+        </Card>
+      )}
+      {tab === 'Manual log' && (
+        <Card>
+          <Title>Manual log</Title>
+          <Note>Personal history only. No verified credit.</Note>
+          <Field title={unit} value={count} set={C} number />
+          <Choices items={['Easy', 'Steady', 'Hard', 'Pain']} value={effort} set={E} />
+          <Btn on={() => save('manual', { count: +count, effort, exercise: ex }, 'Session summary')}>
+            Save training
+          </Btn>
+        </Card>
+      )}
+      {tab === 'Sets' && (
+        <Card>
+          <Title>Recent sets</Title>
+          {!history.length && <Note>No sets logged for this exercise.</Note>}
+          {history
+            .slice(-5)
+            .reverse()
+            .map((r) => (
+              <View key={r.id} style={{ ...between, ...line, paddingTop: 8 }}>
+                <Note>{new Date(r.at).toLocaleDateString()}</Note>
+                <Label color={r.verified ? ink : gray}>{r.verified ? 'Verified' : 'Unverified'}</Label>
+                <T bold>
+                  {r.count} / {r.target}
+                </T>
+              </View>
+            ))}
+          <Btn ghost on={() => go('Records')}>
+            Training history
+          </Btn>
+        </Card>
+      )}
+      <Btn ghost on={() => go('Recovery')}>
+        I need a rest day
+      </Btn>
     </>
   )
 }

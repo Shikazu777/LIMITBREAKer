@@ -1,28 +1,45 @@
 import React, { useState } from 'react'
-import { View } from 'react-native'
-import { MessageSquareText, ChevronDown, ChevronUp } from 'lucide-react-native'
-import { cast, frequencies, intensities } from '../../packages/characters'
+import { View, Linking } from 'react-native'
+import {
+  ChevronRight,
+  Check,
+  Crosshair,
+  SlidersHorizontal,
+  ExternalLink,
+  MessageSquareText,
+} from 'lucide-react-native'
+import {
+  rivals,
+  focusFor,
+  comparison,
+  frequencies,
+  intensities,
+  type Focus,
+} from '../../packages/characters'
+import { guide } from './guide'
+import { MuscleMap } from './MuscleMap'
 import {
   T,
   Head,
   Label,
   Title,
+  Window,
   Tap,
   Note,
   Card,
-  Portrait,
   Btn,
   Choices,
-  Bar,
-  Reveal,
+  Metric,
+  Sections,
+  Item,
   row,
   between,
   line,
-  border,
   gray,
   useTheme,
 } from './ui'
 import type { Props, State } from './client'
+
 export function MessageBox({ s }: { s: State }) {
   const { ink, edge } = useTheme(),
     pref = s.companion,
@@ -32,144 +49,250 @@ export function MessageBox({ s }: { s: State }) {
     <Card style={{ borderColor: edge }}>
       <View style={row}>
         <MessageSquareText size={16} color={ink} />
-        <Label color={ink}>
-          {cast[pref.character].name} · {m.source}
-        </Label>
+        <Label color={ink}>System · {m.source}</Label>
       </View>
       <T>{m.text}</T>
       <Note>{new Date(m.at).toLocaleString()}</Note>
     </Card>
   )
 }
-export function Character({ s, save, go }: Props) {
-  const { ink, accent } = useTheme()
-  const pref = s.companion
-  const [id, I] = useState(pref.character),
-    [tone, S] = useState(pref.intensity),
-    [frequency, F] = useState(pref.frequency),
-    [story, O] = useState(false)
-  const hero = cast[id],
-    dirty = id !== pref.character || tone !== pref.intensity || frequency !== pref.frequency
+
+function Benchmark({ s, focus }: { s: State; focus: Focus }) {
+  const { ink } = useTheme()
+  const { previous, latest } = comparison([...s.p.trialDays, ...s.p.days], focus.exercise)
+  const unit = focus.exercise === 'Plank' ? 's' : ' reps'
   return (
     <>
-      <View style={between}>
-        <Label color={ink}>Limitbreak originals</Label>
-        <Label>0{id + 1} / 04</Label>
+      <View style={row}>
+        <Metric name="Previous" value={previous ? previous.count + unit : '—'} />
+        <Metric name="Latest" color={ink} value={latest ? latest.count + unit : '—'} />
+        <Metric
+          name="Change"
+          value={
+            previous && latest
+              ? (latest.count > previous.count ? '+' : '') + (latest.count - previous.count) + unit
+              : '—'
+          }
+        />
       </View>
-      <View style={{ ...row, gap: 10 }}>
-        {cast.map((c, i) => (
-          <Tap
-            key={c.name}
-            on={() => I(i)}
-            label={c.name}
-            selected={id === i}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              gap: 4,
-              borderWidth: 1,
-              borderColor: id === i ? accent : border,
-              borderRadius: 10,
-              paddingVertical: 7,
-            }}
-          >
-            <Portrait index={i} size={48} />
-            <Head size={14} color={id === i ? ink : gray}>
-              {c.name.split(' ')[0]}
-            </Head>
-          </Tap>
-        ))}
-      </View>
-      <Card>
-        <View style={row}>
-          <Portrait index={id} size={102} />
-          <View style={{ flex: 1, gap: 4 }}>
-            <Label color={ink}>
-              {hero.path} · {id === pref.character ? 'Selected' : 'Preview'}
-            </Label>
-            <Head size={23}>{hero.name}</Head>
-            <T size={14}>{hero.role}</T>
-            <Note>{hero.trait}</Note>
+      <Note>
+        {!latest
+          ? 'Your first verified ' + focus.exercise.toLowerCase() + ' set will establish a baseline.'
+          : !previous
+            ? 'Baseline saved. Your next verified practice day unlocks a comparison.'
+            : 'Best verified set on each of your last two practice days.'}
+      </Note>
+    </>
+  )
+}
+
+export function Rivals({ s, go, save }: Props) {
+  const focus = focusFor(s.companion.rival)
+  const { ink, edge } = useTheme()
+  return (
+    <>
+      {focus ? (
+        <Card style={{ borderColor: edge }}>
+          <View style={row}>
+            <Crosshair color={ink} size={17} />
+            <Label color={ink}>Active rival · Past self</Label>
           </View>
+          <Head size={23}>{focus.name}</Head>
+          <Benchmark s={s} focus={focus} />
+          <Note>
+            {s.plan.rest || s.day.recovery ? 'Recovery day. Your baseline will wait.' : focus.cue}
+          </Note>
+          <View style={{ ...between, ...line }}>
+            <Tap on={() => go('Guide/' + focus.id)}>
+              <T color={ink} bold size={14}>
+                View focus
+              </T>
+            </Tap>
+            <Tap on={() => save('rival', { rival: null })}>
+              <T size={14} color={gray}>
+                Remove rival
+              </T>
+            </Tap>
+          </View>
+        </Card>
+      ) : (
+        <View style={{ gap: 5 }}>
+          <Head size={24}>Choose your focus</Head>
+          <Note>Pick a training reference. Your rival is your last verified performance.</Note>
         </View>
-        <T>“{hero.creed}”</T>
-        <Tap on={() => O(!story)} expanded={story} style={{ ...line, ...between, paddingTop: 6 }}>
-          <Head size={16}>Story & character notes</Head>
-          {story ? <ChevronUp color={gray} size={16} /> : <ChevronDown color={gray} size={16} />}
-        </Tap>
-        {story && (
-          <Reveal>
-            <Note>Original fiction · LIMITBREAK</Note>
-            <T>{hero.bio}</T>
-            <T>{hero.training}</T>
-            <Note>Style · {hero.style}</Note>
-            <Note>Build · {hero.build}</Note>
-            <Note>No official height or weight. Fictional proportions are not physical goals.</Note>
-          </Reveal>
-        )}
-      </Card>
-      {id === pref.character && <MessageBox s={s} />}
-      <Card>
-        <Label color={ink}>Real-world interpretation</Label>
-        <Title>{hero.priorities}</Title>
-        <T>{hero.adaptation}</T>
-        {hero.focus.map((i) => {
-          const a = s.stats.skills[i]
+      )}
+      <Label>Inspiration guide · {rivals.length} profiles</Label>
+      <Card style={{ paddingVertical: 0, gap: 0 }}>
+        {rivals.map((ref, i) => {
+          const item = guide[ref.id],
+            active = ref === focus
           return (
-            <View key={i} style={{ gap: 4 }}>
-              <View style={between}>
-                <T>{a.name}</T>
-                <Label>
-                  LV {a.level} · {a.xp % 10}/10 XP
-                </Label>
+            <Tap
+              key={ref.id}
+              label={item.name}
+              selected={active}
+              on={() => go('Guide/' + ref.id)}
+              style={{ ...row, ...(i ? line : {}), gap: 13, minHeight: 65, paddingVertical: 9 }}
+            >
+              <Label size={13} color={active ? ink : gray}>
+                0{i + 1}
+              </Label>
+              <View style={{ flex: 1, gap: 3 }}>
+                <T bold size={16} color={active ? ink : undefined}>
+                  {item.name}
+                </T>
+                <Note>{ref.name}</Note>
               </View>
-              <Bar value={(a.xp % 10) * 10} />
-            </View>
+              {active ? <Check color={ink} size={19} /> : <ChevronRight color={gray} size={16} />}
+            </Tap>
           )
         })}
-        <Note>
-          Your {s.p.profile.path} plan and all recorded progress stay intact when you switch companions.
-        </Note>
       </Card>
+      <Item
+        name="System coaching"
+        on={() => go('Coaching')}
+        right={s.companion.frequency}
+        icon={<SlidersHorizontal size={17} color={ink} />}
+      />
+    </>
+  )
+}
+export function Reference({ s, route, go, save, run }: Props & { route: string }) {
+  const focus = focusFor(route.split('/')[1])!
+  const ref = guide[focus.id],
+    active = s.companion.rival === focus.id
+  const [section, setSection] = useState('X-ray')
+  const { ink } = useTheme()
+  return (
+    <>
+      <View style={{ gap: 4 }}>
+        <Label color={ink}>{ref.series}</Label>
+        <Head size={26}>{ref.name}</Head>
+      </View>
+      <View style={row}>
+        {[ref.height, ref.weight].map((value, i) => (
+          <View key={i} style={{ flex: 1, gap: 2 }}>
+            <Label>{i ? 'Weight' : 'Height'}</Label>
+            <T size={15} color={value ? ink : gray} bold={!!value}>
+              {value ?? 'Unverified'}
+            </T>
+          </View>
+        ))}
+        {ref.edition && (
+          <View style={{ flex: 1 }}>
+            <Note>{ref.edition}</Note>
+          </View>
+        )}
+      </View>
+      <Sections items={['X-ray', 'Backstory', 'Rival']} value={section} set={setSection} />
+      {section === 'X-ray' ? (
+        <>
+          <MuscleMap areas={ref.areas} />
+          <Note>
+            Illustrative training priorities. Fictional anatomy and muscle mass cannot be measured.
+          </Note>
+        </>
+      ) : section === 'Backstory' ? (
+        <Card>
+          <Title>Background</Title>
+          <T>{ref.bio}</T>
+          <Label color={ink}>Philosophy · interpretation</Label>
+          <T>{ref.philosophy}</T>
+          <Label color={ink}>Real-world adaptation</Label>
+          <T>{focus.cue}</T>
+          <Note>
+            {ref.height || ref.weight
+              ? 'Listed measurements come from a secondary reference.'
+              : 'No measurements confirmed in the linked source.'}{' '}
+            Fictional proportions are never training targets.
+          </Note>
+          <Tap
+            on={() =>
+              run(async () => {
+                await Linking.openURL(ref.source)
+              })
+            }
+            style={row}
+          >
+            <T color={ink}>View reference</T>
+            <ExternalLink size={15} color={ink} />
+          </Tap>
+        </Card>
+      ) : (
+        <Card>
+          <Label color={ink}>Past self · {focus.exercise}</Label>
+          <Head>{focus.name}</Head>
+          <T>{focus.cue}</T>
+          <Benchmark s={s} focus={focus} />
+          <Note>
+            Your existing schedule and targets stay the same. There is no reward for exceeding a previous
+            count.
+          </Note>
+        </Card>
+      )}
+      {section === 'Rival' && (
+        <>
+          <Window title="Companion">
+            <Note>
+              {focus.voice} · {s.companion.intensity}
+            </Note>
+            {active && <MessageBox s={s} />}
+            <Item name="System coaching" right={s.companion.frequency} on={() => go('Coaching')} />
+          </Window>
+        </>
+      )}
+      <Btn on={() => (active ? go('Rivals') : save('rival', { rival: focus.id }, 'Rivals'))}>
+        {active ? 'View active rival' : '[ SELECT RIVAL ]'}
+      </Btn>
+    </>
+  )
+}
+
+export function Coaching({ s, save }: Props) {
+  const pref = s.companion
+  const [tone, S] = useState(pref.intensity),
+    [frequency, F] = useState(pref.frequency)
+  const dirty = tone !== pref.intensity || frequency !== pref.frequency
+  return (
+    <>
+      <MessageBox s={s} />
       <Card>
-        <Title>Companion settings</Title>
-        <Note>Frequency</Note>
+        <Title>System messages</Title>
+        <Note>
+          Milestones covers achievements and recovery. Regular also covers routine training and missed
+          days.
+        </Note>
         <Choices items={frequencies} value={frequency} set={F} />
+        {frequency !== 'Off' && (
+          <>
+            <Label>Tone</Label>
+            <Choices items={intensities} value={tone} set={S} />
+          </>
+        )}
         <Note>
-          Milestones covers achievements and rest. Regular includes routine workouts and missed days.
+          Up to five messages stay private. Switching focus or turning messages off clears them. An
+          optional local model can choose a check-in topic from your training data.
         </Note>
-        <Note>Motivational intensity</Note>
-        <Choices items={intensities} value={tone} set={S} />
-        <Note>
-          Original dialogue. Up to five messages stay private. Switching characters or turning messages
-          off clears them. Optional local AI chooses a check-in topic from your training data.
-        </Note>
-        <Btn
-          disabled={!dirty}
-          on={() => save('companion', { character: id, intensity: tone, frequency }, 'Character Path')}
-        >
-          {dirty ? 'Save character path' : 'Settings saved'}
+        <Btn disabled={!dirty} on={() => save('companion', { intensity: tone, frequency }, 'Coaching')}>
+          {dirty ? 'Save preferences' : 'Settings saved'}
         </Btn>
         {pref.frequency !== 'Off' && !dirty && (
-          <Btn ghost on={() => save('checkin', {}, 'Character Path')}>
-            Check in with {hero.name.split(' ')[0]}
+          <Btn ghost on={() => save('checkin', {}, 'Coaching')}>
+            Check in
           </Btn>
         )}
       </Card>
-      {id === pref.character && pref.recent.length > 1 && (
+      {pref.recent.length > 1 && (
         <Card>
           <Title>Earlier messages</Title>
-          {pref.recent.slice(1).map((m, i) => (
-            <View key={i} style={{ ...line, paddingTop: 8, gap: 4 }}>
+          {pref.recent.slice(1).map((m) => (
+            <View key={m.sequence} style={{ ...line, paddingTop: 8, gap: 4 }}>
               <Note>{new Date(m.at).toLocaleDateString()}</Note>
               <T size={14}>{m.text}</T>
             </View>
           ))}
         </Card>
       )}
-      <Btn ghost on={() => go('Progress')}>
-        View progression
-      </Btn>
     </>
   )
 }

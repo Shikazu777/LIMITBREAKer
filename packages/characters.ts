@@ -1,109 +1,94 @@
-export const cast = [
+import type { Exercise } from './pose.ts'
+import type { Day } from './rules.ts'
+
+export const rivals = [
   {
-    name: 'Ren Kaito',
-    path: 'Shadow',
-    role: 'The night courier',
-    trait: 'Quiet, observant, patient',
-    bio: 'Ren charts routes across the rooftops of a city that loses power every dusk. He joined the relay after his first crossing took him until sunrise.',
-    creed: 'A small gain is worth keeping.',
-    style: 'Evasive footwork and precise timing',
-    build: 'Lean frame, stable trunk',
-    priorities: 'Core and lower body',
-    training: 'Ren rehearses one crossing at a time, recording the parts he can repeat smoothly.',
-    adaptation:
-      'Use comfortable squats and short planks to practise control. Stop before form breaks down.',
-    focus: [0, 2, 5],
-    lines: [
-      'One steady step.',
-      'The route is clearer now.',
-      'Keep the rhythm you can repeat.',
-      'Quiet work adds up.',
-      'Trust the small changes.',
-      'Take your time.',
-    ],
-    rest: 'Let the city run without you. Rest today.',
+    id: 'drive',
+    voice: 'Blunt and precise',
+    opening: 'Clean form first.',
+    name: 'Upper-body drive',
+    exercise: 'Push-up',
+    cue: 'Let your shoulder blades move naturally. Stop if your shoulders hurt.',
   },
   {
-    name: 'Sena Vale',
-    path: 'Warrior',
-    role: 'The iron captain',
-    trait: 'Blunt, competitive, disciplined',
-    bio: 'Sena once led the foundry district’s overnight relay. She now coaches a team of first-time runners and insists that every training plan include a day off.',
-    creed: 'Own the work. Respect the stop.',
-    style: 'Grounded stance and close-range grappling',
-    build: 'Broad shoulders, powerful frame',
-    priorities: 'Chest, triceps and legs',
-    training: 'Sena alternates technical drills with complete rest between rounds.',
-    adaptation:
-      'Follow your assigned push-up and squat targets. Prioritise comfortable range over volume.',
-    focus: [0, 1, 6],
-    lines: [
-      'No shortcuts.',
-      'Good. Keep it clean.',
-      'Focus on execution.',
-      'That’s the standard.',
-      'Stay sharp.',
-      'Discipline comes first.',
-    ],
-    rest: 'Call it. Recovery is part of the plan.',
+    id: 'brace',
+    voice: 'Quiet and deliberate',
+    opening: 'One small step at a time.',
+    name: 'Trunk stability',
+    exercise: 'Plank',
+    cue: 'Keep breathing normally. End the hold when your hips start to drop.',
   },
   {
-    name: 'Ivo Gale',
-    path: 'Endurance',
-    role: 'The wind racer',
-    trait: 'Playful, confident, quick-witted',
-    bio: 'Ivo won the high-bridge relay after learning to slow down on the first climb. His crew still teases him about the year he sprinted straight past the turn.',
-    creed: 'Save enough spark for tomorrow.',
-    style: 'Quick changes of direction and feints',
-    build: 'Light frame, springy stride',
-    priorities: 'Legs and trunk endurance',
-    training: 'Ivo practises pacing on the long bridge with his relay crew.',
-    adaptation: 'Use easy walking and timed holds. Take breaks whenever you need them.',
-    focus: [2, 4, 6],
-    lines: [
-      'Plot twist!',
-      'Look at you keeping pace.',
-      'Now we’re talking.',
-      'A little rhythm goes a long way.',
-      'Smooth beats speedy.',
-      'One for the highlight reel.',
-    ],
-    rest: 'The bridge can wait. Even a speedster needs a pit stop.',
+    id: 'balance',
+    voice: 'Resolute and disciplined',
+    opening: 'Keep your promise to yourself.',
+    name: 'Rotational control',
+    exercise: 'Plank',
+    cue: 'Keep your hips level and your ribs relaxed as you breathe.',
   },
   {
-    name: 'Mira Sen',
-    path: 'Assassin',
-    role: 'The tide reader',
-    trait: 'Warm, methodical, reflective',
-    bio: 'Mira tracks the shifting tides beneath the city. She trained the relay crew to cross the flooded district by moving with the water instead of racing it.',
-    creed: 'Notice what your body tells you.',
-    style: 'Balance, redirection and measured steps',
-    build: 'Compact build, fluid movement',
-    priorities: 'Hips, legs and posture',
-    training:
-      'Mira opens practice with gentle movement and ends each session with a written reflection.',
-    adaptation: 'Try the daily mobility check and controlled squats within an easy range.',
-    focus: [3, 4, 5],
-    lines: [
-      'Take a breath.',
-      'I’m glad you checked in.',
-      'Notice the details.',
-      'Find your own balance.',
-      'Every tide changes.',
-      'Give yourself space to learn.',
-    ],
-    rest: 'Pause with me. There’s room in this journey for rest.',
+    id: 'stride',
+    voice: 'Composed and concise',
+    opening: 'Stay in control.',
+    name: 'Leg control',
+    exercise: 'Squat',
+    cue: 'Let your knees follow your toes. Use a range that feels comfortable.',
   },
-]
+  {
+    id: 'press',
+    voice: 'Curious and competitive',
+    opening: 'Notice what worked today.',
+    name: 'Pressing control',
+    exercise: 'Push-up',
+    cue: 'Lower slowly with a steady trunk. Choose a comfortable depth.',
+  },
+  {
+    id: 'posture',
+    voice: 'Light and playful',
+    opening: 'Even champions take breaks.',
+    name: 'Shoulder stability',
+    exercise: 'Plank',
+    cue: 'Press the floor away gently and keep your neck relaxed.',
+  },
+  {
+    id: 'base',
+    voice: 'Earnest and patient',
+    opening: 'Trust the work you can repeat.',
+    name: 'Lower-body drive',
+    exercise: 'Squat',
+    cue: 'Keep both heels supported and stand evenly through both legs.',
+  },
+] as const satisfies readonly {
+  id: string
+  name: string
+  voice: string
+  opening: string
+  exercise: Exercise
+  cue: string
+}[]
+export type Focus = (typeof rivals)[number]
+export const focusFor = (id: unknown) => rivals.find((x) => x.id === id)
+
+// Compare distinct practice days. Never turn an old high count into a prescription.
+export function comparison(days: Day[], exercise: Exercise) {
+  const results = days.flatMap((d) => {
+    const records = d.sessions.filter((r) => r.verified && r.exercise === exercise)
+    if (!records.length) return []
+    return [records.reduce((best, r) => (best.count >= r.count ? best : r))]
+  })
+  return { latest: results.at(-1), previous: results.at(-2) }
+}
 export const intensities = ['Supportive', 'Balanced', 'Strict']
 export const frequencies = ['Off', 'Milestones', 'Regular']
 export type Message = { sequence: number; key: string; at: number; text: string; source: string }
-export type Companion = { character: number; intensity: string; frequency: string; recent: Message[] }
-export const defaultCompanion = (path: string): Companion => ({
-  character: Math.max(
-    0,
-    cast.findIndex((c) => c.path === path),
-  ),
+export type Companion = {
+  rival: Focus['id'] | null
+  intensity: string
+  frequency: string
+  recent: Message[]
+}
+export const defaultCompanion = (): Companion => ({
+  rival: null,
   intensity: 'Balanced',
   frequency: 'Off',
   recent: [],

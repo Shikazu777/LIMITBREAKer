@@ -1,6 +1,8 @@
 # LIMITBREAK interface
 
-Home leads with standing, level, a relative radar chart, eight labeled values, daily credit, weekly preparation and the quest clock. The level and attribute rows open Progression. The badge opens Rankings. Training, Story, Rankings and Profile stay pinned next to Home. Detail routes remember their parent and support native Android Back.
+Home prioritizes class, XP and the next daily quest. The circular gauge tracks the eight daily tasks and marks six of eight. Movement rows show verified best sets and self-reported distance. The clock follows the native reminder schedule. Weekly preparation and cashback link into Ledger.
+
+The five tabs are Home, Train, Stats, Rivals and Ledger. Live capture hides the navigation until the session ends. Stats separates attributes from global assessment. Ledger separates weekly bosses from simulated value. The header opens the System drawer and profile. A short alert can be dismissed or opened. Technical controls live in Profile → Account.
 
 ## Palette
 
@@ -17,10 +19,10 @@ The Theme provider in `apps/mobile/theme.ts` uses the latest published assessmen
 | SS | #FF204E |
 | SSS | #FFD700 |
 
-Use #08090D for the canvas, #111319 for surfaces, #2B2E39 for separators and #F3F4F9 for primary text. The theme derives readable text and button fills by mixing in white. Low-opacity accents mark selected states. Reserve semantic colors for small skill marks, bars and medals. The radar radius scales to the highest displayed level with a floor of ten. Numerical labels carry the same information without color.
+Use #050608 for the canvas, #0B0D12 for surfaces, #252A35 for separators and #F3F4F9 for primary text. The theme derives readable text and button fills by mixing in white. Low-opacity accents mark selected states. Reserve semantic colors for small skill marks, bars and medals. The radar radius scales to the highest displayed level with a floor of ten. Numerical labels carry the same information without color.
 
 ## Components
 
-Use Chakra Petch for titles, IBM Plex Mono for compact labels and system text for instructions. Shared primitives live in `apps/mobile/ui.tsx`. Cards normally use 14 points of padding. Buttons have at least 44 points of height. Rank tabs wrap to two rows below 408 points. Screen transitions use a short fade, with reduced motion respected. Native selections use light haptics. Character Path and Story keep portraits beside their text. Optional avatar artwork is confined to identity controls and profiles. Financial views label simulation, amounts, balance categories and transaction status.
+Use Chakra Petch for titles, IBM Plex Mono for compact labels and system text for instructions. Shared primitives live in `apps/mobile/ui.tsx`. Cards normally use 14 points of padding. Buttons have at least 44 points of height. Rank tabs wrap to two rows below 408 points. Screen transitions use a short fade, with reduced motion respected. Native selections use light haptics. Keep roughly 80% of each view near black. Reserve the rank accent for focus, progress and feedback. Windows use translucent surfaces, thin corners, bracketed headings and tabular labels. The training guide uses an interactive vector front and back view. Optional avatar artwork is confined to identity controls and profiles. Financial views label simulation, amounts, balance categories and transaction status.
 
 Review large text sizes, VoiceOver, TalkBack, haptics, motion settings and camera permission transitions on devices before release.

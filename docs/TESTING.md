@@ -21,6 +21,8 @@ See PROJECT_STATUS.md for actual results and POSE_EVALUATION.md for unrun hardwa
 
 For repeatable empty databases start separate API processes with NODE_ENV=test. Add DEMO=1 only for the sample flow. The two processes need different ports. The development mailbox still uses .dev/mail. Browser checks cover the progression tabs, lesson, companion settings, check-in, reload and opt-out. The sample flow checks the public board field allowlist. The unit suite also checks XP caps, rest and manual logs, receipt accuracy, rank colors, bounded memory, safety, cascade deletion and provider fallback. Provider tests stub the loopback response.
 
-For visual review use widths 320, 390 and 430, including expanded attributes and leaderboard entries, Character Path, Story, Training and Rewards. Check that the identity, active destination and totals remain visible and that scrolling reaches every control.
+For visual review use widths 320, 390 and 430, including expanded attributes and leaderboard entries, Rivals, the alert drawer, weekly boss, Train and Cashback. Check that the identity, active destination and totals remain visible and that scrolling reaches every control.
 
 Run `BASE=http://localhost:3000 node tests/themes.mjs` against a fresh sample server. The browser substitutes only the official class in intercepted state responses, checks all eight selection colors, and verifies that viewing the E leaderboard as an A-class player retains purple. This leaves the database unchanged. The fixture screenshot stays in .dev.
+
+Run `BASE=http://localhost:3000 node tests/showcase.mjs` against the isolated demo to check the populated A-class examples at 390 px. It substitutes browser responses only and cancels the withdrawal confirmation. The ordinary browser workflows exercise selection persistence, the diagram, notifications and walking distance with API state.

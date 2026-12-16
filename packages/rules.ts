@@ -1,3 +1,4 @@
+import { factors, readiness } from './scoring.ts'
 import { progression, type Receipt } from './progression.ts'
 import type { Exercise } from './pose.ts'
 export const DAY = 86400000,
@@ -91,6 +92,7 @@ export type Session = {
   duration: number
 }
 export type Day = {
+  walkMetres?: number
   doneAt?: Record<number, number>
   practiced?: number[]
   n: number
@@ -102,7 +104,18 @@ export type Day = {
   at: number
   review?: string
 }
+export type Signal = {
+  key: string
+  title: string
+  detail: string
+  at: number
+  read: boolean
+  route: 'Quests' | 'Progress' | 'Assessment' | 'Rivals' | 'Story' | 'Records'
+}
 export type Player = {
+  signals?: Signal[]
+  lastBrief?: string
+  lastAssessment?: number
   lessons?: Record<number, number>
   profile: Profile
   start: number
@@ -196,14 +209,10 @@ export function battle(p: Player, week: number) {
   const start = week * 7 + 1,
     length = Math.min(7, 181 - start)
   const days = p.days.filter((d) => d.n >= start && d.n < start + length)
-  const goals = [0, 1, 7, 5].map((i) => days.filter((d) => d.done.includes(i)).length)
-  const total = goals.reduce((a, b) => a + b, 0)
   return {
     week,
     length,
-    goals,
-    progress: Math.floor((100 * total) / (4 * length)),
-    ready: total >= 3 * length,
+    ...readiness(days, length),
     enemy: p.foes[week],
     name: foes[week],
     arc: arcs[Math.min(5, Math.floor(week / 4))],
@@ -249,14 +258,17 @@ export function assess(p: Player, from: number, to: number) {
       const at = d.doneAt?.[5] ?? d.at
       return d.done.includes(5) && at >= from && at < to
     }).length / window
-  const score = Math.min(
-    1000,
-    Math.round(
-      300 * performance + 2.5 * consistency + 200 * gain + 150 * balance + 100 * Math.min(1, recovery),
-    ),
-  )
+  const breakdown = factors([
+    ['Performance', 300, performance],
+    ['Consistency', 250, consistency / 100],
+    ['Improvement', 200, gain],
+    ['Balance', 150, balance],
+    ['Recovery', 100, recovery],
+  ])
+  const score = breakdown.reduce((sum, item) => sum + item.points, 0)
   return {
     score,
+    breakdown,
     rank: tier(score),
     quality,
     consistency,

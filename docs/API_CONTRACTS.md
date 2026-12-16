@@ -26,9 +26,16 @@ Send POST /api/{action} with Content-Type application/json. Authenticated calls 
 | state | stats includes total xp, level, period XP, daily activity, ordered skills with level, xp, recent and parts, plus the legacy five attributes. Private companion settings accompany the state. |
 | finish, manual | Newly saved sessions have a receipt with xp, record, verifiedQuest, gains, before and after weekly percentages, scoreBefore and scoreAfter. |
 | lesson | day, request, zero-based index and answer. Correct answers count once per topic. |
-| companion | request, character index 0–3, intensity (Supportive, Balanced, Strict), frequency (Off, Milestones, Regular). Returns updated private state. |
+| companion | request, intensity (Supportive, Balanced, Strict), frequency (Off, Milestones, Regular). Returns updated private state. |
+| rival | request and rival, a focus ID from packages/characters.ts or null. A change clears recent coaching messages. |
+| walk | request, day, metres. Integer daily total from 0 through 100000. Stored as day.walkMetres. |
+| read | request. Marks retained system alerts read. |
 | checkin | request. Requires enabled messages. Selects a safe topic with local rules or optional loopback inference. The server controls message content and source. |
 | board | With sharing enabled, skills is an array of eight public levels in definition order. Companion settings, goals, receipts, sessions, health responses, meals and finances stay private. |
 | export | Includes companion preferences and retained messages. |
 
 Weekly preparation, XP and assessment are separate. Only the monthly snapshot supplies an official rank.
+
+The private state includes up to 16 alerts in p.signals. Each carries a key, title, detail, route, timestamp and read flag. The server generates these after accepting an action. Replaying a request does not issue another notice. See services/api/signals.ts.
+
+The estimate and each battle include breakdown rows with name, points and max. A battle exposes progress, completion, threshold, ready and available. New receipt parts contain name and amount. The UI also reads legacy text entries. Public profiles omit all of this private state.

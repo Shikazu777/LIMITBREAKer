@@ -9,11 +9,11 @@ export const accents: Record<string, string> = {
   SS: '#FF204E',
   SSS: '#FFD700',
 }
-export const black = '#08090D',
+export const black = '#050608',
   white = '#F3F4F9',
   gray = '#A2A8B8',
-  border = '#2B2E39',
-  surface = '#111319',
+  border = '#252A35',
+  surface = '#0B0D12',
   track = '#272A34'
 export const semantic = [
   '#FDAE56',

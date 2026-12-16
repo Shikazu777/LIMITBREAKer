@@ -7,7 +7,7 @@ export function guard(ok: unknown, message = 'Check your input.'): asserts ok {
 export function database(path: string) {
   const db = new DatabaseSync(path)
   db.exec(`
- PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+ PRAGMA foreign_keys=ON; PRAGMA recursive_triggers=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,hash TEXT,salt TEXT,verified INTEGER DEFAULT 0,expired INTEGER DEFAULT 0,handle TEXT UNIQUE,state TEXT);
  CREATE TABLE IF NOT EXISTS companions(uid TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,settings TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS codes(uid TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,digest TEXT,until INTEGER,purpose TEXT);
@@ -22,6 +22,8 @@ export function database(path: string) {
  CREATE TRIGGER IF NOT EXISTS undeletable BEFORE DELETE ON ledger BEGIN SELECT RAISE(ABORT,'Immutable'); END;
  CREATE TABLE IF NOT EXISTS payouts(id TEXT PRIMARY KEY,uid TEXT,amount INTEGER,status TEXT,at INTEGER,reason TEXT);
  CREATE TABLE IF NOT EXISTS audit(id TEXT PRIMARY KEY,at INTEGER,action TEXT,ref TEXT,reason TEXT);
+ CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT,'Immutable'); END;
+ CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT,'Immutable'); END;
  CREATE TABLE IF NOT EXISTS reports(id TEXT PRIMARY KEY,uid TEXT REFERENCES users ON DELETE CASCADE,target TEXT REFERENCES users ON DELETE CASCADE,at INTEGER,reason TEXT);
  `)
   const all = (sql: string, ...args: SQLInputValue[]) =>

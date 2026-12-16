@@ -1,3 +1,4 @@
+import { walkReferenceMetres } from '../../packages/scoring.ts'
 import { definitions, lessons } from '../../packages/progression.ts'
 import { randomUUID } from 'node:crypto'
 import { Counter, exercises, type Sample } from '../../packages/pose.ts'
@@ -67,6 +68,23 @@ export function create(b: Body, now: number): Player {
 function blank(n: number, at: number): Day {
   return { n, at, done: [], water: 0, recovery: false, sessions: [], meals: [] }
 }
+// A missed week consumes one distinct later success. Match the latest misses
+// first so no credit can be reused, even when earlier weeks are claimed last.
+function encounters(p: Player, n: number) {
+  const size = Math.min(p.paid === null ? 3 : 26, Math.ceil(n / 7))
+  const weeks = Array.from({ length: size }, (_, i) => battle(p, i))
+  const closed = (i: number) => n > i * 7 + weeks[i].length
+  function rematch(index: number) {
+    let credits = 0
+    for (let i = size - 1; i >= 0; i--) {
+      if (!closed(i)) continue
+      if (weeks[i].ready) credits++
+      else if ((weeks[i].won || i === index) && --credits < 0) return false
+    }
+    return true
+  }
+  return weeks.map((v, i) => ({ ...v, available: closed(i) && !v.won && (v.ready || rematch(i)) }))
+}
 export function view(s: Store, id: string, p: Player, now: number) {
   const { n, active, phase } = life(p, now),
     week = Math.min(p.paid === null ? 2 : 25, Math.floor((n - 1) / 7))
@@ -80,7 +98,7 @@ export function view(s: Store, id: string, p: Player, now: number) {
     500 *
     rewards.filter((e) => e.at >= cutoff(now) && e.source === 'Budget' && e.ref.startsWith('Week '))
       .length
-  const battles = Array.from({ length: week + 1 }, (_, i) => battle(p, i))
+  const battles = encounters(p, n)
   return {
     p,
     n,
@@ -128,21 +146,9 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
   }
   const program = p.paid === null ? 'trial' : 'season'
   if (action === 'battle') {
-    const w = num(b.week, p.paid === null ? 2 : 25),
-      v = battle(p, w)
-    guard(n > w * 7 + v.length && !v.won, 'Encounter unavailable.')
-    // Match each rematch to a distinct later successful week, hardest to place first.
-    const missed = [...p.wins, w].filter((i) => !battle(p, i).ready).sort((a, b) => b - a)
-    let cursor = p.paid === null ? 2 : 25
-    for (const i of missed) {
-      while (cursor > i) {
-        const later = battle(p, cursor)
-        if (later.ready && n > cursor * 7 + later.length) break
-        cursor--
-      }
-      guard(cursor > i, 'Complete another preparation week to rematch.')
-      cursor--
-    }
+    const w = num(b.week, p.paid === null ? 2 : 25)
+    const encounter = encounters(p, n)[w]
+    guard(encounter?.available, 'Finish the week and meet both thresholds or earn a later rematch.')
     p.wins.push(w)
     s.earn(id, program, 'Week ' + (w + 1), budget(n, w), now)
     if (p.wins.length === 26) s.earn(id, program, 'Campaign', 6000, now)
@@ -166,7 +172,11 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       d.doneAt[i] = now
     }
   }
-  if (action === 'meal') {
+  if (action === 'walk') {
+    guard(!d.recovery && !target.rest, 'Recovery day. Use the adapted quest.')
+    d.walkMetres = num(b.metres, 100000, 0)
+    if (d.walkMetres >= walkReferenceMetres) done(4)
+  } else if (action === 'meal') {
     guard(Number(b.portion) > 0 && Number(b.portion) <= 10000, 'Enter grams between 1 and 10000.')
     const meal = {
       name: str(b.name),
@@ -278,7 +288,9 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
           name: v.name,
           amount: v.xp - previous.skills[i].xp,
           parts: v.parts.flatMap((value, j) =>
-            value > previous.skills[i].parts[j] ? [definitions[i].parts[j]] : [],
+            value > previous.skills[i].parts[j]
+              ? [{ name: definitions[i].parts[j], amount: value - previous.skills[i].parts[j] }]
+              : [],
           ),
         }))
         .filter((x) => x.amount > 0),

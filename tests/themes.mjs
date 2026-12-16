@@ -20,7 +20,7 @@ try {
   for (const [letter, accent] of Object.entries(accents)) {
     rank = letter
     if (letter !== 'E') await page.reload()
-    const home = page.getByRole('button', { name: 'Home', exact: true })
+    const home = page.getByRole('button', { name: 'HOME', exact: true })
     await home.waitFor()
     const color = await home.evaluate((el) => getComputedStyle(el).borderTopColor)
     const expected = await page.evaluate((hex) => {
@@ -30,8 +30,9 @@ try {
     }, accent)
     assert.equal(color, expected)
     if (letter === 'A') {
-      const rankings = page.getByRole('button', { name: 'Rankings', exact: true })
+      const rankings = page.getByRole('button', { name: 'STATS', exact: true })
       await rankings.click()
+      await page.getByRole('button', { name: 'GLOBAL RANK', exact: true }).click()
       await page.getByText('No ranked players yet', { exact: true }).waitFor()
       await page.getByRole('button', { name: 'E', exact: true }).click()
       await page.getByRole('button', { name: 'Player VoidHunter', exact: true }).click()

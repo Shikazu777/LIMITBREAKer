@@ -113,6 +113,7 @@ export function Meals({ s, save }: Props) {
 }
 export function Quest({ s, save, route }: Props & { route: string }) {
   const [review, R] = useState('Good')
+  const [km, setKm] = useState(s.day.walkMetres ? String(s.day.walkMetres / 1000) : '')
   const water = route === 'Water',
     i = water ? 2 : tasks.indexOf(route)
   return (
@@ -133,6 +134,22 @@ export function Quest({ s, save, route }: Props & { route: string }) {
           ][i]
         }
       </T>
+      {i === 4 && !s.day.recovery && !s.plan.rest && (
+        <>
+          <Field title="Total walked today (km)" value={km} set={setKm} />
+          <Note>
+            Optional self-report. 5 km is a reference only. Mark comfortable movement complete at any
+            distance.
+          </Note>
+          <Btn
+            ghost
+            disabled={!/^\d{1,3}([.,]\d{1,3})?$/.test(km)}
+            on={() => save('walk', { metres: Math.round(Number(km.replace(',', '.')) * 1000) }, 'Home')}
+          >
+            Save distance
+          </Btn>
+        </>
+      )}
       {i === 7 && <Choices items={['Good', 'Tired', 'Unwell', 'Pain']} value={review} set={R} />}
       {(review === 'Pain' || review === 'Unwell') && (
         <Note>Stop exercise. Consider getting medical advice. Tomorrow will be a recovery day.</Note>
@@ -186,7 +203,10 @@ function TrainingRecord({ r, index }: { r: Session; index: number }) {
           )}
           {result?.gains.map((g) => (
             <Note key={g.name}>
-              {g.name} +{g.amount} · {g.parts.join(', ')}
+              {g.name} +{g.amount} ·{' '}
+              {g.parts
+                .map((x) => (typeof x === 'string' ? x : x.name + ' +' + x.amount + ' XP'))
+                .join(', ')}
             </Note>
           ))}
         </Reveal>

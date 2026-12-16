@@ -1,3 +1,5 @@
+import { Wireframe } from './Wireframe'
+import { View } from 'react-native'
 import React, { useEffect, useRef, useState } from 'react'
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 import type { Point } from '../../packages/pose'
@@ -6,6 +8,7 @@ export default function Tracker({ receive }: { receive: (p: Point[], aspect: num
   const ref = useRef<HTMLVideoElement>(null),
     send = useRef(receive)
   send.current = receive
+  const [pose, draw] = useState<Point[]>([])
   const [msg, M] = useState('Starting on-device model…')
   useEffect(() => {
     let stream: MediaStream | undefined,
@@ -37,7 +40,19 @@ export default function Tracker({ receive }: { receive: (p: Point[], aspect: num
           if (video.currentTime !== last && video.readyState >= 2) {
             last = video.currentTime
             const result = model!.detectForVideo(video, performance.now())
-            send.current(result.landmarks[0] ?? [], video.videoWidth / video.videoHeight)
+            const raw = result.landmarks[0] ?? []
+            const scale = Math.min(
+              video.clientWidth / video.videoWidth,
+              video.clientHeight / video.videoHeight,
+            )
+            draw(
+              raw.map((p) => ({
+                ...p,
+                x: video.clientWidth / 2 + (0.5 - p.x) * video.videoWidth * scale,
+                y: video.clientHeight / 2 + (p.y - 0.5) * video.videoHeight * scale,
+              })),
+            )
+            send.current(raw, video.videoWidth / video.videoHeight)
           }
           timer = setTimeout(frame, 100)
         } catch {
@@ -59,12 +74,15 @@ export default function Tracker({ receive }: { receive: (p: Point[], aspect: num
   return (
     <>
       {!!msg && <Note>{msg}</Note>}
-      <video
-        muted
-        playsInline
-        ref={ref}
-        style={{ width: '100%', maxHeight: 350, transform: 'scaleX(-1)' }}
-      />
+      <View style={{ width: '100%' }}>
+        <video
+          muted
+          playsInline
+          ref={ref}
+          style={{ width: '100%', height: 300, objectFit: 'contain', transform: 'scaleX(-1)' }}
+        />
+        <Wireframe points={pose} />
+      </View>
     </>
   )
 }

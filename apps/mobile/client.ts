@@ -6,6 +6,7 @@ import type { State as ServerState, Body } from '../../services/api/game'
 export type State = ServerState & { demo: boolean; companion: Companion }
 export type Props = {
   s: State
+  onCapture?: (live: boolean) => void
   go: (route: string) => void
   save: (action: string, data?: Body, next?: string) => Promise<boolean>
   run: (f: () => Promise<void>) => void
@@ -51,7 +52,7 @@ export async function update(action: string, data: Body, day?: number) {
     if (
       e instanceof Offline &&
       Platform.OS !== 'web' &&
-      ['meal', 'water', 'manual', 'quest', 'rest', 'finish'].includes(action)
+      ['meal', 'walk', 'water', 'manual', 'quest', 'rest', 'finish'].includes(action)
     ) {
       const pending = (await vault('pending')) ?? []
       pending.push({ action, body })

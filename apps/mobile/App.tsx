@@ -1,12 +1,16 @@
 import { useFonts } from 'expo-font'
-import { Theme, themeFor } from './theme'
-import { Brand, Head, Label, Reveal } from './ui'
+import { Theme, themeFor, useTheme } from './theme'
+import { Brand, Head, Label, Reveal, Sections } from './ui'
 import { Progression } from './Progression'
-import { Character, MessageBox } from './Character'
-import { Bell, BookOpen, Trophy, Settings } from 'lucide-react-native'
+import { Pulse } from './System'
+import type { Signal } from '../../packages/rules'
+import { Rivals, Reference, Coaching, MessageBox } from './Character'
+import { ChartNoAxesCombined, Crosshair, Wallet } from 'lucide-react-native'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   View,
+  Modal,
+  Pressable,
   ScrollView,
   StatusBar,
   ActivityIndicator,
@@ -21,11 +25,11 @@ import { T, Title, Note, Btn, Card, Tap, white, gray, black, border, between, ro
 import { api, sync, update, Offline, type State, type Props } from './client'
 import { token, vault } from './device'
 import { Onboard, Welcome } from './Auth'
-import { Home, Story } from './Dashboard'
+import { Home, Story, Quests } from './Dashboard'
 import { Rankings, Assessment } from './Rankings'
 import { Training } from './Training'
 import { Meals, Progress, Quest, Coach } from './Activities'
-import { Profile, Rewards, Privacy, Reminders, Delete } from './Profile'
+import { Profile, Account, Rewards, Privacy, Reminders, Delete } from './Profile'
 import { calendar } from '../../packages/rules'
 const labels: Record<string, string> = {
   Train: 'Training',
@@ -36,8 +40,15 @@ const labels: Record<string, string> = {
   Meals: 'Nutrition',
   Reminders: 'Notifications',
   Assessment: 'Rank assessment',
+  Quests: 'Quest log',
+  Coaching: 'System coaching',
 }
-const tabs = ['Home', 'Train', 'Story', 'Rank', 'Profile']
+const tabs = ['Home', 'Train', 'Progress', 'Rivals', 'Story']
+const names = ['HOME', 'TRAIN', 'STATS', 'RIVALS', 'LEDGER']
+function currentTab(route: string) {
+  if (route.startsWith('Train/')) return 'Train'
+  return ({ Rank: 'Progress', Rewards: 'Story' } as Record<string, string>)[route] ?? route
+}
 const screens: Record<string, React.ComponentType<Props>> = {
   Home,
   Story,
@@ -47,8 +58,11 @@ const screens: Record<string, React.ComponentType<Props>> = {
   Meals,
   Records: Progress,
   Progress: Progression,
-  'Character Path': Character,
+  Rivals,
+  Quests,
+  Coaching,
   Profile,
+  Account,
   Rewards,
   Privacy,
   Reminders,
@@ -57,8 +71,10 @@ const screens: Record<string, React.ComponentType<Props>> = {
 }
 function Screen(props: Props & { route: string }) {
   const { s, route, go, save } = props
+  const { ink } = useTheme()
   if (
     !s.active &&
+    !route.startsWith('Guide/') &&
     ![
       'Rewards',
       'Privacy',
@@ -66,8 +82,12 @@ function Screen(props: Props & { route: string }) {
       'Delete account',
       'Story',
       'Progress',
+      'Rank',
       'Records',
-      'Character Path',
+      'Rivals',
+      'Coaching',
+      'Quests',
+      'Account',
       'Assessment',
       'Reminders',
     ].includes(route)
@@ -119,7 +139,7 @@ function Screen(props: Props & { route: string }) {
           <Card>
             <Label>Session impact</Label>
             <Head size={25}>
-              +{result.xp} XP {result.record ? ' · Personal record' : ''}
+              +{result.xp} XP {result.record ? ' · PR achieved' : ''}
             </Head>
             <T>
               {result.verifiedQuest
@@ -131,10 +151,16 @@ function Screen(props: Props & { route: string }) {
             {result.gains.map((g) => (
               <View key={g.name} style={{ ...between, paddingVertical: 3 }}>
                 <View style={{ flex: 1 }}>
-                  <T bold>{g.name}</T>
-                  <Note>{g.parts.join(', ')}</Note>
+                  <T bold>{g.name} XP</T>
+                  {g.parts.map((part, i) => (
+                    <Note key={i}>
+                      {typeof part === 'string' ? part : part.name + ' XP +' + part.amount}
+                    </Note>
+                  ))}
                 </View>
-                <T>+{g.amount} XP</T>
+                <Label color={ink} size={15}>
+                  +{g.amount}
+                </Label>
               </View>
             ))}
             {!!result.gains.length && (
@@ -160,10 +186,41 @@ function Screen(props: Props & { route: string }) {
       </>
     )
   }
+  if (route.startsWith('Guide/')) return <Reference {...props} />
+  if (route.startsWith('Train/'))
+    return (
+      <Training {...props} initial={route.split('/')[1] as import('../../packages/pose').Exercise} />
+    )
+  if (route === 'Progress' || route === 'Rank')
+    return (
+      <>
+        <Sections
+          items={['ATTRIBUTES', 'GLOBAL RANK']}
+          value={route === 'Rank' ? 'GLOBAL RANK' : 'ATTRIBUTES'}
+          set={(x) => go(x === 'GLOBAL RANK' ? 'Rank' : 'Progress')}
+        />
+        {route === 'Rank' ? <Rankings {...props} /> : <Progression {...props} />}
+      </>
+    )
+  if (route === 'Story' || route === 'Rewards')
+    return (
+      <>
+        <Sections
+          items={['WEEKLY BOSS', 'CASHBACK']}
+          value={route === 'Story' ? 'WEEKLY BOSS' : 'CASHBACK'}
+          set={(x) => go(x === 'WEEKLY BOSS' ? 'Story' : 'Rewards')}
+        />
+        {route === 'Story' ? <Story {...props} /> : <Rewards {...props} />}
+      </>
+    )
   const Component = screens[route]
   return Component ? <Component {...props} /> : <Quest {...props} />
 }
 function Shell() {
+  const [capturing, setCapturing] = useState(false)
+  const [drawer, setDrawer] = useState(false)
+  const [pulse, setPulse] = useState<Signal>()
+  const responseId = useRef<string>('')
   const [accountTools, showTools] = useState(false)
   const [s, S] = useState<State>(),
     [route, R] = useState('Home'),
@@ -173,19 +230,30 @@ function Shell() {
     [busy, B] = useState(false),
     [error, E] = useState(''),
     [offline, F] = useState(false)
+  const tab = currentTab(route)
   const theme = themeFor(s?.history[0]?.rank)
   const { accent, ink, tint } = theme
   const stack = useRef<string[]>([])
   const lock = useRef(false),
     scroll = useRef<ScrollView>(null)
   function go(x: string) {
-    if (tabs.includes(x)) stack.current = []
+    setPulse(undefined)
+    if (x === 'Reminders') {
+      setDrawer(true)
+      if (s?.p.signals?.some((m) => !m.read) && !offline) void save('read')
+      return
+    }
+    setDrawer(false)
+    if (tabs.includes(currentTab(x))) stack.current = []
+    else if (stack.current.includes(x))
+      stack.current = stack.current.slice(0, stack.current.lastIndexOf(x))
     else if (route !== x) stack.current.push(route)
     R(x)
     E('')
     scroll.current?.scrollTo({ y: 0, animated: false })
   }
   function back() {
+    setPulse(undefined)
     R(stack.current.pop() ?? 'Home')
     E('')
     scroll.current?.scrollTo({ y: 0, animated: false })
@@ -211,6 +279,13 @@ function Shell() {
     }
   }
   function accept(result: any) {
+    if (!result.p) {
+      setPulse(undefined)
+      setDrawer(false)
+    }
+    const latest = result.p?.signals?.[0]
+    if (latest && s && latest.key !== s.p.signals?.[0]?.key && !latest.read && tab !== 'Train')
+      setPulse(latest)
     F(false)
     O(!!result.onboard)
     H(!!result.expired)
@@ -230,7 +305,7 @@ function Shell() {
     } catch (e) {
       if (e instanceof Offline) {
         const cache = await vault('state')
-        if (cache?.stats?.skills && cache.companion) {
+        if (cache?.estimate?.breakdown && cache.companion && 'rival' in cache.companion) {
           accept(cache)
           F(true)
           return
@@ -239,6 +314,30 @@ function Shell() {
       throw e
     }
   }
+  useEffect(() => {
+    if (Platform.OS === 'web' || !s?.active) return
+    let alive = true
+    let sub: { remove: () => void } | undefined
+    import('expo-notifications')
+      .then((N) => {
+        if (!alive) return
+        const receive = (r: import('expo-notifications').NotificationResponse | null) => {
+          if (!r || r.notification.request.content.data?.route !== 'Quests') return
+          const id = r.notification.request.identifier + '-' + r.notification.date
+          if (responseId.current === id) return
+          responseId.current = id
+          if (tab !== 'Train') go('Quests')
+          N.clearLastNotificationResponseAsync().catch(() => {})
+        }
+        sub = N.addNotificationResponseReceivedListener(receive)
+        receive(N.getLastNotificationResponse())
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+      sub?.remove()
+    }
+  }, [s?.active, route])
   useEffect(() => {
     run(refresh)
   }, [])
@@ -252,7 +351,7 @@ function Shell() {
             return true
           })
     const active = AppState.addEventListener('change', (v) => {
-      if (v === 'active' && s && route !== 'Train') run(refresh)
+      if (v === 'active' && s && tab !== 'Train') run(refresh)
     })
     return () => {
       sub?.remove()
@@ -280,6 +379,8 @@ function Shell() {
       }
       accept(result)
       if (next) go(next)
+      const latest = result.p?.signals?.[0]
+      if (s && latest && !latest.read && latest.key !== s.p.signals?.[0]?.key) setPulse(latest)
       success = true
     })
     return success
@@ -295,7 +396,8 @@ function Shell() {
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
           {s &&
-            (tabs.includes(route) ? (
+            !capturing &&
+            (tabs.includes(tab) ? (
               <View
                 style={{
                   ...between,
@@ -310,19 +412,32 @@ function Shell() {
                   <Brand />
                 </Tap>
                 <View style={{ ...row, gap: 1 }}>
-                  <Tap label="Notifications" style={{ ...center, width: 44 }} on={() => go('Reminders')}>
-                    <Bell color={white} size={21} strokeWidth={1.7} />
-                  </Tap>
                   <Tap
-                    label={route === 'Home' ? 'Player profile' : 'Settings'}
-                    style={{ ...center, width: 44 }}
-                    on={() => go(route === 'Home' ? 'Profile' : 'Privacy')}
+                    label="Notifications"
+                    style={{ ...center, minWidth: 62 }}
+                    on={() => go('Reminders')}
                   >
-                    {route === 'Home' ? (
-                      <UserRound color={white} size={21} />
-                    ) : (
-                      <Settings color={white} size={21} strokeWidth={1.7} />
+                    <Label color={ink} size={16}>
+                      [ ! ]
+                    </Label>
+                    {s.p.signals?.some((m) => !m.read) && (
+                      <View
+                        style={{
+                          position: 'absolute',
+                          width: 9,
+                          height: 9,
+                          borderRadius: 6,
+                          top: 6,
+                          right: 1,
+                          backgroundColor: ink,
+                          borderWidth: 1,
+                          borderColor: black,
+                        }}
+                      />
                     )}
+                  </Tap>
+                  <Tap label="Player profile" style={{ ...center, width: 44 }} on={() => go('Profile')}>
+                    <UserRound color={white} size={21} />
                   </Tap>
                 </View>
               </View>
@@ -339,7 +454,9 @@ function Shell() {
                 <Tap label="Back" on={back} style={{ ...center, width: 44 }}>
                   <ChevronLeft size={23} color={white} />
                 </Tap>
-                <Head size={19}>{labels[route] ?? route}</Head>
+                <Head size={19}>
+                  {route.startsWith('Guide/') ? 'Inspiration guide' : (labels[route] ?? route)}
+                </Head>
                 <View style={{ width: 44 }} />
               </View>
             ))}
@@ -387,49 +504,62 @@ function Shell() {
               </>
             ) : s ? (
               <Reveal key={route}>
-                <Screen route={route} s={s} go={go} save={save} run={run} />
+                <Screen
+                  onCapture={(live) => {
+                    setCapturing(live)
+                    if (live) scroll.current?.scrollTo({ y: 0, animated: false })
+                  }}
+                  route={route}
+                  s={s}
+                  go={go}
+                  save={save}
+                  run={run}
+                />
               </Reveal>
             ) : (
               <Welcome run={run} refresh={refresh} />
             )}
           </ScrollView>
+          {pulse && s && tab !== 'Train' && (
+            <Pulse key={pulse.key} notice={pulse} close={() => setPulse(undefined)} go={go} />
+          )}
           {busy && (
             <ActivityIndicator color={accent} style={{ position: 'absolute', top: 5, right: 5 }} />
           )}
-          {s && tabs.includes(route) && (
+          {s && !capturing && tabs.includes(tab) && (
             <View
               style={{
                 borderTopWidth: 1,
                 borderColor: border,
                 paddingTop: 0,
                 paddingBottom: 4,
-                backgroundColor: '#0c0c0f',
+                backgroundColor: '#0B0D12',
               }}
             >
               <View style={{ ...row, gap: 0 }}>
-                {[House, Dumbbell, BookOpen, Trophy, UserRound].map((Icon, i) => {
+                {[House, Dumbbell, ChartNoAxesCombined, Crosshair, Wallet].map((Icon, i) => {
                   const x = tabs[i],
-                    color = x === route ? ink : gray
+                    color = x === tab ? ink : gray
                   return (
                     <Tap
                       key={x}
-                      label={labels[x] ?? x}
-                      selected={route === x}
+                      label={names[i]}
+                      selected={tab === x}
                       style={{
                         flex: 1,
                         ...center,
                         gap: 4,
                         minHeight: 53,
-                        backgroundColor: route === x ? tint : 'transparent',
+                        backgroundColor: tab === x ? tint : 'transparent',
                         borderTopWidth: 2,
-                        borderColor: route === x ? accent : 'transparent',
+                        borderColor: tab === x ? accent : 'transparent',
                       }}
                       on={() => go(x)}
                     >
                       <Icon color={color} size={24} strokeWidth={1.8} />
-                      <T bold={x === route} color={color} size={11}>
-                        {labels[x] ?? x}
-                      </T>
+                      <Label color={color} size={10}>
+                        {names[i]}
+                      </Label>
                     </Tap>
                   )
                 })}
@@ -440,6 +570,46 @@ function Shell() {
                 </T>
               )}
             </View>
+          )}
+          {s && drawer && (
+            <Modal visible transparent animationType="none" onRequestClose={() => setDrawer(false)}>
+              <View style={{ flex: 1, backgroundColor: '#000A', alignItems: 'flex-end' }}>
+                <Pressable
+                  accessibilityLabel="Close alert drawer"
+                  style={{ position: 'absolute', inset: 0 }}
+                  onPress={() => setDrawer(false)}
+                />
+                <SafeAreaView
+                  style={{
+                    backgroundColor: black,
+                    width: '92%',
+                    maxWidth: 435,
+                    height: '100%',
+                    borderLeftWidth: 1,
+                    borderColor: theme.edge,
+                  }}
+                >
+                  <View style={{ ...between, paddingHorizontal: 16, paddingVertical: 8 }}>
+                    <Label color={ink} size={14}>
+                      [ ! ] SYSTEM ALERTS
+                    </Label>
+                    <Tap
+                      label="Close alerts"
+                      on={() => setDrawer(false)}
+                      style={{ width: 44, ...center }}
+                    >
+                      <X size={20} color={white} />
+                    </Tap>
+                  </View>
+                  <ScrollView contentContainerStyle={{ padding: 16 }}>
+                    <Reveal>
+                      {!!error && <Note>{error}</Note>}
+                      <Reminders s={s} go={go} run={run} save={save} />
+                    </Reveal>
+                  </ScrollView>
+                </SafeAreaView>
+              </View>
+            </Modal>
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>

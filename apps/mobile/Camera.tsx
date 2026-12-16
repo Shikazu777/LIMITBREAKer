@@ -1,3 +1,5 @@
+import { Wireframe } from './Wireframe'
+import { View } from 'react-native'
 import React, { useEffect, useState } from 'react'
 import { Camera } from 'react-native-vision-camera'
 import { MediapipeCamera, RunningMode, usePoseDetection } from 'react-native-mediapipe'
@@ -5,6 +7,7 @@ import type { Point } from '../../packages/pose'
 import { Note } from './ui'
 export type CameraProps = { receive: (points: Point[], aspect: number) => void }
 export default function Tracker({ receive }: CameraProps) {
+  const [pose, draw] = useState<Point[]>([])
   const [status, set] = useState('Requesting camera…')
   useEffect(() => {
     Camera.requestCameraPermission()
@@ -15,7 +18,9 @@ export default function Tracker({ receive }: CameraProps) {
     {
       onResults: (r, vc) => {
         const { width, height } = vc.getFrameDims(r)
-        receive(r.results[0]?.landmarks[0] ?? [], width / height)
+        const raw = r.results[0]?.landmarks[0] ?? []
+        draw(raw.map((p) => ({ ...p, ...vc.convertPoint({ width, height }, p) })))
+        receive(raw, width / height)
       },
       onError: (e) => set(e.message),
     },
@@ -26,6 +31,9 @@ export default function Tracker({ receive }: CameraProps) {
   return status ? (
     <Note>{status}</Note>
   ) : (
-    <MediapipeCamera style={{ width: '100%', height: 350 }} solution={solution} />
+    <View style={{ width: '100%', height: 300, overflow: 'hidden' }}>
+      <MediapipeCamera style={{ width: '100%', height: 300 }} solution={solution} />
+      <Wireframe points={pose} />
+    </View>
   )
 }

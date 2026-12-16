@@ -2,11 +2,13 @@
 
 A native iOS and Android fitness RPG in development. Build a routine, face your starting self after seven days and see how verified training changes your monthly class.
 
-<p><img src="docs/screens/home.png" width="31%" alt="Hunter dashboard"><img src="docs/screens/story.png" width="31%" alt="Week one encounter"><img src="docs/screens/rank.png" width="31%" alt="Sample E-class leaderboard"></p>
+<p><img src="docs/screens/home.png" width="31%" alt="Today’s daily quest"><img src="docs/screens/rank.png" width="31%" alt="A-class monthly score"><img src="docs/screens/cashback.png" width="31%" alt="Simulated cashback"></p>
 
-<p><img src="docs/screens/progression.png" width="31%" alt="Expandable progression attributes"><img src="docs/screens/training.png" width="31%" alt="Training and camera setup"><img src="docs/screens/character.png" width="31%" alt="Character Path"></p>
+<p><img src="docs/screens/training.png" width="31%" alt="Training and camera setup"><img src="docs/screens/progression.png" width="31%" alt="Expandable attributes"><img src="docs/screens/character.png" width="31%" alt="Front and back muscle focus"></p>
 
-Tap your level to inspect eight attributes, recent XP, history and learning checks. Open Profile → Character Path to select a [companion](docs/CHARACTER_KNOWLEDGE.md). Messages start off. Your [official class](docs/DESIGN_SYSTEM.md) sets the accent across the app.
+**Home** shows your next quest. **Train** verifies a set. **Stats** holds your attributes, records and global rank. **Rivals** opens the [training guide](docs/CHARACTER_KNOWLEDGE.md) and compares your last two verified practice days. **Ledger** tracks the weekly boss and simulated cashback. Open **[ ! ]** for system alerts and reminders. Optional coaching starts off.
+
+The A-class examples use [illustrative test data](tests/showcase.mjs). The default demo starts at E. New accounts start unplaced until they qualify for an assessment. Your [official class](docs/DESIGN_SYSTEM.md) sets the accent across the app.
 
 These are captures from the web build of the Expo client with development fixtures. All amounts are simulated. Use fictional data on a trusted local machine. This build has no store release, external mail delivery, payment processor or production verification guarantees.
 
@@ -23,7 +25,7 @@ npm run web
 DEMO=1 npm run api
 ```
 
-Open [the local demo](http://localhost:3000). It signs in to one shared sample hunter in a separate SQLite database. Try Story, switch rank classes, inspect a public profile and record a meal. Never expose demo mode publicly. The model installer verifies a pinned Google Pose Landmarker Lite artifact and copies MediaPipe's local web runtime. No camera stream leaves the device.
+Open [the local demo](http://localhost:3000). It signs in to one shared sample hunter in a separate SQLite database. Try Ledger → Weekly Boss, switch rank classes in Stats → Global Rank, inspect a public profile and record a meal. Never expose demo mode publicly. The model installer verifies a pinned Google Pose Landmarker Lite artifact and copies MediaPipe's local web runtime. No camera stream leaves the device.
 
 ## Accounts and founder console
 

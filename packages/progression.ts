@@ -147,7 +147,7 @@ export type Receipt = {
   xp: number
   record: boolean
   verifiedQuest: boolean
-  gains: { name: string; amount: number; parts: string[] }[]
+  gains: { name: string; amount: number; parts: (string | { name: string; amount: number })[] }[]
   before: number
   after: number
   scoreBefore: number

@@ -6,4 +6,6 @@ Account deletion removes credentials, profile data, reports, ranks, tickets, tok
 
 There is no automated backup or research corpus. SQLite pages, logs, exported copies and disconnected clients can retain data after logical deletion. Define secure deletion and bounded retention for all copies before any public beta.
 
-Private companion settings are included in account exports. Enabling messages keeps at most five recent messages per profile. Switching companions or choosing Off clears the conversation history. Deletion and trial purge remove the settings row. The usual limits on cached and exported copies apply. An optional locally configured Ollama installation has its own logging policy. Review it before using personal data.
+Private companion settings are included in account exports. Enabling messages keeps at most five recent messages per profile. Changing focus or choosing Off clears the conversation history. Deletion and trial purge remove the settings row. The usual limits on cached and exported copies apply. An optional locally configured Ollama installation has its own logging policy. Review it before using personal data.
+
+The profile stores up to 16 private alerts independently of coaching preferences. Opening the inbox while connected marks them read. Profile removal also clears these alerts and any optional walking distances.

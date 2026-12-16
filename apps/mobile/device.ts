@@ -75,7 +75,11 @@ export async function reminders(p: Profile, snooze = false) {
     })
   if (!(await N.requestPermissionsAsync()).granted)
     throw Error('Enable notifications in device settings.')
-  const content = { title: 'LIMITBREAK', body: 'Check today’s quests. Take a break if you need one.' }
+  const content = {
+    title: 'LIMITBREAK  //  Daily check-in',
+    body: 'Open your quest log or take a recovery break.',
+    data: { route: 'Quests' },
+  }
   if (snooze) {
     const at = new Date(Date.now() + 900000).getHours()
     if (at < p.wake || at >= p.sleep || (at >= p.quietStart && at < p.quietEnd))

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { View, useWindowDimensions } from 'react-native'
-import { ChevronRight, ChevronDown, Crown, Globe2, CalendarDays, Info } from 'lucide-react-native'
+import { ChevronRight, ChevronDown, Crown, CalendarDays, Info } from 'lucide-react-native'
 import { classes, cutoff } from '../../packages/rules'
 import { definitions } from '../../packages/progression'
 import { api, type Props } from './client'
@@ -15,6 +15,7 @@ import {
   Label,
   Note,
   RankBadge,
+  Window,
   Reveal,
   T,
   Tap,
@@ -193,13 +194,24 @@ export function Rankings({ s, go, run }: Props) {
   const period = at ?? data?.runs[0] ?? cutoff(s.now)
   return (
     <>
-      <View style={row}>
-        <Globe2 size={31} color={ink} strokeWidth={1.5} />
-        <View style={{ flex: 1 }}>
-          <Head size={22}>GLOBAL RANKINGS</Head>
-          <Label>Assessment · {stamp(period)} UTC</Label>
-        </View>
-      </View>
+      <Window title="Monthly score" aside={<Label>Provisional</Label>}>
+        <Head size={26} color={ink}>
+          {s.estimate.score} / 1,000
+        </Head>
+        {s.estimate.breakdown.map((f) => (
+          <View key={f.name} style={row}>
+            <T size={13} style={{ width: 90 }}>
+              {f.name}
+            </T>
+            <View style={{ flex: 1 }}>
+              <Bar value={(100 * f.points) / f.max} />
+            </View>
+            <Label style={{ width: 74, textAlign: 'right' }}>
+              {f.points} / {f.max}
+            </Label>
+          </View>
+        ))}
+      </Window>
       <Card style={{ gap: 7, borderColor: edge, paddingVertical: 10 }}>
         <View style={row}>
           <RankBadge rank={own?.rank ?? '–'} size={71} />

@@ -1,8 +1,8 @@
-# Character Path
+# Rivals and private coaching
 
-The original cast lives in `packages/characters.ts`. Ren Kaito is a patient courier, Sena Vale a direct team captain, Ivo Gale a playful racer and Mira Sen a reflective tide reader. These fictional profiles separate biography, training lore, communication style and build from real-world suggestions. No official measurements are defined. Skill bars show the player's earned practice toward relevant objectives. They cannot measure resemblance.
+The [reference guide](CHARACTER_SOURCES.md) links each text dossier to a movement focus in `packages/characters.ts`. The X-ray tab highlights priority regions on both sides of a generic diagram. Tapping a region or chip opens its training cue. Backstory separates published details, interpretation and training adaptation. Rival shows the benchmark, coaching voice and controls.
 
-The initial preview follows the onboarding pathway where there is a matching character. Other paths start with Ren. Changing the selection preserves the training path, sessions, assessment, XP, programme and wallet. Messages default to Off. Milestones includes achievements and rest. Regular adds routine verified results and missed movement days. Supportive, Balanced and Strict affect phrasing. Recovery, illness, fatigue, hard effort and pain take precedence over rivalry.
+The opponent is the player's previous verified performance. Compare the best verified set on each of the last two practice days for the focus exercise. Ignore manual sets and repeated sets on the same day. Changing focus preserves the training path, sessions, assessment, XP, programme and wallet. Messages default to Off. Milestones includes achievements and rest. Regular adds routine verified results and missed movement days. Supportive, Balanced and Strict affect phrasing. Recovery, illness, fatigue, hard effort and pain take precedence over rivalry.
 
 The server assembles short messages from audited phrases and observed events. It considers the verified result and target, records, active streaks, daily completion, returns, repeated results, recovery, campaign outcomes and official promotions. A plateau here means three equal results for the same movement. It is a training prompt with no diagnostic significance. State-based events are evaluated when the client refreshes. There is no external push service.
 

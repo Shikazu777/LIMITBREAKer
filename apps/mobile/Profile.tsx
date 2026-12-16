@@ -1,3 +1,4 @@
+import { Inbox } from './System'
 import { MessageBox } from './Character'
 import React, { useState } from 'react'
 import { View, Switch, Platform } from 'react-native'
@@ -13,6 +14,10 @@ import {
   Item,
   useTheme,
   Label,
+  Sections,
+  Bar,
+  Window,
+  Head,
   border,
   between,
   center,
@@ -21,7 +26,37 @@ import {
 import { api } from './client'
 import type { Props } from './client'
 import { share, reminders, clearReminders, hours, vault } from './device'
-export function Profile({ s, go, run, save }: Props) {
+export function Profile({ s, go }: Props) {
+  const a = s.p.profile
+  return (
+    <>
+      <View style={{ gap: 4, paddingVertical: 9 }}>
+        <Label>
+          {a.path} · Level {s.stats.level} · Day {s.n}
+        </Label>
+        <Title>{a.name}</Title>
+        <Note>{a.goal}</Note>
+      </View>
+      <Label>Training</Label>
+      <Card style={{ gap: 0, paddingVertical: 1 }}>
+        <Item name="Rivals" sub="Personal benchmarks and inspiration" on={() => go('Rivals')} />
+        <Item name="Progression" on={() => go('Progress')} />
+        <Item name="Training history" on={() => go('Records')} />
+        <Item name="Nutrition" on={() => go('Meals')} />
+        <Item name="Coach" on={() => go('Coach')} />
+      </Card>
+      <Label>Preferences</Label>
+      <Card style={{ gap: 0, paddingVertical: 1 }}>
+        <Item name="Notifications" on={() => go('Reminders')} />
+        <Item name="Rewards" on={() => go('Rewards')} />
+        <Item name="Privacy" on={() => go('Privacy')} />
+        <Item name="Account" sub="Plan, sync and data" on={() => go('Account')} />
+      </Card>
+      {!s.p.paid && <Note>Export before day 29. Unsubscribed trial profiles are then deleted.</Note>}
+    </>
+  )
+}
+export function Account({ s, go, run, save }: Props) {
   const a = s.p.profile
   const [conflicts, C] = useState<any[]>([])
   React.useEffect(() => {
@@ -42,33 +77,6 @@ export function Profile({ s, go, run, save }: Props) {
         {!s.p.paid && <Note>Export before day 29. Unsubscribed trial profiles are then deleted.</Note>}
       </Card>
       <Card style={{ gap: 0 }}>
-        {[
-          'Character Path',
-          'Progress',
-          'Records',
-          'Rank',
-          'Meals',
-          'Coach',
-          'Rewards',
-          'Assessment',
-          'Reminders',
-          'Privacy',
-        ].map((x) => (
-          <Item
-            name={
-              (
-                {
-                  Rank: 'Global Rankings',
-                  Progress: 'Progression',
-                  Records: 'Training history',
-                  Meals: 'Nutrition',
-                } as Record<string, string>
-              )[x] ?? x
-            }
-            key={x}
-            on={() => go(x)}
-          />
-        ))}
         <Item name="Export my data" on={() => run(async () => share(await api('export')))} />
       </Card>
       <Btn
@@ -193,35 +201,56 @@ export function Privacy({ s, save }: Props) {
     </>
   )
 }
-const money = (x: number) => '₹' + (x / 100).toFixed(2)
+const money = (x: number) => '₹' + (x / 100).toLocaleString('en-IN')
 export function Rewards({ s, save }: Props) {
-  const w = s.wallet
+  const w = s.wallet,
+    trial = s.p.paid === null,
+    cap = trial ? 34200 : 300000
+  const { ink } = useTheme()
+  const [confirm, setConfirm] = useState(false)
   return (
     <>
-      <Card>
-        <Note>SIMULATED · {s.p.paid ? '180-DAY PLAN' : 'TRIAL ONLY'}</Note>
-        <Note>Available balance</Note>
-        <T size={30} bold>
-          {money(w.available)}
-        </T>
-        <T>
-          Earned {money(w.earned)} · Reserved {money(w.reserved)}
-        </T>
-        <Note>Paid {money(w.paid)} · Zero fees</Note>
+      <Window title={trial ? 'Trial credits' : 'Cashback'} aside={<Label>Simulated</Label>}>
+        <Head size={25}>
+          {money(w.earned)} / {money(cap)}
+        </Head>
+        <Bar large value={(100 * w.earned) / cap} />
+        {['Available', 'Pending', 'Withdrawn'].map((name, i) => (
+          <View key={name} style={between}>
+            <T>{name}</T>
+            <Label color={i === 0 ? ink : undefined} size={14}>
+              {money([w.available, w.reserved, w.paid][i])}
+            </Label>
+          </View>
+        ))}
+        <View style={between}>
+          <Note>Non-cash XP</Note>
+          <Label>{s.stats.xp} XP</Label>
+        </View>
         <Note>
-          ₹3 each for movement or adapted rest, meal participation, recovery and review. ₹30 per weekly
-          win and ₹60 for 26 wins. Up to ₹3,000 over 180 days. Trial credits stay separate and cannot be
-          withdrawn.
+          {trial
+            ? 'Trial credits cannot be withdrawn. The 180-day simulation has a separate ₹3,000 cap.'
+            : '₹500 minimum during the programme. Zero fees. No real money moves.'}
         </Note>
-        {s.p.paid !== null && (
-          <Btn disabled={!w.available || (w.available < 50000 && s.active)} on={() => save('withdraw')}>
-            Request simulated withdrawal
+        {confirm && <Note>Reserve {money(w.available)} for review in the simulation?</Note>}
+        <Btn
+          disabled={trial || !w.available || (w.available < 50000 && s.active)}
+          on={async () => {
+            if (!confirm) setConfirm(true)
+            else if (await save('withdraw')) setConfirm(false)
+          }}
+        >
+          {confirm ? '[ CONFIRM SIMULATION ]' : '[ WITHDRAW ]'}
+        </Btn>
+        {confirm && (
+          <Btn ghost on={() => setConfirm(false)}>
+            Cancel
           </Btn>
         )}
-        <Note>
-          ₹500 minimum except after the programme ends. Founder approval required. No money moves.
-        </Note>
-      </Card>
+      </Window>
+      <Note>
+        ₹3 per qualifying daily commitment · ₹30 per weekly win · ₹60 for clearing all 26 weeks.
+      </Note>
       {w.payouts.map((p) => (
         <Card key={p.id}>
           <Title>
@@ -230,7 +259,7 @@ export function Rewards({ s, save }: Props) {
           <Note>{p.reason || 'Awaiting founder review'}</Note>
         </Card>
       ))}
-      <Title>Ledger</Title>
+      <Label>[ Audit ledger ]</Label>
       {!w.entries.length && <Note>No entries yet.</Note>}
       {!!w.entries.length && (
         <Card style={{ gap: 0, paddingVertical: 4 }}>
@@ -255,72 +284,71 @@ export function Rewards({ s, save }: Props) {
     </>
   )
 }
-export function Reminders({ s, run }: Props) {
+export function Reminders(props: Props) {
+  const { s, run, go } = props
+  const [tab, setTab] = useState('Inbox')
   const { ink } = useTheme()
   const [message, M] = useState('')
   const a = s.p.profile
   return (
     <>
-      <Card>
-        <Title>Quest reminders</Title>
-        <T>{a.mode} · local time</T>
-        <Note>
-          {hours(a)
-            .map((h) => h + ':00')
-            .join('  ·  ') || 'No available slots'}
-        </Note>
-        {Platform.OS === 'web' ? (
-          <Note>Scheduling is available on iOS and Android.</Note>
-        ) : (
-          <>
-            <Btn
-              on={() =>
-                run(async () => {
-                  await reminders(a)
-                  M('Scheduled on this device.')
-                })
-              }
-            >
-              Enable reminders
-            </Btn>
-            <Btn
-              ghost
-              on={() =>
-                run(async () => {
-                  await reminders(a, true)
-                  M('Scheduled in 15 minutes.')
-                })
-              }
-            >
-              Remind me in 15 minutes
-            </Btn>
-            <Btn
-              ghost
-              on={() =>
-                run(async () => {
-                  await clearReminders()
-                  M('Reminders cleared.')
-                })
-              }
-            >
-              Turn off
-            </Btn>
-          </>
-        )}
-        {!!message && <T color={ink}>{message}</T>}
-      </Card>
-      <Card>
-        <Title>Inbox</Title>
-        <MessageBox s={s} />
-        <T>
-          Week {s.week + 1} · {s.battles[s.week].name}
-        </T>
-        <Note>
-          {s.history.length
-            ? 'Assessment published · ' + s.history[0].rank
-            : 'Your first assessment is pending.'}
-        </Note>
-      </Card>
+      <Sections items={['Inbox', 'Schedule']} value={tab} set={setTab} />
+      {tab === 'Inbox' ? (
+        <>
+          <MessageBox s={s} />
+          <Inbox {...props} />
+          <Item name="System coaching" right={s.companion.frequency} on={() => go('Coaching')} />
+        </>
+      ) : (
+        <Card>
+          <Title>Quest reminders</Title>
+          <T>{a.mode} · local time</T>
+          <Note>
+            {hours(a)
+              .map((h) => h + ':00')
+              .join('  ·  ') || 'No available slots'}
+          </Note>
+          {Platform.OS === 'web' ? (
+            <Note>Scheduling is available on iOS and Android.</Note>
+          ) : (
+            <>
+              <Btn
+                on={() =>
+                  run(async () => {
+                    await reminders(a)
+                    M('Scheduled on this device.')
+                  })
+                }
+              >
+                Enable reminders
+              </Btn>
+              <Btn
+                ghost
+                on={() =>
+                  run(async () => {
+                    await reminders(a, true)
+                    M('Scheduled in 15 minutes.')
+                  })
+                }
+              >
+                Remind me in 15 minutes
+              </Btn>
+              <Btn
+                ghost
+                on={() =>
+                  run(async () => {
+                    await clearReminders()
+                    M('Reminders cleared.')
+                  })
+                }
+              >
+                Turn off
+              </Btn>
+            </>
+          )}
+          {!!message && <T color={ink}>{message}</T>}
+        </Card>
+      )}
     </>
   )
 }

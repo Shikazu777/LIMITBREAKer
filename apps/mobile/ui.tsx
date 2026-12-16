@@ -111,8 +111,8 @@ export function Card({ children, style }: Kids & { style?: ViewStyle }) {
           gap: 11,
           borderColor: border,
           borderWidth: 1,
-          borderRadius: 13,
-          backgroundColor: surface,
+          borderRadius: 8,
+          backgroundColor: surface + 'F5',
           overflow: 'hidden',
         },
         style,
@@ -412,23 +412,6 @@ export function Metric({
     </View>
   )
 }
-export function Portrait({ index, size = 80 }: { index: number; size?: number }) {
-  return (
-    <View style={{ height: size, width: size, overflow: 'hidden', borderRadius: 9 }}>
-      <Image
-        source={require('./assets/paths.png')}
-        resizeMode="stretch"
-        style={{
-          width: '200%',
-          height: '200%',
-          position: 'absolute',
-          left: index % 2 ? '-100%' : 0,
-          top: index > 1 ? '-100%' : 0,
-        }}
-      />
-    </View>
-  )
-}
 export function Avatar({ index = 0, size = 38 }: { index?: number; size?: number }) {
   return (
     <View
@@ -455,14 +438,71 @@ export function Avatar({ index = 0, size = 38 }: { index?: number; size?: number
     </View>
   )
 }
-export function Rival() {
+export function Sections({
+  items,
+  value,
+  set,
+}: {
+  items: string[]
+  value: string
+  set: (value: string) => void
+}) {
+  const { accent, ink, tint } = useTheme()
   return (
-    <View style={{ height: 96, width: 92, borderRadius: 9, overflow: 'hidden' }}>
-      <Image
-        source={require('./assets/hunter.png')}
-        style={{ position: 'absolute', width: '220%', height: '210%', top: '-108%', left: '-106%' }}
-        resizeMode="stretch"
-      />
+    <View style={{ ...row, gap: 0, borderBottomColor: border, borderBottomWidth: 1 }}>
+      {items.map((x) => (
+        <Tap
+          key={x}
+          selected={value === x}
+          on={() => set(x)}
+          style={{
+            ...center,
+            flex: 1,
+            borderBottomWidth: 2,
+            borderBottomColor: value === x ? accent : 'transparent',
+            backgroundColor: value === x ? tint : 'transparent',
+          }}
+        >
+          <Head size={15} color={value === x ? ink : gray}>
+            {x}
+          </Head>
+        </Tap>
+      ))}
     </View>
+  )
+}
+
+export function Window({
+  children,
+  title,
+  aside,
+  style,
+}: Kids & { title: string; aside?: React.ReactNode; style?: ViewStyle }) {
+  const { accent, ink, edge } = useTheme()
+  return (
+    <Card style={{ borderRadius: 4, borderColor: edge, backgroundColor: surface + 'EF', ...style }}>
+      <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
+        {[0, 1, 2, 3].map((i) => (
+          <View
+            key={i}
+            style={{
+              position: 'absolute',
+              width: 17,
+              height: 13,
+              borderColor: accent,
+              ...(i < 2 ? { top: 0, borderTopWidth: 2 } : { bottom: 0, borderBottomWidth: 2 }),
+              ...(i % 2 ? { right: 0, borderRightWidth: 2 } : { left: 0, borderLeftWidth: 2 }),
+            }}
+          />
+        ))}
+      </View>
+      <View style={between}>
+        <Label style={{ flexShrink: 1, letterSpacing: 1.3 }} color={ink} size={12}>
+          [ {title} ]
+        </Label>
+        {aside}
+      </View>
+      {children}
+    </Card>
   )
 }

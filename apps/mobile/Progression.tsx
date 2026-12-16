@@ -27,6 +27,8 @@ import {
   Bar,
   Card,
   RankBadge,
+  Window,
+  Sections,
   Metric,
   Btn,
   between,
@@ -225,8 +227,8 @@ export function Skill({ s, i }: { s: State; i: number }) {
   )
 }
 export function Progression({ s, go, save }: Props) {
-  const [tab, S] = useState<'Attributes' | 'History' | 'Learning'>('Attributes')
-  const { ink, tint, accent } = useTheme(),
+  const [tab, S] = useState('Overview')
+  const { ink } = useTheme(),
     { stats } = s
   return (
     <>
@@ -236,29 +238,12 @@ export function Progression({ s, go, save }: Props) {
         <Metric name="This period" value={'+' + stats.period} color={ink} />
         <Metric name="Score est." value={s.estimate.score + '/1k'} />
       </View>
-      <View style={{ ...row, gap: 0, borderBottomWidth: 1, borderBottomColor: border }}>
-        {(['Attributes', 'History', 'Learning'] as const).map((t) => (
-          <Tap
-            key={t}
-            selected={tab === t}
-            style={{
-              flex: 1,
-              alignItems: 'center',
-              borderBottomWidth: 2,
-              borderBottomColor: tab === t ? accent : 'transparent',
-              backgroundColor: tab === t ? tint : 'transparent',
-            }}
-            on={() => S(t)}
-          >
-            <Head color={tab === t ? ink : gray} size={15}>
-              {t}
-            </Head>
-          </Tap>
-        ))}
-      </View>
-      {tab === 'Attributes' ? (
+      <Sections items={['Overview', 'History', 'Learning']} value={tab} set={S} />
+      {tab === 'Overview' ? (
         <>
-          <Matrix s={s} />
+          <Window title="Attributes">
+            <Matrix s={s} />
+          </Window>
           {definitions.map((a, i) => (
             <Skill key={a.name} s={s} i={i} />
           ))}
