@@ -1,17 +1,18 @@
 import {createServer} from 'node:http'
 import {createHash,randomBytes,randomUUID,scryptSync,timingSafeEqual} from 'node:crypto'
-import {existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {readdirSync,unlinkSync,existsSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {resolve,extname} from 'node:path'
 import {database,guard} from './store.ts'
 import {create,view,play,str,type Body} from './game.ts'
 import {life,classes,stats,DAY,type Player} from '../../packages/rules.ts'
 import {exercises} from '../../packages/pose.ts'
+import {sample} from './demo.ts'
 process.umask(0o077)
 const root=fileURLToPath(new URL('../../',import.meta.url))
 mkdirSync(root+'.dev/mail',{recursive:true})
 const demo=process.env.DEMO==='1'
-const s=database(root+'.dev/'+(demo?'demo':'game')+'.sqlite')
+const s=database(root+'.dev/'+(demo?'sample':'game')+'.sqlite')
 const digest=(value:string)=>createHash('sha256').update(value).digest('hex')
 const key=()=>randomBytes(32).toString('hex')
 function password(value:string,salt:string){
@@ -22,6 +23,10 @@ function session(id:string,now:number){
  const token=key()
  s.run('INSERT INTO tokens VALUES(?,?,?)',digest(token),id,now+14*DAY)
  return {token}
+}
+function removeMail(email:string){
+ const file=root+'.dev/mail/'+digest(email)+'.json'
+ if(existsSync(file))unlinkSync(file)
 }
 function issue(uid:string,email:string,purpose:string,now:number){
  const code=randomBytes(8).toString('hex')
@@ -54,7 +59,7 @@ function auth(action:string,b:Body,now:number){
  s.run('UPDATE users SET hash=?,salt=? WHERE id=?',password(b.password,salt),salt,u.id)
  s.run('DELETE FROM tokens WHERE uid=?',u.id)
  }
- s.run('DELETE FROM codes WHERE uid=?',u.id)
+ s.run('DELETE FROM codes WHERE uid=?',u.id);removeMail(email)
  s.run('UPDATE users SET verified=1 WHERE id=?',u.id)
  }
  return session(u.id,now)
@@ -63,10 +68,6 @@ function dispatch(action:string,b:Body,token:string,now:number):any{
  if(['register','login','verify','recover','reset'].includes(action))return auth(action,b,now)
  if(action==='demo'){
  if(!demo)return {demo:false}
- if(!s.one('SELECT id FROM users WHERE id=?','demo')){
- const p=create({age:21,name:'Hunter',mode:'Balanced',path:'Shadow',experience:'Regular',zone:'Asia/Kolkata',goal:'Consistency',diet:'Flexible',wake:8,sleep:21,quietStart:10,quietEnd:16},now)
- s.run("INSERT INTO users(id,email,verified,state,handle) VALUES('demo','demo@localhost',1,?,'hunter')",JSON.stringify(p))
- }
  return {...session('demo',now),demo:true}
  }
  if(action==='admin'){
@@ -80,7 +81,7 @@ function dispatch(action:string,b:Body,token:string,now:number):any{
  if(action==='logout'){s.run('DELETE FROM tokens WHERE digest=?',digest(token));return {}}
  if(action==='delete'){
  guard(!demo&&b.confirm==='DELETE','Type DELETE to confirm.')
- s.run('DELETE FROM users WHERE id=?',id)
+ s.run('DELETE FROM users WHERE id=?',id);removeMail(u.email)
  return {deleted:true}
  }
  let p:Player=JSON.parse(u.state)
@@ -127,8 +128,16 @@ function dispatch(action:string,b:Body,token:string,now:number):any{
  return {...view(s,id,p,now),demo}
 }
 const rates=new Map<string,number>()
+if(demo)sample(s,Date.now())
 function maintain(){
- try{s.tick(Date.now())}catch{console.error('Maintenance failed. Retrying in one minute.')}
+ try{
+ s.tick(Date.now())
+ if(!demo)for(const file of readdirSync(root+'.dev/mail')){
+ if(!/^[a-f0-9]{64}\.json$/.test(file))continue
+ const path=root+'.dev/mail/'+file
+ if(Date.parse(JSON.parse(readFileSync(path,'utf8')).expires)<=Date.now())unlinkSync(path)
+ }
+ }catch{console.error('Maintenance failed. Retrying in one minute.')}
 }
 maintain()
 setInterval(()=>{rates.clear();maintain()},60000).unref()
@@ -137,6 +146,7 @@ createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  try{
  const path=new URL(req.url??'/','http://localhost').pathname
+ if(path==='/favicon.ico'){res.writeHead(204);res.end();return}
  if(req.method==='GET'){
  const dist=resolve(root,'apps/mobile/dist')
  const file=path==='/admin'?root+'apps/admin/index.html':resolve(dist,'.'+(path==='/'?'/index.html':path))

@@ -1,24 +1,35 @@
 {
- "name": "limitbreak",
- "private": true,
- "workspaces": [
-  "apps/mobile"
- ],
- "engines": {
-  "node": ">=24.14"
- },
- "scripts": {
-  "start": "npm start -w apps/mobile",
-  "api": "node --env-file-if-exists=.env services/api/server.ts",
-  "test": "node --test tests/*.test.ts",
-  "check": "tsc --noEmit && tsc -p apps/mobile --noEmit",
-  "web": "npm run web -w apps/mobile"
- },
- "devDependencies": {
-  "@types/node": "^24",
-  "playwright-core": "^1.56.1",
-  "prettier": "^3.6.2",
-  "typescript": "~5.9.3"
- },
- "type": "module"
+  "name": "limitbreak",
+  "private": true,
+  "workspaces": [
+    "apps/mobile"
+  ],
+  "engines": {
+    "node": ">=24.14"
+  },
+  "scripts": {
+    "start": "npm start -w apps/mobile",
+    "api": "node --env-file-if-exists=.env services/api/server.ts",
+    "test": "node --test tests/*.test.ts",
+    "check": "tsc --noEmit && tsc -p apps/mobile --noEmit",
+    "web": "npm run web -w apps/mobile",
+    "models": "node scripts/models.mjs",
+    "postinstall": "node scripts/pose-bridge.mjs"
+  },
+  "devDependencies": {
+    "@babel/plugin-proposal-nullish-coalescing-operator": "npm:@babel/plugin-transform-nullish-coalescing-operator@7.29.17",
+    "@babel/plugin-proposal-optional-chaining": "npm:@babel/plugin-transform-optional-chaining@7.29.17",
+    "@babel/plugin-transform-template-literals": "^7.29.17",
+    "@types/node": "^24",
+    "playwright-core": "^1.56.1",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3",
+    "zod": "4.6.7"
+  },
+  "type": "module",
+  "overrides": {
+    "@expo/cli": {
+      "zod": "4.6.7"
+    }
+  }
 }
