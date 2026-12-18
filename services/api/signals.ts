@@ -74,6 +74,14 @@ export function notify(state: State, action: string, before: ReturnType<typeof c
     send('focus' + now, 'Rival updated', 'Your training progress is preserved.', 'Rivals')
   if (newTasks.length && day.done.length === 8)
     send('clear' + dayKey, 'Daily quests cleared', '8 of 8 complete. Take time to recover.', 'Quests')
+  const currentBattle = state.battles[state.week]
+  if (currentBattle?.ready && !currentBattle.won)
+    send(
+      'ready' + (p.paid ?? p.start) + '-' + state.week,
+      'Weekly boss ready',
+      currentBattle.name + ' · ' + currentBattle.progress + '% ready for week ' + (state.week + 1),
+      'Story',
+    )
   if (Math.floor(before.xp / 250) < state.stats.level - 1)
     send(
       'level' + state.stats.level,

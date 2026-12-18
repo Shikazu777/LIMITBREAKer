@@ -33,3 +33,11 @@ Verified with TypeScript, 25 Node tests, the normal and sample Chromium workflow
 The latest phone reference informed the upright wordmark, condensed headings, monospaced values, rounded quest rows and two curved corner accents. Rajdhani and JetBrains Mono are local dependencies with [font licenses](FONT_LICENSES.txt). Shared text styles and radii apply across mobile screens, including onboarding, the camera viewport and system alerts. The founder console serves the same type families locally. This pass leaves gameplay, account data and rewards unchanged.
 
 TypeScript, 25 unit tests, both Chromium account workflows, eight rank themes and populated A and SSS examples passed. Checked layouts at 320, 390 and 430 px and added a narrow weekly heading regression check. Android prebuild and web, Android and iOS exports passed. The [SSS example](screens/sss-home.png) uses illustrative data. Native font rendering has yet to be checked on physical devices.
+
+## Verified training HTTP integration · 18 December 2026
+
+Enforced recovery-day and daily 8-session guards on `POST /api/ticket` in `services/api/server.ts` and matched the limit state in `apps/mobile/Training.tsx`. Added an isolated HTTP integration test in `tests/integration.test.ts` exercising registration, `.dev/mail` verification, onboarding, a synthetic over-target Squat set (`8/5`), idempotent request replay, manual logging, lost tracking (`quality < 65`), state reload, adapted rest and account deletion.
+
+Differentiated all five onboarding pathways (`Shadow`, `Warrior`, `Endurance`, `Assassin`, `Combat`) in `packages/rules.ts`, expanded Indian home-cooked nutrition (`packages/nutrition.ts`, `apps/mobile/Activities.tsx`, `services/api/game.ts`) with 18 regional staples, macro scaling and 7-day observation insights, and added a once-per-week `Weekly boss ready` System alert in `services/api/signals.ts`.
+
+TypeScript (`npm run check`), all 29 Node tests (`npm test`) and `npm run web` passed on Node v26.14.0 (`arm64` macOS). Chromium browser checks (`tests/browser.mjs`), native device compilation, physical camera accuracy and live Ollama inference remain unverified on this machine.

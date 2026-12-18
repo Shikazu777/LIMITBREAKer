@@ -409,6 +409,7 @@ test('local model topic selection accepts only a listed topic and safely falls b
 import { checkpoint, notify } from '../services/api/signals.ts'
 import { readiness } from '../packages/scoring.ts'
 import { comparison } from '../packages/characters.ts'
+import { foods, scaleFood, mealInsights } from '../packages/nutrition.ts'
 
 test('walk is a daily total, independent of CV, score and simulated transfers', () => {
   const p = player(),
@@ -514,4 +515,50 @@ test('legacy presets become unselected while private preferences survive migrati
   const current = readCompanion(s, 'a')
   assert.deepEqual(current, { ...strict, rival: null, recent: [] })
   assert.deepEqual(JSON.parse(s.one("SELECT settings FROM companions WHERE uid='a'").settings), current)
+})
+
+test('all five pathways have distinct 3-day rotations and regular target emphasis', () => {
+  const rotations = ['Shadow', 'Warrior', 'Endurance', 'Assassin', 'Combat'].map((path) => {
+    const p = player()
+    p.profile.path = path
+    p.profile.experience = 'Regular'
+    return [1, 2, 3].map((day) => plan(p, day).exercise).join(',')
+  })
+  assert.equal(new Set(rotations).size, 5)
+  const warrior = player()
+  warrior.profile.path = 'Warrior'
+  warrior.profile.experience = 'Regular'
+  assert.equal(plan(warrior, 1).targets['Push-up'], 6)
+  const endurance = player()
+  endurance.profile.path = 'Endurance'
+  endurance.profile.experience = 'Regular'
+  assert.equal(plan(endurance, 1).targets.Plank, 17)
+})
+
+test('nutrition catalog scales household portions and separates observation from post-observation insights', () => {
+  const dal = foods.find((f) => f.name === 'Dal')!
+  assert.deepEqual(scaleFood(dal, 150), { kcal: 174, protein: 14, carbs: 30, fat: 2 })
+  const s = setup(),
+    p = player()
+  play(s, 'a', p, 'meal', { day: 1, name: 'Khichdi', portion: '220', kcal: 268, protein: 9, carbs: 46, fat: 4 }, now)
+  assert.equal(p.days[0].meals[0].carbs, 46)
+  assert.equal(mealInsights(p.days, 1, null).observing, true)
+  assert.match(mealInsights(p.days, 1, null).suggestion, /Observation week/)
+  assert.equal(mealInsights(p.days, 8, null).observing, false)
+  assert.match(mealInsights(p.days, 8, null).suggestion, /Pair everyday staples/)
+})
+
+test('weekly boss ready signal fires once when readiness and completion cross 75%', () => {
+  const s = setup(),
+    p = player()
+  for (let day = 1; day <= 7; day++) {
+    const at = now + (day - 1) * DAY
+    const before = checkpoint(p, day)
+    play(s, 'a', p, 'rest', { day }, at)
+    play(s, 'a', p, 'quest', { day, index: 7, review: 'Good' }, at)
+    notify(view(s, 'a', p, at), 'quest', before)
+  }
+  const readySignals = (p.signals ?? []).filter((x) => x.title === 'Weekly boss ready')
+  assert.equal(readySignals.length, 1)
+  assert.equal(readySignals[0].route, 'Story')
 })

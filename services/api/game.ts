@@ -182,6 +182,8 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       name: str(b.name),
       kcal: num(b.kcal, 10000),
       protein: num(b.protein, 500),
+      ...(b.carbs !== undefined ? { carbs: num(b.carbs, 1000) } : {}),
+      ...(b.fat !== undefined ? { fat: num(b.fat, 500) } : {}),
       portion: str(b.portion),
       id: randomUUID(),
       at: now,

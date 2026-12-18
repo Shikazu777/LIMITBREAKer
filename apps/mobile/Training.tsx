@@ -74,7 +74,8 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
   const best = Math.max(0, ...history.filter((r) => r.verified).map((r) => r.count))
   const c = counter.current,
     target = s.plan.targets[ex],
-    unit = ex === 'Plank' ? 'seconds' : 'reps'
+    unit = ex === 'Plank' ? 'seconds' : 'reps',
+    limitReached = s.day.sessions.length >= 8
   useEffect(() => {
     if (!ticket) return
     onCapture?.(true)
@@ -193,7 +194,8 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
             ? 'Endurance · Conditioning'
             : ex === 'Squat'
               ? 'Strength · Conditioning · Agility'
-              : 'Strength · Conditioning'}
+              : 'Strength · Conditioning'}{' '}
+          · Assigned today: {s.plan.exercise}
         </Note>
         <RestTimer />
       </Card>
@@ -253,7 +255,9 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
             Stop for pain. Video stays on device. Angles and timing go to the server. Auto-pause at 25
             min.
           </Note>
+          {limitReached && <Note>Daily session limit (8) reached.</Note>}
           <Btn
+            disabled={limitReached}
             on={() =>
               run(async () => {
                 const r = await api('ticket', { exercise: ex })
@@ -276,7 +280,11 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
           <Note>Personal history only. No verified credit.</Note>
           <Field title={unit} value={count} set={C} number />
           <Choices items={['Easy', 'Steady', 'Hard', 'Pain']} value={effort} set={E} />
-          <Btn on={() => save('manual', { count: +count, effort, exercise: ex }, 'Session summary')}>
+          {limitReached && <Note>Daily session limit (8) reached.</Note>}
+          <Btn
+            disabled={limitReached}
+            on={() => save('manual', { count: +count, effort, exercise: ex }, 'Session summary')}
+          >
             Save training
           </Btn>
         </Card>

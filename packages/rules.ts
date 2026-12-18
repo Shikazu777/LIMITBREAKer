@@ -75,6 +75,8 @@ export type Meal = {
   name: string
   kcal: number
   protein: number
+  carbs?: number
+  fat?: number
   portion: string
   at: number
 }
@@ -168,12 +170,14 @@ export function plan(p: Player, n: number) {
     last?.review === 'Pain' ||
     last?.review === 'Unwell' ||
     last?.sessions.some((s) => s.effort === 'Pain')
-  const order: Exercise[] =
-    p.profile.path === 'Warrior'
-      ? ['Push-up', 'Squat', 'Plank']
-      : p.profile.path === 'Endurance'
-        ? ['Plank', 'Squat', 'Push-up']
-        : ['Squat', 'Plank', 'Push-up']
+  const rotations: Record<string, Exercise[]> = {
+    Shadow: ['Squat', 'Plank', 'Push-up'],
+    Warrior: ['Push-up', 'Squat', 'Plank'],
+    Endurance: ['Plank', 'Squat', 'Push-up'],
+    Assassin: ['Squat', 'Push-up', 'Plank'],
+    Combat: ['Push-up', 'Plank', 'Squat'],
+  }
+  const order: Exercise[] = rotations[p.profile.path] ?? rotations.Shadow
   const exercise = order[(n - 1) % 3]
   const targets = Object.fromEntries(
     order.map((ex) => {
@@ -181,7 +185,12 @@ export function plan(p: Player, n: number) {
         .filter((s) => s.exercise === ex)
         .slice(-3)
       let base = ex === 'Plank' ? 10 : ex === 'Squat' ? 5 : 3
-      if (p.profile.experience === 'Regular') base += 2
+      if (p.profile.experience === 'Regular') {
+        base += 2
+        if (p.profile.path === 'Warrior' && ex === 'Push-up') base += 1
+        if (p.profile.path === 'Endurance' && ex === 'Plank') base += 5
+        if (p.profile.path === 'Assassin' && ex === 'Squat') base += 1
+      }
       const prev = recent.at(-1)
       if (prev) {
         base = prev.target

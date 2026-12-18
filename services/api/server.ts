@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { resolve, extname } from 'node:path'
 import { database, guard } from './store.ts'
 import { create, view, play, str, type Body } from './game.ts'
-import { life, classes, stats, DAY, type Player } from '../../packages/rules.ts'
+import { life, classes, plan, stats, DAY, type Player } from '../../packages/rules.ts'
 import { exercises } from '../../packages/pose.ts'
 import { companion, readCompanion, context } from './companion.ts'
 import { focusFor } from '../../packages/characters.ts'
@@ -178,7 +178,12 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   const w = Math.min(Math.floor((n - 1) / 7), p.paid === null ? 2 : 25)
   for (let i = 0; i <= w; i++) p.foes[i] ??= stats(p).attributes
   if (action === 'ticket') {
+    const d = p.days.find((x) => x.n === n)
     guard(active && exercises.includes(b.exercise))
+    guard(
+      !plan(p, n).rest && !d?.recovery && (d?.sessions.length ?? 0) < 8,
+      'Recovery day or session limit reached.',
+    )
     const ticket = randomUUID()
     s.run(
       'INSERT INTO tickets(id,uid,at,exercise,day) VALUES(?,?,?,?,?)',

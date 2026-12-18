@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { View } from 'react-native'
 import { tasks, sessions, type Session } from '../../packages/rules'
 import { exercises } from '../../packages/pose'
+import { foods, foodCategories, scaleFood, mealInsights, type FoodCategory } from '../../packages/nutrition'
 import {
   T,
   Title,
@@ -18,67 +19,132 @@ import {
   Label,
   line,
   between,
+  row,
 } from './ui'
 import { api, type Props } from './client'
 import { advice, classify } from '../../packages/coach'
-const food: Record<string, [number, number]> = {
-  Dal: [116, 9],
-  Rice: [130, 3],
-  Roti: [297, 11],
-  Curd: [61, 3],
-  Egg: [155, 13],
-  Chickpeas: [164, 9],
-}
 export function Meals({ s, save }: Props) {
+  const { ink } = useTheme()
+  const [cat, setCat] = useState<FoodCategory | 'All'>('All')
   const [name, N] = useState('Dal'),
     [portion, P] = useState('100'),
     [kcal, K] = useState('116'),
     [protein, G] = useState('9'),
+    [carbs, setCarbs] = useState('20'),
+    [fat, setFat] = useState('1'),
     [edit, E] = useState('')
+  const selectedFood = foods.find((f) => f.name === name)
   function estimate(x: string, g: string) {
-    const f = food[x]
+    const f = foods.find((item) => item.name === x)
     N(x)
     P(g)
     if (f) {
-      K(String(Math.round((f[0] * +g) / 100)))
-      G(String(Math.round((f[1] * +g) / 100)))
+      const scaled = scaleFood(f, +g || 0)
+      K(String(scaled.kcal))
+      G(String(scaled.protein))
+      setCarbs(String(scaled.carbs))
+      setFat(String(scaled.fat))
     }
   }
-  const total = s.day.meals.reduce((a, m) => a + m.kcal, 0)
+  const visibleFoods = foods.filter((f) => cat === 'All' || f.category === cat).map((f) => f.name)
+  const totalKcal = s.day.meals.reduce((a, m) => a + m.kcal, 0)
+  const totalProtein = s.day.meals.reduce((a, m) => a + m.protein, 0)
+  const totalCarbs = s.day.meals.reduce((a, m) => a + (m.carbs ?? 0), 0)
+  const totalFat = s.day.meals.reduce((a, m) => a + (m.fat ?? 0), 0)
+  const insights = mealInsights([...s.p.trialDays, ...s.p.days], s.n, s.p.paid)
   return (
     <>
       <Card>
-        <Title>
-          {s.day.meals.length} meals · ~{total} kcal
-        </Title>
+        <View style={between}>
+          <Title>
+            {s.day.meals.length} meals · ~{totalKcal} kcal
+          </Title>
+          <Label color={ink}>{totalProtein} g protein</Label>
+        </View>
+        {(totalCarbs > 0 || totalFat > 0) && (
+          <Note>
+            Carbs ~{totalCarbs} g · Fat ~{totalFat} g
+          </Note>
+        )}
         {s.day.meals.map((m) => (
           <Item
             key={m.id}
             name={m.name}
-            sub={m.portion + ' g · ' + m.kcal + ' kcal · ' + m.protein + ' g protein'}
+            sub={
+              m.portion +
+              ' g · ' +
+              m.kcal +
+              ' kcal · ' +
+              m.protein +
+              ' g protein' +
+              (m.carbs !== undefined ? ' · ' + m.carbs + 'g C · ' + (m.fat ?? 0) + 'g F' : '')
+            }
             on={() => {
               N(m.name)
               K(String(m.kcal))
               P(m.portion)
               G(String(m.protein))
+              setCarbs(m.carbs !== undefined ? String(m.carbs) : '')
+              setFat(m.fat !== undefined ? String(m.fat) : '')
               E(m.id)
             }}
           />
         ))}
       </Card>
       <Card>
+        <View style={between}>
+          <Label color={ink}>Weekly nutrition</Label>
+          <Label>
+            {insights.loggedDays} / {Math.max(1, insights.windowDays)} days
+          </Label>
+        </View>
+        {insights.loggedDays > 0 && (
+          <Note>
+            7-day avg: ~{insights.avgKcal} kcal · {insights.avgProtein} g protein/day
+          </Note>
+        )}
+        <T size={14}>{insights.suggestion}</T>
+      </Card>
+      <Card>
         <Title>{edit ? 'Correct this meal' : 'Log a meal'}</Title>
         <Choices
-          items={[...Object.keys(food), 'Other']}
-          value={food[name] ? name : 'Other'}
+          items={['All', ...foodCategories]}
+          value={cat}
+          set={(x) => setCat(x as FoodCategory | 'All')}
+        />
+        <Choices
+          items={[...visibleFoods, 'Other']}
+          value={selectedFood && visibleFoods.includes(name) ? name : 'Other'}
           set={(x) => {
             if (x === 'Other') {
               N('')
               K('')
               G('')
-            } else estimate(x, portion)
+              setCarbs('')
+              setFat('')
+            } else {
+              const item = foods.find((f) => f.name === x)!
+              estimate(x, String(item.servingGrams))
+            }
           }}
         />
+        {selectedFood && (
+          <View style={{ ...row, flexWrap: 'wrap', gap: 6 }}>
+            <Note>Quick portion ({selectedFood.servingLabel}):</Note>
+            {[0.5, 1, 1.5, 2].map((mult) => {
+              const grams = String(Math.round(selectedFood.servingGrams * mult))
+              return (
+                <Tap
+                  key={mult}
+                  on={() => estimate(selectedFood.name, grams)}
+                  style={{ paddingHorizontal: 8 }}
+                >
+                  <Label color={portion === grams ? ink : undefined}>{mult}×</Label>
+                </Tap>
+              )
+            })}
+          </View>
+        )}
         <Field
           title="Food"
           value={name}
@@ -86,19 +152,30 @@ export function Meals({ s, save }: Props) {
             N(x)
             K('')
             G('')
+            setCarbs('')
+            setFat('')
           }}
         />
         <Field title="Portion in grams" value={portion} set={(v) => estimate(name, v)} number />
         <Note>
-          Rough estimates for plain foods. Recipes vary. Adjust both values for the whole portion before
-          saving.
+          Rough estimates for common Indian home-cooked foods. Recipes vary. Adjust values before saving.
         </Note>
         <Field title="Calories (kcal)" value={kcal} set={K} number />
         <Field title="Protein (g)" value={protein} set={G} number />
         <Btn
           disabled={!name || !(+portion > 0) || !kcal || !protein}
           on={async () => {
-            if (await save('meal', { name, portion, kcal: +kcal, protein: +protein, edit })) {
+            if (
+              await save('meal', {
+                name,
+                portion,
+                kcal: +kcal,
+                protein: +protein,
+                ...(carbs !== '' ? { carbs: +carbs } : {}),
+                ...(fat !== '' ? { fat: +fat } : {}),
+                edit,
+              })
+            ) {
               E('')
               estimate('Dal', '100')
             }
