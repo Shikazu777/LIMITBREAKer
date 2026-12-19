@@ -1,22 +1,10 @@
+import { white } from './ui'
+import { cyan } from './theme'
 import React, { useState } from 'react'
-import { View, useWindowDimensions } from 'react-native'
+import { View } from 'react-native'
 import Svg, { Circle, Polygon, Line, Text as SvgText } from 'react-native-svg'
-import {
-  BicepsFlexed,
-  Activity,
-  HeartPulse,
-  PersonStanding,
-  Zap,
-  Target,
-  Leaf,
-  BookOpen,
-  ChevronRight,
-  ChevronDown,
-  ChevronUp,
-  CalendarDays,
-} from 'lucide-react-native'
 import { definitions, attributeStep, lessons } from '../../packages/progression'
-import { semantic, mono } from './theme'
+import { mono } from './theme'
 import {
   T,
   Head,
@@ -26,232 +14,194 @@ import {
   Tap,
   Bar,
   Card,
-  RankBadge,
   Window,
   Sections,
   Metric,
   Btn,
   between,
   row,
-  line,
   border,
   gray,
   useTheme,
-  Reveal,
 } from './ui'
 import type { State, Props } from './client'
-export const icons = [BicepsFlexed, Activity, HeartPulse, PersonStanding, Zap, Target, Leaf, BookOpen]
-export function RankStrip({ s, go, detail = false }: { s: State; go: Props['go']; detail?: boolean }) {
-  const { ink, edge } = useTheme()
-  const own = s.history[0],
-    { xp, level } = s.stats
-  return (
-    <Card style={{ gap: 10, borderColor: edge }}>
-      <View style={row}>
-        <Tap label="Global rankings" on={() => go('Rank')}>
-          <RankBadge rank={own?.rank ?? '–'} />
-        </Tap>
-        <Tap
-          style={{ flex: 1, gap: 5 }}
-          on={() => go(detail ? 'Records' : 'Progress')}
-          label={detail ? 'Open personal records' : 'Open progression'}
-        >
-          <View style={between}>
-            <Label color={ink}>{own ? own.rank + ' CLASS' : 'Provisional'}</Label>
-            <Label>{own?.listed ? '#' + own.position + ' / ' + own.population : 'Unplaced'}</Label>
-          </View>
-          <View style={{ ...between, flexWrap: 'wrap', rowGap: 1 }}>
-            <Head size={23}>Level {level}</Head>
-            <Label size={11}>{xp % 250} / 250 XP</Label>
-          </View>
-          <Bar large value={(xp % 250) / 2.5} />
-        </Tap>
-      </View>
-      <Tap on={() => go('Assessment')} style={{ ...between, ...line, minHeight: 44, paddingTop: 8 }}>
-        <View style={{ ...row, flex: 1 }}>
-          <CalendarDays size={15} color={gray} />
-          <T size={13} style={{ flex: 1 }} color={gray}>
-            Next reassessment
-          </T>
-        </View>
-        <View style={row}>
-          <T size={13} bold>
-            {new Date(s.next).toLocaleDateString(undefined, {
-              month: 'long',
-              day: 'numeric',
-              timeZone: 'UTC',
-            })}
-          </T>
-          <ChevronRight color={gray} size={15} />
-        </View>
-      </Tap>
-    </Card>
-  )
-}
-export function Radar({ levels }: { levels: number[] }) {
-  const { accent, ink } = useTheme()
-  const max = Math.max(...levels, 10)
+function Radar({ s }: { s: State }) {
+  const levels = s.stats.skills.map((x) => x.level),
+    max = Math.max(...levels, 10) * 1.12
   function point(i: number, r: number) {
     const a = (i * Math.PI) / 4
-    return [100 + r * Math.sin(a), 100 - r * Math.cos(a)]
+    return [140 + r * Math.sin(a), 121 - r * Math.cos(a)]
   }
   function points(values: number[]) {
-    return values.map((v, i) => point(i, v).join(',')).join(' ')
+    return values.map((r, i) => point(i, r).join(',')).join(' ')
   }
+  const low = Math.min(...levels) / max < 0.43
   return (
-    <Svg viewBox="0 0 200 200" width="100%" height="100%" accessibilityLabel="Relative attribute levels">
-      {[18, 36, 54, 72].map((r) => (
+    <View style={{ height: 244 }}>
+      <Svg
+        viewBox="0 0 280 242"
+        width="100%"
+        height="100%"
+        accessibilityLabel="Relative attribute levels"
+      >
+        {[18, 36, 54, 72, 90].map((r) => (
+          <Polygon
+            key={r}
+            points={points(levels.map(() => r))}
+            stroke="#2c5269"
+            strokeWidth={1}
+            fill="none"
+          />
+        ))}
+        {levels.map((_, i) => {
+          const [x, y] = point(i, 90)
+          return <Line key={i} x1={140} y1={121} x2={x} y2={y} stroke="#315164" />
+        })}
         <Polygon
-          strokeLinejoin="round"
-          key={r}
-          points={points(levels.map(() => r))}
-          fill="none"
-          stroke="#373E4D"
-          strokeWidth={1}
+          points={points(levels.map((l) => (l * 90) / max))}
+          fill={cyan}
+          fillOpacity={0.21}
+          stroke={cyan}
+          strokeWidth={2}
         />
-      ))}
-      {levels.map((_, i) => {
-        const [x, y] = point(i, 72)
-        return <Line key={i} x1={100} x2={x} y1={100} y2={y} stroke={border} />
-      })}
-      <Polygon
-        strokeLinejoin="round"
-        points={points(levels.map((l) => (72 * l) / max))}
-        fill={accent}
-        fillOpacity={0.23}
-        stroke={ink}
-        strokeWidth={1.7}
-      />
-      {levels.map((l, i) => {
-        const [x, y] = point(i, (72 * l) / max),
-          [a, b] = point(i, 88)
-        return (
-          <React.Fragment key={i}>
-            <Circle cx={x} cy={y} r={3.7} fill={semantic[i]} />
-            <SvgText
-              x={a}
-              y={b + 4}
-              fontSize={13}
-              fontFamily={mono}
-              textAnchor="middle"
-              fill={semantic[i]}
-            >
-              {definitions[i].short}
-            </SvgText>
-          </React.Fragment>
-        )
-      })}
-    </Svg>
-  )
-}
-export function Matrix({ s }: { s: State }) {
-  const { width } = useWindowDimensions()
-  return (
-    <View style={{ ...row, gap: 7 }}>
-      <View style={{ width: width < 360 ? '48%' : '51%', aspectRatio: 1 }}>
-        <Radar levels={s.stats.skills.map((x) => x.level)} />
-      </View>
-      <View style={{ flex: 1, gap: 4 }}>
-        {s.stats.skills.map((v, i) => {
-          const Icon = icons[i]
+        {levels.map((l, i) => {
+          const [x, y] = point(i, (l * 90) / max),
+            [a, b] = point(i, 108)
           return (
-            <View key={v.name} style={{ ...row, gap: 6 }}>
-              <Icon size={14} color={semantic[i]} />
-              <T size={width < 360 ? 13 : 14} style={{ flex: 1 }}>
-                {v.name}
-              </T>
-              <Label color={semantic[i]} size={12}>
-                {v.level}
-              </Label>
-            </View>
+            <React.Fragment key={i}>
+              <Circle cx={x} cy={y} r={8} fill={cyan} opacity={0.13} />
+              <Circle cx={x} cy={y} r={4} fill={cyan} />
+              <SvgText x={a} y={b - 2} textAnchor="middle" fill={gray} fontFamily={mono} fontSize={11}>
+                {definitions[i].short}
+              </SvgText>
+              <SvgText x={a} y={b + 11} textAnchor="middle" fill={cyan} fontFamily={mono} fontSize={12}>
+                {l}
+              </SvgText>
+            </React.Fragment>
           )
         })}
+      </Svg>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          ...(low ? { right: 0, bottom: 0 } : { alignSelf: 'center', top: 105 }),
+          alignItems: 'center',
+          borderRadius: 5,
+          backgroundColor: '#0d2131e6',
+          paddingHorizontal: 5,
+          paddingVertical: 3,
+        }}
+      >
+        <Label size={9}>Combat power</Label>
+        <Label color={white} size={11}>
+          {s.stats.combatPower.toLocaleString()}
+        </Label>
       </View>
     </View>
   )
 }
-export function Skill({ s, i }: { s: State; i: number }) {
-  const [open, O] = useState(false)
+function Skill({ s, i }: { s: State; i: number }) {
+  const [open, O] = useState(i < 2)
   const v = s.stats.skills[i],
     def = definitions[i],
-    color = semantic[i],
-    Icon = icons[i]
+    next = (Math.floor(v.xp / attributeStep) + 1) * attributeStep
   return (
-    <Card style={{ padding: 0, gap: 0 }}>
-      <Tap
-        label={def.name + ' details'}
-        expanded={open}
-        on={() => O(!open)}
-        style={{ gap: 8, padding: 13 }}
-      >
-        <View style={row}>
-          <Icon color={color} size={18} />
-          <Head size={17} style={{ flex: 1 }}>
-            {v.name}
-          </Head>
-          <Head size={16} color={color}>
-            LV {v.level}
-          </Head>
-          {open ? <ChevronUp size={17} color={gray} /> : <ChevronDown size={17} color={gray} />}
-        </View>
-        <Bar color={color} value={(100 * (v.xp % attributeStep)) / attributeStep} />
+    <View style={{ gap: 4 }}>
+      <Tap label={def.name + ' details'} expanded={open} on={() => O(!open)} style={{ gap: 5 }}>
         <View style={between}>
-          <Label color={v.recent ? color : gray}>+{v.recent} this period</Label>
-          <Label>
-            {v.xp % attributeStep} / {attributeStep} XP
+          <Head size={15} style={{ flex: 1, textTransform: 'uppercase' }}>
+            {v.name} — LV. {v.level}
+          </Head>
+          <Label size={10}>
+            [ {v.xp} / {next} XP ] {open ? '−' : '+'}
           </Label>
         </View>
+        <Bar height={6} value={(100 * v.xp) / next} />
       </Tap>
       {open && (
-        <Reveal>
-          <View style={{ ...line, gap: 12, padding: 13 }}>
-            <Note>{def.help}</Note>
-            {def.parts.map((name, j) => (
-              <View key={name} style={{ gap: 5 }}>
-                <View style={between}>
-                  <T style={{ flex: 1 }} size={13}>
+        <View
+          style={{ borderLeftWidth: 1, borderColor: border, gap: 7, marginLeft: 5, paddingLeft: 10 }}
+        >
+          {def.parts
+            .map((name, j) => ({ name, j }))
+            .sort((a, b) => v.parts[b.j] - v.parts[a.j])
+            .map(({ name, j }) => {
+              const amount = v.parts[j],
+                pct = v.xp ? Math.round((100 * amount) / v.xp) : 0
+              return (
+                <View key={name} style={{ ...row, gap: 6 }}>
+                  <View style={{ width: 9, height: 1, backgroundColor: border, marginLeft: -10 }} />
+                  <Label size={10} color={white} style={{ flex: 1 }}>
                     {name}
-                  </T>
-                  <Label color={v.parts[j] ? color : gray}>
-                    {v.parts[j] ? v.parts[j] + ' XP' : 'No data'}
                   </Label>
+                  <View style={{ width: '36%', gap: 2 }}>
+                    <Label size={10} style={{ textAlign: 'right' }}>
+                      {amount ? amount + ' XP • ' + pct + '%' : 'No data'}
+                    </Label>
+                    <Bar height={3} value={pct} />
+                  </View>
                 </View>
-                <Bar height={3} value={v.xp ? (100 * v.parts[j]) / v.xp : 0} color={color} />
-              </View>
-            ))}
-            <Note>
-              Share of {v.xp} earned attribute XP. Game levels reflect practice and starting experience.
-            </Note>
-          </View>
-        </Reveal>
+              )
+            })}
+          <Note>{def.help}</Note>
+          <Label size={10}>+{v.recent} XP this period</Label>
+        </View>
       )}
-    </Card>
+    </View>
   )
 }
 export function Progression({ s, go, save }: Props) {
-  const [tab, S] = useState('Overview')
-  const { ink } = useTheme(),
+  const [tab, S] = useState('Overview'),
+    { ink } = useTheme(),
     { stats } = s
   return (
     <>
-      <RankStrip s={s} go={go} detail />
-      <View style={row}>
-        <Metric name="Total XP" value={stats.xp.toLocaleString()} />
-        <Metric name="This period" value={'+' + stats.period} color={ink} />
-        <Metric name="Score est." value={s.estimate.score + '/1k'} />
-      </View>
+      <Tap
+        label="Assessment rules"
+        on={() => go('Assessment')}
+        style={{
+          ...between,
+          borderColor: border,
+          borderWidth: 1,
+          borderRadius: 6,
+          backgroundColor: '#101e2a',
+          paddingHorizontal: 10,
+        }}
+      >
+        <Label size={10} style={{ flex: 1 }}>
+          [ Reassessment •{' '}
+          {new Date(s.next).toLocaleDateString('en-GB', {
+            day: 'numeric',
+            month: 'short',
+            timeZone: 'UTC',
+          })}{' '}
+          • {Math.ceil((s.next - s.now) / 86400000)}d ]
+        </Label>
+        <Label color={white}>{s.estimate.score} / 1000</Label>
+      </Tap>
+      {tab === 'Overview' && (
+        <Window title="Attribute telemetry – Octagon radar">
+          <Radar s={s} />
+        </Window>
+      )}
       <Sections items={['Overview', 'History', 'Learning']} value={tab} set={S} />
       {tab === 'Overview' ? (
         <>
-          <Window title="Attributes">
-            <Matrix s={s} />
+          <Window title="Attribute experience breakdown">
+            {definitions.map((a, i) => (
+              <Skill key={a.name} i={i} s={s} />
+            ))}
           </Window>
-          {definitions.map((a, i) => (
-            <Skill key={a.name} s={s} i={i} />
-          ))}
           <Note>
-            Each 10 attribute XP adds one level. Your class is reassessed separately on the 13th.
+            Each 10 XP adds one attribute level. Subskills show their share of earned XP. Combat power is
+            the sum of your eight levels × 10.
           </Note>
+          <View style={row}>
+            <Metric name="Total XP" value={stats.xp} />
+            <Metric name="This period" value={'+' + stats.period} color={ink} />
+            <Metric name="Player level" value={stats.level} />
+          </View>
         </>
       ) : tab === 'History' ? (
         <>

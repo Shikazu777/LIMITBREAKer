@@ -9,12 +9,14 @@ export const accents: Record<string, string> = {
   SS: '#FF204E',
   SSS: '#FFD700',
 }
-export const black = '#050608',
+export const black = '#050A10',
   white = '#F3F4F9',
-  gray = '#A2A8B8',
-  border = '#252A35',
-  surface = '#0B0D12',
-  track = '#272A34'
+  gray = '#99B3C3',
+  border = '#29475B',
+  surface = '#0E1A25',
+  track = '#223949'
+export const cyan = '#47C9FB'
+export const hud = { accent: cyan, ink: cyan, tint: '#17374B', edge: '#336D8B' }
 export const semantic = [
   '#FDAE56',
   '#4BD8A2',
@@ -54,10 +56,10 @@ export const display = 'RajdhaniBold',
   monoBold = 'JetBrainsBold'
 
 export const radius = {
-  window: 16,
-  card: 13,
-  control: 11,
-  chip: 8,
+  window: 6,
+  card: 6,
+  control: 6,
+  chip: 6,
   badge: 4,
   pill: 999,
 } as const

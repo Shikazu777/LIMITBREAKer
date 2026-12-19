@@ -18,7 +18,6 @@ import {
   Sections,
   Bar,
   Window,
-  Head,
   border,
   between,
   center,
@@ -26,7 +25,7 @@ import {
 } from './ui'
 import { api } from './client'
 import type { Props } from './client'
-import { share, reminders, clearReminders, hours, vault } from './device'
+import { checkDeviceCache, share, reminders, clearReminders, hours, vault } from './device'
 export function Profile({ s, go }: Props) {
   const a = s.p.profile
   return (
@@ -59,6 +58,8 @@ export function Profile({ s, go }: Props) {
 }
 export function Account({ s, go, run, save }: Props) {
   const a = s.p.profile
+  const [checked, markChecked] = useState(false)
+  const [revoked, setRevoked] = useState(false)
   const [conflicts, C] = useState<any[]>([])
   React.useEffect(() => {
     vault('conflicts').then((v) => C(v ?? []))
@@ -89,6 +90,20 @@ export function Account({ s, go, run, save }: Props) {
       >
         Sync and refresh
       </Btn>
+      {Platform.OS !== 'web' && (
+        <Btn
+          ghost
+          on={() =>
+            run(async () => {
+              markChecked(false)
+              await checkDeviceCache()
+              markChecked(true)
+            })
+          }
+        >
+          {checked ? 'Encrypted cache verified' : 'Check encrypted cache'}
+        </Btn>
+      )}
       {!!conflicts.length && (
         <Card>
           <Title>Sync conflicts</Title>
@@ -115,6 +130,18 @@ export function Account({ s, go, run, save }: Props) {
       )}
       {!s.demo && (
         <>
+          <Btn
+            ghost
+            on={() =>
+              run(async () => {
+                await api('revokeOthers')
+                setRevoked(true)
+              })
+            }
+          >
+            Sign out other devices
+          </Btn>
+          {revoked && <Note>Other sessions will require sign-in when they reconnect.</Note>}
           <Btn ghost on={() => save('logout')}>
             Sign out
           </Btn>
@@ -211,28 +238,37 @@ export function Rewards({ s, save }: Props) {
   const [confirm, setConfirm] = useState(false)
   return (
     <>
-      <Window title={trial ? 'Trial credits' : 'Cashback'} aside={<Label>Simulated</Label>}>
-        <Head size={25}>
-          {money(w.earned)} / {money(cap)}
-        </Head>
-        <Bar large value={(100 * w.earned) / cap} />
-        {['Available', 'Pending', 'Withdrawn'].map((name, i) => (
-          <View key={name} style={between}>
-            <T>{name}</T>
-            <Label color={i === 0 ? ink : undefined} size={14}>
-              {money([w.available, w.reserved, w.paid][i])}
-            </Label>
-          </View>
-        ))}
-        <View style={between}>
-          <Note>Non-cash XP</Note>
-          <Label>{s.stats.xp} XP</Label>
+      <Window title={trial ? 'Trial credits' : 'Cashback recovery'} aside={<Label>Simulated</Label>}>
+        <View style={{ gap: 6 }}>
+          <Label color="#f2fbff" size={13}>
+            {money(w.earned)} / {money(cap)}
+          </Label>
+          <Bar large value={(100 * w.earned) / cap} />
         </View>
-        <Note>
-          {trial
-            ? 'Trial credits cannot be withdrawn. The 180-day simulation has a separate ₹3,000 cap.'
-            : '₹500 minimum during the programme. Zero fees. No real money moves.'}
-        </Note>
+        <View style={{ ...row, gap: 6 }}>
+          {['Available', 'Pending', 'Withdrawn'].map((name, i) => (
+            <View
+              key={name}
+              style={{
+                ...center,
+                flex: 1,
+                borderWidth: 1,
+                borderColor: i ? border : ink,
+                borderRadius: 6,
+                backgroundColor: '#142b3b',
+                gap: 5,
+                paddingVertical: 9,
+              }}
+            >
+              <Label color={i === 1 ? undefined : '#effaff'} size={11}>
+                {name}
+              </Label>
+              <Label strong color={i === 0 ? ink : i === 2 ? '#f6fcff' : undefined} size={16}>
+                {money([w.available, w.reserved, w.paid][i])}
+              </Label>
+            </View>
+          ))}
+        </View>
         {confirm && <Note>Reserve {money(w.available)} for review in the simulation?</Note>}
         <Btn
           disabled={trial || !w.available || (w.available < 50000 && s.active)}
@@ -241,13 +277,21 @@ export function Rewards({ s, save }: Props) {
             else if (await save('withdraw')) setConfirm(false)
           }}
         >
-          {confirm ? '[ CONFIRM SIMULATION ]' : '[ WITHDRAW ]'}
+          {confirm ? '[ CONFIRM SIMULATION ]' : '[ WITHDRAW ' + money(w.available) + ' ]'}
         </Btn>
         {confirm && (
           <Btn ghost on={() => setConfirm(false)}>
             Cancel
           </Btn>
         )}
+        <Label>
+          {Math.floor((w.earned * 100) / cap)}% recovered • Non-cash XP {s.stats.xp}
+        </Label>
+        <Note>
+          {trial
+            ? 'Trial credits cannot be withdrawn. The simulation has a separate ₹3,000 cap.'
+            : '₹500 minimum during the programme. No real money moves.'}
+        </Note>
       </Window>
       <Note>
         ₹3 per qualifying daily commitment · ₹30 per weekly win · ₹60 for clearing all 26 weeks.

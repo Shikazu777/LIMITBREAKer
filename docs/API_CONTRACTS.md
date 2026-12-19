@@ -1,29 +1,31 @@
 # Development API
 
-Send POST /api/{action} with Content-Type application/json. Authenticated calls use Authorization Bearer and a session token. Errors carry an error string and return HTTP 400 or 401. For mutations supply a unique request string and the current programme day. Retry the same logical mutation with the same ID. The first-party implementation in apps/mobile/client.ts shows serialization.
+Send POST /api/{action} with Content-Type application/json. Authenticated calls use Authorization Bearer and a session token. Errors carry an error string and return HTTP 400, 401 or 429. Rate limits return Retry-After in seconds. For mutations supply a unique request string and the current programme day. Retry the same logical mutation with the same ID. The first-party implementation in apps/mobile/client.ts shows serialization.
 
 | Action | Payload or behavior |
 | --- | --- |
-| register, login | email, password of 10–128 characters. Registration returns sent. A verified login returns token. |
+| register, login | email, password of 10–128 characters. Registration returns sent and localMailbox. A verified login returns token. |
 | verify, recover, reset | email with code for verification, email alone for recovery, email plus code and new password for reset |
+| revokeOthers | Revokes all sessions for the account except the active token. Returns revoked. |
+| practice | day, request, guided exercise name, integer count and effort. Stored under day.practice and counted toward eight sessions. No verified credit. |
 | onboard | Adult profile, consent, local IANA zone and active/quiet hours. See apps/mobile/Auth.tsx. |
 | state | Returns profile, programme, day, assignments, stats, battles, score estimate, history and simulated wallet, or onboarding state. |
 | ticket | exercise. Returns single-use ticket. |
 | finish, manual | exercise and effort. Finish takes ticket and frames of elapsed ms, angle, alignment, visibility percent. Manual takes count. |
-| water, meal, rest, quest | 250 ml increment, meal fields name/portion/kcal/protein/optional edit ID, adapted rest, or task index and review. |
+| water, meal, rest, quest | 250 ml increment, meal fields name/portion/kcal/protein, optional carbs/fat and edit ID, adapted rest, or task index and review. |
 | battle, subscribe, withdraw | Zero-based week, activate simulation in grace, or reserve available simulated balance. |
 | board | rank, zero-based page, optional at timestamp and username search. Returns 20 public rows at most. |
 | privacy, report | public, share, research and avatar, or public name and reason. |
 | coach | question up to 400 characters. Returns a topic and source. |
 | export, logout, delete | Account JSON, revoke current session, or delete with confirm equal to DELETE. |
-| admin | Separate admin bearer key. Empty object for dashboard, or payout id, next status and reason. |
+| admin | Individual operator key. Payout changes require reviewer access. Empty object for dashboard, or payout id, next status and reason. |
 | demo | Only returns a sample credential for a server explicitly started with DEMO=1. |
 
 ## Progression and companions
 
 | Action | Parameters and result |
 | --- | --- |
-| state | stats includes total xp, level, period XP, daily activity, ordered skills with level, xp, recent and parts, plus the legacy five attributes. Private companion settings accompany the state. |
+| state | stats includes total xp, level, period XP, daily activity, ordered skills with level, xp, recent and parts, plus the legacy five attributes and combatPower (10 × sum of eight levels). Battles include remainingHours rounded up to the local week boundary. Private companion settings accompany the state. |
 | finish, manual | Newly saved sessions have a receipt with xp, record, verifiedQuest, gains, before and after weekly percentages, scoreBefore and scoreAfter. |
 | lesson | day, request, zero-based index and answer. Correct answers count once per topic. |
 | companion | request, intensity (Supportive, Balanced, Strict), frequency (Off, Milestones, Regular). Returns updated private state. |

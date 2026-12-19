@@ -1,6 +1,8 @@
+import { limit, RateLimit, operators, digest, mailTransport, type Mail } from './access.ts'
+import { canTrain } from '../../packages/practice.ts'
 import { checkpoint, notify } from './signals.ts'
 import { createServer } from 'node:http'
-import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
+import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto'
 import { readdirSync, unlinkSync, existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve, extname } from 'node:path'
@@ -33,11 +35,14 @@ const adminAssets = new Map([
     ),
   ],
 ])
-mkdirSync(root + '.dev/mail', { recursive: true })
+const deliver = mailTransport(process.env)
+const authorize = operators(process.env)
+if (!deliver) mkdirSync(root + '.dev/mail', { recursive: true })
+else mkdirSync(root + '.dev', { recursive: true })
 const demo = process.env.DEMO === '1'
 const testing = process.env.NODE_ENV === 'test'
 const s = database(testing ? ':memory:' : root + '.dev/' + (demo ? 'sample' : 'game') + '.sqlite')
-const digest = (value: string) => createHash('sha256').update(value).digest('hex')
+if (process.env.NODE_ENV === 'production') guard(!demo, 'Sample mode disabled in production.')
 const key = () => randomBytes(32).toString('hex')
 function password(value: string, salt: string) {
   guard(typeof value === 'string' && value.length >= 10 && value.length <= 128, 'Use 10–128 characters.')
@@ -49,16 +54,14 @@ function session(id: string, now: number) {
   return { token }
 }
 function removeMail(email: string) {
+  if (deliver) return
   const file = root + '.dev/mail/' + digest(email) + '.json'
   if (existsSync(file)) unlinkSync(file)
 }
 function issue(uid: string, email: string, purpose: string, now: number) {
   const code = randomBytes(8).toString('hex')
   s.run('INSERT OR REPLACE INTO codes VALUES(?,?,?,?)', uid, digest(code), now + 15 * 60000, purpose)
-  writeFileSync(
-    root + '.dev/mail/' + digest(email) + '.json',
-    JSON.stringify({ email, purpose, code, expires: new Date(now + 15 * 60000) }),
-  )
+  return { email, purpose, code, expires: new Date(now + 900000).toISOString() }
 }
 function auth(action: string, b: Body, now: number) {
   guard(!demo, 'The demo database only supports the sample account.')
@@ -76,19 +79,16 @@ function auth(action: string, b: Body, now: number) {
       salt,
       password(b.password, salt),
     )
-    issue(id, email, 'verify', now)
-    return { sent: true }
+    return { sent: true, mail: issue(id, email, 'verify', now) }
   }
   if (action === 'recover') {
-    if (u) issue(u.id, email, 'reset', now)
-    return { sent: true }
+    return { sent: true, mail: u ? issue(u.id, email, 'reset', now) : null }
   }
   if (action === 'login') {
     const hash = password(b.password, u?.salt ?? 'missing')
     guard(u && timingSafeEqual(Buffer.from(u.hash), Buffer.from(hash)), 'Invalid login.')
     if (!u.verified) {
-      issue(u.id, email, 'verify', now)
-      return { sent: true }
+      return { sent: true, mail: issue(u.id, email, 'verify', now) }
     }
   } else {
     guard(
@@ -120,13 +120,8 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
     return { ...session('demo', now), demo: true }
   }
   if (action === 'admin') {
-    guard(
-      process.env.ADMIN_KEY &&
-        process.env.ADMIN_KEY.length >= 24 &&
-        timingSafeEqual(Buffer.from(digest(token)), Buffer.from(digest(process.env.ADMIN_KEY))),
-      'Admin access denied.',
-    )
-    if (b.status) s.review(str(b.id), str(b.status), str(b.reason, 250), now)
+    const operator = authorize(token, !!b.status)
+    if (b.status) s.review(str(b.id), str(b.status), str(b.reason, 250), now, operator)
     return {
       accounts: s.one('SELECT COUNT(*) AS n FROM users').n,
       payouts: s.all('SELECT * FROM payouts ORDER BY at DESC'),
@@ -142,6 +137,10 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   )
   guard(u, 'Sign in again.')
   const id = u.id
+  if (action === 'revokeOthers') {
+    s.run('DELETE FROM tokens WHERE uid=? AND digest<>?', id, digest(token))
+    return { revoked: true }
+  }
   if (action === 'logout') {
     s.run('DELETE FROM tokens WHERE digest=?', digest(token))
     return {}
@@ -180,10 +179,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   if (action === 'ticket') {
     const d = p.days.find((x) => x.n === n)
     guard(active && exercises.includes(b.exercise))
-    guard(
-      !plan(p, n).rest && !d?.recovery && (d?.sessions.length ?? 0) < 8,
-      'Recovery day or session limit reached.',
-    )
+    guard(canTrain(plan(p, n).rest, d), 'Recovery day or session limit reached.')
     const ticket = randomUUID()
     s.run(
       'INSERT INTO tickets(id,uid,at,exercise,day) VALUES(?,?,?,?,?)',
@@ -275,12 +271,12 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   s.run('UPDATE users SET state=? WHERE id=?', JSON.stringify(p), id)
   return { ...v, demo, companion: companion(s, id, v, eventAction, b) }
 }
-const rates = new Map<string, number>()
+
 if (demo) sample(s, Date.now())
 function maintain() {
   try {
     s.tick(Date.now())
-    if (!demo)
+    if (!demo && !deliver)
       for (const file of readdirSync(root + '.dev/mail')) {
         if (!/^[a-f0-9]{64}\.json$/.test(file)) continue
         const path = root + '.dev/mail/' + file
@@ -292,7 +288,6 @@ function maintain() {
 }
 maintain()
 setInterval(() => {
-  rates.clear()
   maintain()
 }, 60000).unref()
 createServer(async (req, res) => {
@@ -300,11 +295,6 @@ createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
   try {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname
-    if (path === '/favicon.ico') {
-      res.writeHead(204)
-      res.end()
-      return
-    }
     if (req.method === 'GET') {
       const dist = resolve(root, 'apps/mobile/dist')
       const asset = adminAssets.get(path)
@@ -318,6 +308,7 @@ createServer(async (req, res) => {
         '.html': 'text/html; charset=utf-8',
         '.js': 'application/javascript',
         '.css': 'text/css',
+        '.ico': 'image/x-icon',
         '.png': 'image/png',
         '.wasm': 'application/wasm',
         '.mjs': 'application/javascript',
@@ -334,10 +325,12 @@ createServer(async (req, res) => {
     )
     const action = path.slice(5)
     const sensitive = ['login', 'recover', 'register', 'verify', 'reset', 'admin'].includes(action)
-    const bucket = req.socket.remoteAddress + String(sensitive)
-    const count = (rates.get(bucket) ?? 0) + 1
-    rates.set(bucket, count)
-    guard(count <= (sensitive ? 20 : 240), 'Slow down and retry in one minute.')
+    limit(
+      s,
+      sensitive ? 'sensitive' : 'api',
+      req.socket.remoteAddress ?? 'unknown',
+      sensitive ? 20 : 240,
+    )
     let size = 0
     const chunks: Buffer[] = []
     for await (const chunk of req) {
@@ -347,6 +340,8 @@ createServer(async (req, res) => {
     }
     const b = JSON.parse(Buffer.concat(chunks).toString())
     const token = req.headers.authorization?.replace(/^Bearer /, '') ?? ''
+    if (sensitive && action !== 'admin' && typeof b.email === 'string')
+      limit(s, 'account', b.email.trim().toLowerCase(), 10)
     let data
     if (action === 'checkin') {
       const ctx = s.tx(() => dispatch(action, { prepare: true }, token, Date.now()))
@@ -384,9 +379,26 @@ createServer(async (req, res) => {
       guard(u?.state && life(JSON.parse(u.state), Date.now()).active, 'Active profile required.')
       data = await routeQuestion(str(b.question, 400))
     } else data = s.tx(() => dispatch(action, b, token, Date.now()))
+    if (data.sent) {
+      // Only return a public receipt. Keep network I/O outside the SQLite transaction.
+      const mail: Mail | null = data.mail
+      data = { sent: true, localMailbox: !deliver }
+      if (mail) {
+        if (deliver) await deliver(mail)
+        else
+          writeFileSync(root + '.dev/mail/' + digest(mail.email) + '.json', JSON.stringify(mail), {
+            mode: 0o600,
+          })
+      }
+    }
     res.setHeader('Content-Type', 'application/json')
     res.end(JSON.stringify(data))
   } catch (e) {
+    if (e instanceof RateLimit) {
+      res.writeHead(429, { 'Content-Type': 'application/json', 'Retry-After': '60' })
+      res.end(JSON.stringify({ error: e.message }))
+      return
+    }
     const message =
       e instanceof Error && e.constructor === Error && !('code' in e) ? e.message : 'Invalid request.'
     res.writeHead(message === 'Sign in again.' ? 401 : 400, { 'Content-Type': 'application/json' })

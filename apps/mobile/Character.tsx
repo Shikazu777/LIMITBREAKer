@@ -1,9 +1,10 @@
+import { Status } from './Hud'
+import { Bar } from './ui'
 import React, { useState } from 'react'
 import { View, Linking } from 'react-native'
 import {
   ChevronRight,
   Check,
-  Crosshair,
   SlidersHorizontal,
   ExternalLink,
   MessageSquareText,
@@ -86,35 +87,69 @@ function Benchmark({ s, focus }: { s: State; focus: Focus }) {
   )
 }
 
+function adaptation(s: State, focus: Focus) {
+  const { latest } = comparison([...s.p.trialDays, ...s.p.days], focus.exercise)
+  return latest ? Math.min(100, (100 * latest.count) / latest.target) : 0
+}
 export function Rivals({ s, go, save }: Props) {
   const focus = focusFor(s.companion.rival)
   const { ink, edge } = useTheme()
   return (
     <>
+      <Status s={s} go={go} compact />
+      <Label size={13} color={ink}>
+        • [ Rivals // Character pathway ]
+      </Label>
       {focus ? (
-        <Card style={{ borderColor: edge }}>
-          <View style={row}>
-            <Crosshair color={ink} size={17} />
-            <Label color={ink}>Active rival · Past self</Label>
-          </View>
-          <Head size={23}>{focus.name}</Head>
-          <Benchmark s={s} focus={focus} />
-          <Note>
-            {s.plan.rest || s.day.recovery ? 'Recovery day. Your baseline will wait.' : focus.cue}
-          </Note>
-          <View style={{ ...between, ...line }}>
-            <Tap on={() => go('Guide/' + focus.id)}>
-              <T color={ink} bold size={14}>
-                View focus
-              </T>
-            </Tap>
-            <Tap on={() => save('rival', { rival: null })}>
-              <T size={14} color={gray}>
-                Remove rival
-              </T>
-            </Tap>
-          </View>
-        </Card>
+        <>
+          <Window title={'Selected rival: ' + guide[focus.id].name}>
+            <View style={row}>
+              <Metric name="Height" value={guide[focus.id].height ?? '—'} />
+              <Metric name="Weight" value={guide[focus.id].weight ?? '—'} />
+              <Metric name="Practice" value={focus.exercise} />
+            </View>
+            <Label>
+              [ {focus.name} • {focus.voice} ]
+            </Label>
+          </Window>
+          <MuscleMap key={focus.id} areas={guide[focus.id].areas} />
+          <Window title="Companion">
+            {s.companion.frequency === 'Off' ? (
+              <Note>Messages off • {focus.opening}</Note>
+            ) : (
+              <MessageBox s={s} />
+            )}
+            <Label>Personality intensity</Label>
+            <Sections
+              items={intensities}
+              value={s.companion.intensity}
+              set={(intensity) => save('companion', { intensity, frequency: s.companion.frequency })}
+            />
+            <Item name="System coaching" right={s.companion.frequency} on={() => go('Coaching')} />
+          </Window>
+          <Card style={{ borderColor: edge }}>
+            <Label color={ink}>
+              Adaptation • {Math.floor(adaptation(s, focus))}% of last verified target
+            </Label>
+            <Bar value={adaptation(s, focus)} />
+            <Benchmark s={s} focus={focus} />
+            <Note>
+              {s.plan.rest || s.day.recovery ? 'Recovery day. Your baseline will wait.' : focus.cue}
+            </Note>
+            <View style={{ ...between, ...line }}>
+              <Tap on={() => go('Guide/' + focus.id)}>
+                <T color={ink} bold size={14}>
+                  View focus
+                </T>
+              </Tap>
+              <Tap on={() => save('rival', { rival: null })}>
+                <T size={14} color={gray}>
+                  Remove rival
+                </T>
+              </Tap>
+            </View>
+          </Card>
+        </>
       ) : (
         <View style={{ gap: 5 }}>
           <Head size={24}>Choose your focus</Head>
@@ -148,12 +183,14 @@ export function Rivals({ s, go, save }: Props) {
           )
         })}
       </Card>
-      <Item
-        name="System coaching"
-        on={() => go('Coaching')}
-        right={s.companion.frequency}
-        icon={<SlidersHorizontal size={17} color={ink} />}
-      />
+      {!focus && (
+        <Item
+          name="System coaching"
+          on={() => go('Coaching')}
+          right={s.companion.frequency}
+          icon={<SlidersHorizontal size={17} color={ink} />}
+        />
+      )}
     </>
   )
 }

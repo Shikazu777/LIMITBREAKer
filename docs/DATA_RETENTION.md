@@ -9,3 +9,5 @@ There is no automated backup or research corpus. SQLite pages, logs, exported co
 Private companion settings are included in account exports. Enabling messages keeps at most five recent messages per profile. Changing focus or choosing Off clears the conversation history. Deletion and trial purge remove the settings row. The usual limits on cached and exported copies apply. An optional locally configured Ollama installation has its own logging policy. Review it before using personal data.
 
 The profile stores up to 16 private alerts independently of coaching preferences. Opening the inbox while connected marks them read. Profile removal also clears these alerts and any optional walking distances.
+
+Rate limiting stores scoped hashes of the socket address or normalized email with a one-minute expiry. Maintenance removes expired buckets. Optional provider mail transmits the recipient address, verification code and purpose to Resend. Provider retention must be reviewed before enabling it. Sign out other devices revokes other server tokens but cannot remove disconnected copies remotely.

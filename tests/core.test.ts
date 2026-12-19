@@ -540,7 +540,14 @@ test('nutrition catalog scales household portions and separates observation from
   assert.deepEqual(scaleFood(dal, 150), { kcal: 174, protein: 14, carbs: 30, fat: 2 })
   const s = setup(),
     p = player()
-  play(s, 'a', p, 'meal', { day: 1, name: 'Khichdi', portion: '220', kcal: 268, protein: 9, carbs: 46, fat: 4 }, now)
+  play(
+    s,
+    'a',
+    p,
+    'meal',
+    { day: 1, name: 'Khichdi', portion: '220', kcal: 268, protein: 9, carbs: 46, fat: 4 },
+    now,
+  )
   assert.equal(p.days[0].meals[0].carbs, 46)
   assert.equal(mealInsights(p.days, 1, null).observing, true)
   assert.match(mealInsights(p.days, 1, null).suggestion, /Observation week/)
@@ -561,4 +568,30 @@ test('weekly boss ready signal fires once when readiness and completion cross 75
   const readySignals = (p.signals ?? []).filter((x) => x.title === 'Weekly boss ready')
   assert.equal(readySignals.length, 1)
   assert.equal(readySignals[0].route, 'Story')
+})
+
+test('encounter countdown follows local midnight over the spring DST change', () => {
+  const s = setup(),
+    p = player()
+  p.start = Date.parse('2026-03-02T05:00:00Z')
+  p.profile.zone = 'America/New_York'
+  const result = view(s, 'a', p, p.start)
+  assert.equal(result.battles[0].remainingHours, 167)
+  assert.equal(result.stats.combatPower, 10 * result.stats.skills.reduce((n, v) => n + v.level, 0))
+  assert.equal(view(s, 'a', p, p.start + 167 * 3600000).battles[0].remainingHours, 0)
+})
+test('guided logs respect pain and leave verified progression unchanged', () => {
+  const p = player(),
+    s = setup()
+  const initial = stats(p)
+  play(s, 'a', p, 'practice', { day: 1, exercise: 'Bird dog', count: 4, effort: 'Pain' }, now)
+  assert.equal(stats(p).xp, initial.xp)
+  assert.deepEqual(stats(p).skills, initial.skills)
+  assert.equal(p.days[0].sessions.length, 0)
+  assert.equal(plan(p, 1).rest, true)
+  assert.equal(plan(p, 2).rest, true)
+  assert.throws(
+    () => play(s, 'a', p, 'practice', { day: 1, exercise: 'Bird dog', count: 4, effort: 'Easy' }, now),
+    /Recovery/,
+  )
 })

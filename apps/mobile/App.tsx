@@ -1,16 +1,17 @@
+import { Header, RecoveryStrip, Transmissions, Status } from './Hud'
+import { Grid, Wash } from './Glass'
+import { hud } from './theme'
 import { useFonts } from 'expo-font'
-import { Theme, themeFor, useTheme, radius, surface, body, display, mono, monoBold } from './theme'
-import { Brand, Head, Label, Reveal, Sections } from './ui'
+import { Theme, useTheme, radius, body, display, mono, monoBold } from './theme'
+import { Head, Label, Reveal, Sections } from './ui'
 import { Progression } from './Progression'
 import { Pulse } from './System'
 import type { Signal } from '../../packages/rules'
 import { Rivals, Reference, Coaching, MessageBox } from './Character'
-import { ChartNoAxesCombined, Crosshair, Wallet } from 'lucide-react-native'
+import { Box, Crosshair, Wallet } from 'lucide-react-native'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   View,
-  Modal,
-  Pressable,
   ScrollView,
   StatusBar,
   ActivityIndicator,
@@ -20,7 +21,7 @@ import {
   AppState,
 } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { House, Dumbbell, UserRound, ChevronLeft, X } from 'lucide-react-native'
+import { House, Dumbbell, ChevronLeft, X } from 'lucide-react-native'
 import { T, Title, Note, Btn, Card, Tap, white, gray, black, border, between, row, center } from './ui'
 import { api, sync, update, Offline, type State, type Props } from './client'
 import { token, vault } from './device'
@@ -202,15 +203,12 @@ function Screen(props: Props & { route: string }) {
         {route === 'Rank' ? <Rankings {...props} /> : <Progression {...props} />}
       </>
     )
-  if (route === 'Story' || route === 'Rewards')
+  if (route === 'Story')
     return (
       <>
-        <Sections
-          items={['WEEKLY BOSS', 'CASHBACK']}
-          value={route === 'Story' ? 'WEEKLY BOSS' : 'CASHBACK'}
-          set={(x) => go(x === 'WEEKLY BOSS' ? 'Story' : 'Rewards')}
-        />
-        {route === 'Story' ? <Story {...props} /> : <Rewards {...props} />}
+        <Status s={s} go={go} />
+        <Story {...props} />
+        <Rewards {...props} />
       </>
     )
   const Component = screens[route]
@@ -231,7 +229,7 @@ function Shell() {
     [error, E] = useState(''),
     [offline, F] = useState(false)
   const tab = currentTab(route)
-  const theme = themeFor(s?.history[0]?.rank)
+  const theme = hud
   const { accent, ink } = theme
   const stack = useRef<string[]>([])
   const lock = useRef(false),
@@ -268,6 +266,9 @@ function Shell() {
     } catch (e: any) {
       E(e.message)
       if (e.message === 'Sign in again.') {
+        setCapturing(false)
+        setDrawer(false)
+        R('Home')
         S(undefined)
         O(false)
       }
@@ -305,7 +306,14 @@ function Shell() {
     } catch (e) {
       if (e instanceof Offline) {
         const cache = await vault('state')
-        if (cache?.estimate?.breakdown && cache.companion && 'rival' in cache.companion) {
+        if (
+          cache?.estimate?.breakdown &&
+          cache.companion &&
+          'rival' in cache.companion &&
+          Number.isFinite(cache.stats?.combatPower) &&
+          Date.now() >= cache.now - 300000 &&
+          Date.now() - cache.now < 86400000
+        ) {
           accept(cache)
           F(true)
           return
@@ -391,6 +399,7 @@ function Shell() {
         style={{ flex: 1, backgroundColor: black, width: '100%', maxWidth: 510, alignSelf: 'center' }}
       >
         <StatusBar barStyle="light-content" />
+        <Grid />
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -398,61 +407,7 @@ function Shell() {
           {s &&
             !capturing &&
             (tabs.includes(tab) ? (
-              <View
-                style={{
-                  ...between,
-                  borderBottomWidth: 1,
-                  borderColor: border,
-                  paddingLeft: 15,
-                  paddingRight: 8,
-                  minHeight: 54,
-                }}
-              >
-                <Tap label="Dashboard" on={() => go('Home')}>
-                  <Brand />
-                </Tap>
-                <View style={{ ...row, gap: 4 }}>
-                  <Tap
-                    label="Notifications"
-                    style={{ ...center, minWidth: 52 }}
-                    on={() => go('Reminders')}
-                  >
-                    <View
-                      style={{
-                        ...center,
-                        borderColor: border,
-                        borderWidth: 1,
-                        borderRadius: radius.chip,
-                        backgroundColor: surface,
-                        width: 48,
-                        height: 34,
-                      }}
-                    >
-                      <Label color={ink} size={12} strong>
-                        [ ! ]
-                      </Label>
-                    </View>
-                    {s.p.signals?.some((m) => !m.read) && (
-                      <View
-                        style={{
-                          position: 'absolute',
-                          width: 9,
-                          height: 9,
-                          borderRadius: radius.pill,
-                          top: 6,
-                          right: 1,
-                          backgroundColor: ink,
-                          borderWidth: 1,
-                          borderColor: black,
-                        }}
-                      />
-                    )}
-                  </Tap>
-                  <Tap label="Player profile" style={{ ...center, width: 44 }} on={() => go('Profile')}>
-                    <UserRound color={white} size={21} />
-                  </Tap>
-                </View>
-              </View>
+              <Header s={s} go={go} />
             ) : (
               <View
                 style={{
@@ -500,7 +455,7 @@ function Shell() {
             ref={scroll}
             style={{ flex: 1 }}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 30, paddingTop: 13, gap: 12 }}
+            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 16, gap: 16 }}
             keyboardShouldPersistTaps="handled"
           >
             {loading ? (
@@ -547,18 +502,21 @@ function Shell() {
           {busy && (
             <ActivityIndicator color={accent} style={{ position: 'absolute', top: 5, right: 5 }} />
           )}
+          {s && !capturing && (route === 'Home' || route === 'Rivals') && (
+            <RecoveryStrip s={s} go={go} />
+          )}
           {s && !capturing && tabs.includes(tab) && (
             <View
               style={{
                 borderTopWidth: 1,
                 borderColor: border,
                 paddingTop: 0,
-                paddingBottom: 4,
-                backgroundColor: black,
+                paddingBottom: 1,
+                backgroundColor: '#0a141e',
               }}
             >
               <View style={{ ...row, gap: 0 }}>
-                {[House, Dumbbell, ChartNoAxesCombined, Crosshair, Wallet].map((Icon, i) => {
+                {[House, Dumbbell, Box, Crosshair, Wallet].map((Icon, i) => {
                   const x = tabs[i],
                     color = x === tab ? ink : gray
                   return (
@@ -570,12 +528,16 @@ function Shell() {
                         flex: 1,
                         ...center,
                         gap: 4,
-                        minHeight: 53,
-                        borderRadius: radius.control,
+                        minHeight: 59,
+                        borderTopWidth: 2,
+                        borderTopColor: tab === x ? accent : 'transparent',
                       }}
                       on={() => go(x)}
                     >
-                      <Icon color={x === tab ? accent : gray} size={20} strokeWidth={1.9} />
+                      {tab === x && <Wash from="#153649" to="#0a131d" />}
+                      <View>
+                        <Icon color={x === tab ? accent : gray} size={22} strokeWidth={1.9} />
+                      </View>
                       <Label color={color} size={10} strong={tab === x}>
                         {names[i]}
                       </Label>
@@ -591,46 +553,14 @@ function Shell() {
             </View>
           )}
           {s && drawer && (
-            <Modal visible transparent animationType="none" onRequestClose={() => setDrawer(false)}>
-              <View style={{ flex: 1, backgroundColor: '#000A', alignItems: 'flex-end' }}>
-                <Pressable
-                  accessibilityLabel="Close alert drawer"
-                  style={{ position: 'absolute', inset: 0 }}
-                  onPress={() => setDrawer(false)}
-                />
-                <SafeAreaView
-                  style={{
-                    backgroundColor: black,
-                    width: '92%',
-                    maxWidth: 435,
-                    height: '100%',
-                    borderTopLeftRadius: radius.window,
-                    borderBottomLeftRadius: radius.window,
-                    borderLeftWidth: 1,
-                    borderColor: theme.edge,
-                  }}
-                >
-                  <View style={{ ...between, paddingHorizontal: 16, paddingVertical: 8 }}>
-                    <Head color={ink} size={17} style={{ letterSpacing: 1.1 }}>
-                      [ ! ] SYSTEM ALERTS
-                    </Head>
-                    <Tap
-                      label="Close alerts"
-                      on={() => setDrawer(false)}
-                      style={{ width: 44, ...center }}
-                    >
-                      <X size={20} color={white} />
-                    </Tap>
-                  </View>
-                  <ScrollView contentContainerStyle={{ padding: 16 }}>
-                    <Reveal>
-                      {!!error && <Note>{error}</Note>}
-                      <Reminders s={s} go={go} run={run} save={save} />
-                    </Reveal>
-                  </ScrollView>
-                </SafeAreaView>
-              </View>
-            </Modal>
+            <Transmissions
+              s={s}
+              go={go}
+              run={run}
+              save={save}
+              error={error}
+              close={() => setDrawer(false)}
+            />
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>

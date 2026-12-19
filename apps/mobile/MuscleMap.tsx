@@ -5,20 +5,32 @@ import Svg, { Path, Line, Defs, LinearGradient, Stop, Rect } from 'react-native-
 import { bodyFront } from 'react-native-body-highlighter/dist/assets/bodyFront'
 import { bodyBack } from 'react-native-body-highlighter/dist/assets/bodyBack'
 import type { Slug } from 'react-native-body-highlighter'
-import { Card, Tap, Label, Head, Note, T, between, row, useTheme, border, gray } from './ui'
+import { Card, Tap, Label, Head, Note, between, row, useTheme, gray } from './ui'
 import { regions, type Region } from './guide'
 export function MuscleMap({ areas }: { areas: Region[] }) {
   const [selected, select] = useState(areas[0])
-  const { ink, accent, tint, edge } = useTheme()
+  const { ink, accent, edge } = useTheme()
   const { width } = useWindowDimensions()
-  const size = Math.min(134, (width - 86) / 2)
+  const size = Math.min(138, (width - 70) * 0.4)
+  const appearsBehind = (area: Region) => !bodyFront.some((p) => p.slug === area)
+  const [back, B] = useState(appearsBehind(areas[0]))
+  function show(a: Region) {
+    select(a)
+    B(appearsBehind(a))
+  }
   const [label, movement, tip] = regions[selected]
   const isArea = (slug?: Slug): slug is Region => areas.includes(slug as Region)
   return (
-    <Card style={{ backgroundColor: '#0C1016', borderColor: edge, gap: 8 }}>
+    <Card style={{ backgroundColor: '#06101ac9', borderColor: edge, gap: 8 }}>
       <View style={between}>
         <Label color={ink}>Muscle X-ray</Label>
-        <Label>Training focus</Label>
+        <View style={row}>
+          {['Front', 'Back view'].map((x, i) => (
+            <Tap label={x} key={x} on={() => B(!!i)} selected={back === !!i}>
+              <Label color={back === !!i ? ink : gray}>{x}</Label>
+            </Tap>
+          ))}
+        </View>
       </View>
       <View style={{ ...row, justifyContent: 'space-evenly', paddingVertical: 4 }}>
         <View
@@ -54,53 +66,60 @@ export function MuscleMap({ areas }: { areas: Region[] }) {
             />
           </Svg>
         </View>
-        {[bodyFront, bodyBack].map((parts, i) => (
-          <Svg
-            key={i}
-            width={size}
-            height={size * 2}
-            viewBox={i ? '724 0 724 1448' : '0 0 724 1448'}
-            accessibilityLabel={i ? 'Posterior muscle groups' : 'Anterior muscle groups'}
-          >
-            {parts.map(({ path, slug }) => {
-              const highlight = isArea(slug),
-                chosen = selected === slug
-              return Object.values(path ?? {})
-                .flat()
-                .map((d, j) => (
-                  <Path
-                    key={slug! + j}
-                    d={d}
-                    onPress={highlight ? () => select(slug) : undefined}
-                    fill={chosen ? ink : highlight ? accent : '#24313F'}
-                    stroke={chosen ? '#ECFFF9' : highlight ? ink : '#607284'}
-                    strokeWidth={chosen ? 3.5 : 2}
-                    fillOpacity={chosen ? 1 : highlight ? 0.65 : 0.6}
-                  />
-                ))
-            })}
-          </Svg>
-        ))}
-      </View>
-      <View style={{ ...row, flexWrap: 'wrap', gap: 5 }}>
-        {areas.map((a) => (
-          <Tap
-            key={a}
-            on={() => select(a)}
-            selected={selected === a}
-            style={{
-              paddingHorizontal: 10,
-              borderRadius: radius.chip,
-              borderWidth: 1,
-              borderColor: selected === a ? accent : border,
-              backgroundColor: selected === a ? tint : 'transparent',
-            }}
-          >
-            <T bold size={13} color={selected === a ? ink : gray}>
-              {regions[a][0]}
-            </T>
-          </Tap>
-        ))}
+        <View style={{ flex: 1, gap: 18, alignItems: 'flex-end' }}>
+          {areas
+            .filter((_, i) => i % 2 === 0)
+            .map((a) => (
+              <Tap key={a} on={() => show(a)} style={{ alignItems: 'flex-end', gap: 4 }}>
+                <Label size={10} style={{ textAlign: 'right' }} color={a === selected ? ink : '#cce9fa'}>
+                  {regions[a][0]}
+                </Label>
+                <View style={{ width: 34, height: 1, backgroundColor: accent }} />
+              </Tap>
+            ))}
+        </View>
+        {[bodyFront, bodyBack].map(
+          (parts, i) =>
+            back === !!i && (
+              <Svg
+                key={i}
+                width={size}
+                height={size * 2}
+                viewBox={i ? '724 0 724 1448' : '0 0 724 1448'}
+                accessibilityLabel={i ? 'Posterior muscle groups' : 'Anterior muscle groups'}
+              >
+                {parts.map(({ path, slug }) => {
+                  const highlight = isArea(slug),
+                    chosen = selected === slug
+                  return Object.values(path ?? {})
+                    .flat()
+                    .map((d, j) => (
+                      <Path
+                        key={slug! + j}
+                        d={d}
+                        onPress={highlight ? () => select(slug) : undefined}
+                        fill={chosen ? ink : highlight ? accent : '#15405a'}
+                        stroke={chosen ? '#ECFFF9' : highlight ? ink : '#4ba6c6'}
+                        strokeWidth={chosen ? 4 : 2.8}
+                        fillOpacity={chosen ? 1 : highlight ? 0.65 : 0.6}
+                      />
+                    ))
+                })}
+              </Svg>
+            ),
+        )}
+        <View style={{ flex: 1, gap: 18 }}>
+          {areas
+            .filter((_, i) => i % 2 === 1)
+            .map((a) => (
+              <Tap key={a} on={() => show(a)} style={{ gap: 4 }}>
+                <Label size={10} color={a === selected ? ink : '#cce9fa'}>
+                  {regions[a][0]}
+                </Label>
+                <View style={{ width: 34, height: 1, backgroundColor: accent }} />
+              </Tap>
+            ))}
+        </View>
       </View>
       <Head size={17}>
         {label} · {movement}

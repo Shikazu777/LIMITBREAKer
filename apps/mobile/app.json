@@ -16,7 +16,11 @@
       }
     },
     "android": {
-      "package": "app.limitbreak.dev"
+      "package": "app.limitbreak.dev",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive.png",
+        "backgroundColor": "#060e17"
+      }
     },
     "plugins": [
       "expo-secure-store",
@@ -38,6 +42,15 @@
       ],
       "./withPose.js",
       "expo-font"
-    ]
+    ],
+    "icon": "./assets/icon.png",
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "splash": {
+      "image": "./assets/mark.png",
+      "backgroundColor": "#060e17",
+      "resizeMode": "contain"
+    }
   }
 }

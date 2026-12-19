@@ -1,3 +1,4 @@
+import type { PracticeName } from './practice.ts'
 import { factors, readiness } from './scoring.ts'
 import { progression, type Receipt } from './progression.ts'
 import type { Exercise } from './pose.ts'
@@ -94,6 +95,7 @@ export type Session = {
   duration: number
 }
 export type Day = {
+  practice?: { exercise: PracticeName; count: number; at: number; effort: string }[]
   walkMetres?: number
   doneAt?: Record<number, number>
   practiced?: number[]
@@ -164,11 +166,13 @@ export function plan(p: Player, n: number) {
   const rest =
     today?.review === 'Pain' ||
     today?.review === 'Unwell' ||
+    today?.practice?.some((s) => s.effort === 'Pain') ||
     today?.sessions.some((s) => s.effort === 'Pain') ||
     p.profile.limited ||
     n % 7 === 0 ||
     last?.review === 'Pain' ||
     last?.review === 'Unwell' ||
+    last?.practice?.some((s) => s.effort === 'Pain') ||
     last?.sessions.some((s) => s.effort === 'Pain')
   const rotations: Record<string, Exercise[]> = {
     Shadow: ['Squat', 'Plank', 'Push-up'],
@@ -236,8 +240,8 @@ export function cutoff(now: number, offset = 0) {
     13,
   )
 }
-export const tier = (score: number) =>
-  classes[[250, 400, 550, 700, 850, 900, 950, 1001].findIndex((v) => score < v)]
+export const tierBounds = [250, 400, 550, 700, 850, 900, 950, 1001]
+export const tier = (score: number) => classes[tierBounds.findIndex((v) => score < v)]
 export function assess(p: Player, from: number, to: number) {
   const days = [...p.trialDays, ...p.days].map((d) => ({
     ...d,

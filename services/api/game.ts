@@ -1,9 +1,11 @@
+import { canTrain, practice } from '../../packages/practice.ts'
 import { walkReferenceMetres } from '../../packages/scoring.ts'
 import { definitions, lessons } from '../../packages/progression.ts'
 import { randomUUID } from 'node:crypto'
 import { Counter, exercises, type Sample } from '../../packages/pose.ts'
 import {
   stats,
+  calendar,
   plan,
   life,
   assess,
@@ -70,7 +72,7 @@ function blank(n: number, at: number): Day {
 }
 // A missed week consumes one distinct later success. Match the latest misses
 // first so no credit can be reused, even when earlier weeks are claimed last.
-function encounters(p: Player, n: number) {
+function encounters(p: Player, n: number, now: number) {
   const size = Math.min(p.paid === null ? 3 : 26, Math.ceil(n / 7))
   const weeks = Array.from({ length: size }, (_, i) => battle(p, i))
   const closed = (i: number) => n > i * 7 + weeks[i].length
@@ -83,7 +85,21 @@ function encounters(p: Player, n: number) {
     }
     return true
   }
-  return weeks.map((v, i) => ({ ...v, available: closed(i) && !v.won && (v.ready || rematch(i)) }))
+  // Locate the first whole-hour offset past the boundary of the next local campaign week, including DST transitions.
+  const current = weeks.at(-1)!
+  const until = calendar(now, p.profile.zone) + current.week * 7 + current.length + 1 - n
+  let lo = 0,
+    hi = 9 * 24
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2)
+    if (calendar(now + mid * 3600000, p.profile.zone) < until) lo = mid
+    else hi = mid
+  }
+  return weeks.map((v, i) => ({
+    ...v,
+    remainingHours: closed(i) ? 0 : hi,
+    available: closed(i) && !v.won && (v.ready || rematch(i)),
+  }))
 }
 export function view(s: Store, id: string, p: Player, now: number) {
   const { n, active, phase } = life(p, now),
@@ -98,7 +114,7 @@ export function view(s: Store, id: string, p: Player, now: number) {
     500 *
     rewards.filter((e) => e.at >= cutoff(now) && e.source === 'Budget' && e.ref.startsWith('Week '))
       .length
-  const battles = encounters(p, n)
+  const battles = encounters(p, n, now)
   return {
     p,
     n,
@@ -147,7 +163,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
   const program = p.paid === null ? 'trial' : 'season'
   if (action === 'battle') {
     const w = num(b.week, p.paid === null ? 2 : 25)
-    const encounter = encounters(p, n)[w]
+    const encounter = encounters(p, n, now)[w]
     guard(encounter?.available, 'Finish the week and meet both thresholds or earn a later rematch.')
     p.wins.push(w)
     s.earn(id, program, 'Week ' + (w + 1), budget(n, w), now)
@@ -172,12 +188,18 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       d.doneAt[i] = now
     }
   }
-  if (action === 'walk') {
+  if (action === 'practice') {
+    guard(canTrain(target.rest, d), 'Recovery day or session limit reached.')
+    const entry = practice.find(([name]) => name === b.exercise)
+    guard(entry && ['Easy', 'Steady', 'Hard', 'Pain'].includes(b.effort))
+    d.practice ??= []
+    d.practice.push({ exercise: entry[0], count: num(b.count, 3600, 1), at: now, effort: b.effort })
+  } else if (action === 'walk') {
     guard(!d.recovery && !target.rest, 'Recovery day. Use the adapted quest.')
     d.walkMetres = num(b.metres, 100000, 0)
     if (d.walkMetres >= walkReferenceMetres) done(4)
   } else if (action === 'meal') {
-    guard(Number(b.portion) > 0 && Number(b.portion) <= 10000, 'Enter grams between 1 and 10000.')
+    guard(Number(b.portion) >= 1 && Number(b.portion) <= 10000, 'Enter grams between 1 and 10000.')
     const meal = {
       name: str(b.name),
       kcal: num(b.kcal, 10000),
@@ -189,6 +211,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       at: now,
     }
     const prev = d.meals.find((m) => m.id === b.edit)
+    guard(!b.edit || prev, 'Meal no longer exists.')
     if (prev) Object.assign(prev, { ...meal, id: prev.id, at: prev.at })
     else {
       guard(d.meals.length < 30)
@@ -215,7 +238,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     done(i)
   } else if (action === 'manual' || action === 'finish') {
     guard(exercises.includes(b.exercise) && ['Easy', 'Steady', 'Hard', 'Pain'].includes(b.effort))
-    guard(!target.rest && !d.recovery && d.sessions.length < 8, 'Recovery day or session limit reached.')
+    guard(canTrain(target.rest, d), 'Recovery day or session limit reached.')
     const exercise = b.exercise as keyof typeof target.targets
     let count = 0,
       quality = 0,

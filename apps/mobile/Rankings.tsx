@@ -1,6 +1,7 @@
+import { rankText, standing } from './Hud'
 import React, { useEffect, useState } from 'react'
 import { View, useWindowDimensions } from 'react-native'
-import { ChevronRight, ChevronDown, Crown, CalendarDays, Info } from 'lucide-react-native'
+import { Crown, Info } from 'lucide-react-native'
 import { classes, cutoff } from '../../packages/rules'
 import { definitions } from '../../packages/progression'
 import { api, type Props } from './client'
@@ -14,7 +15,6 @@ import {
   Head,
   Label,
   Note,
-  RankBadge,
   Window,
   Reveal,
   T,
@@ -68,8 +68,8 @@ function Leader({
       style={{
         padding: 0,
         gap: 0,
-        borderColor: open ? accent : border,
-        backgroundColor: r.me ? tint : surface,
+        borderColor: open || r.me ? accent : border,
+        backgroundColor: r.me ? tint : '#152838',
       }}
     >
       <Tap
@@ -78,28 +78,26 @@ function Leader({
         expanded={open}
         style={{ ...row, gap: 6, paddingHorizontal: 9, minHeight: 55, paddingVertical: 6 }}
       >
-        <View style={{ ...center, width: 25 }}>
-          {!!crown && <Crown size={15} fill={crown} color={crown} />}
-          <T bold size={12}>
-            #{r.position}
-          </T>
-        </View>
-        {!small && <Avatar index={r.avatar} size={32} />}
+        <Label size={small ? 11 : 13} color={crown ?? (r.me ? ink : gray)} strong>
+          [ #{r.position} ]
+        </Label>
+        {!!crown && !small && <Crown size={14} color={crown} fill={crown} />}
         <View style={{ flex: 1 }}>
-          <T bold size={14}>
-            {r.me ? 'You' : r.name}
-          </T>
-          <Label size={10} color={ink}>
-            {rank}-class {r.move ? (r.move > 0 ? '↑ ' : '↓ ') + Math.abs(r.move) : ''}
+          <Label strong size={small ? 11 : 13} color={white}>
+            {r.name}
           </Label>
+          {!!r.move && (
+            <Label size={10}>
+              {r.move > 0 ? '↑' : '↓'} {Math.abs(r.move)}
+            </Label>
+          )}
         </View>
-        <Head size={17} style={{ width: 44, textAlign: 'center' }} color={ink}>
-          {r.score}
-        </Head>
-        <T style={{ width: small ? 48 : 65, textAlign: 'center' }} size={14}>
-          {r.consistency}%
-        </T>
-        {open ? <ChevronDown color={white} size={16} /> : <ChevronRight size={16} color={gray} />}
+        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          <Label strong size={12} color={white}>
+            {r.score} / 1000
+          </Label>
+          <Label size={9}>Consistency: {r.consistency}%</Label>
+        </View>
       </Tap>
       {open && (
         <Reveal>
@@ -151,9 +149,8 @@ function Leader({
   )
 }
 export function Rankings({ s, go, run }: Props) {
-  const { accent, edge, ink, tint } = useTheme()
-  const width = useWindowDimensions().width
-  const compact = width < 408
+  const { accent, ink, tint } = useTheme()
+
   const own = s.history[0],
     placed = own?.listed === 1 && own.position
   const [rank, R] = useState<string>(own?.rank ?? 'E'),
@@ -193,60 +190,40 @@ export function Rankings({ s, go, run }: Props) {
   const period = at ?? data?.runs[0] ?? cutoff(s.now)
   return (
     <>
-      <Window title="Monthly score" aside={<Label>Provisional</Label>}>
-        <Head size={26} color={ink}>
-          {s.estimate.score} / 1,000
-        </Head>
-        {s.estimate.breakdown.map((f) => (
-          <View key={f.name} style={row}>
-            <T size={14} style={{ width: 90 }}>
-              {f.name}
-            </T>
-            <View style={{ flex: 1 }}>
-              <Bar value={(100 * f.points) / f.max} />
-            </View>
-            <Label style={{ width: 74, textAlign: 'right' }}>
-              {f.points} / {f.max}
+      <Window title={'My ranking • ' + (s.p.profile.public ? 'Public' : 'Private') + ' profile'}>
+        <View style={between}>
+          <Head size={20} style={{ flex: 1, textTransform: 'uppercase' }}>
+            {s.p.profile.name}
+          </Head>
+          <View
+            style={{
+              ...center,
+              padding: 6,
+              borderWidth: 1,
+              borderRadius: 6,
+              borderColor: accent,
+              backgroundColor: tint,
+              gap: 2,
+            }}
+          >
+            <Label color={ink} size={12} strong>
+              {rankText(s)}
             </Label>
+            <Label size={10}>{standing(s)}</Label>
           </View>
-        ))}
-      </Window>
-      <Card style={{ gap: 7, borderColor: edge, paddingVertical: 10 }}>
-        <View style={row}>
-          <RankBadge rank={own?.rank ?? '–'} size={71} />
-          <View style={{ flex: 1 }}>
-            <Label>{own ? 'Current rank' : 'Provisional'}</Label>
-            <Head size={25}>{placed ? '#' + own.position : 'Unplaced'}</Head>
-            <Note>
-              {placed
-                ? 'Of ' + own.population + ' ' + own.rank + '-class players'
-                : own
-                  ? 'Private assessment'
-                  : 'Awaiting assessment'}
-            </Note>
-          </View>
-          {placed && (
-            <View style={center}>
-              <Label color={ink}>Top</Label>
-              <Head color={ink}>{Math.ceil((100 * own.position) / own.population)}%</Head>
-            </View>
-          )}
         </View>
-        <Tap on={() => go('Assessment')} style={{ ...row, ...line, paddingTop: 7, minHeight: 44 }}>
-          <CalendarDays size={15} color={ink} />
-          <T size={13} style={{ flex: 1 }}>
-            Next reassessment
-          </T>
-          <T size={13} bold>
-            {new Date(s.next).toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: 'long',
-              timeZone: 'UTC',
-            })}
-          </T>
-          <ChevronRight size={15} color={gray} />
+        <View style={{ ...between, ...line, paddingTop: 8, flexWrap: 'wrap' }}>
+          <Label size={10}>Score: {own?.score ?? '—'} / 1000</Label>
+          <Label size={10}>
+            Consistency: {own ? own.consistency + '%' : '—'} • CP {s.stats.combatPower}
+          </Label>
+        </View>
+        <Bar value={(own?.score ?? 0) / 10} />
+        <Tap label="Assessment rules" on={() => go('Assessment')} style={{ ...between, minHeight: 32 }}>
+          <Label size={10}>Reassessment: {stamp(s.next)} • Verified training</Label>
+          <Info size={16} color={gray} />
         </Tap>
-      </Card>
+      </Window>
       <View style={{ ...row, flexWrap: 'wrap', gap: 4 }}>
         {classes.map((x) => (
           <Tap
@@ -258,8 +235,7 @@ export function Rankings({ s, go, run }: Props) {
             }}
             style={{
               ...center,
-              flexGrow: 1,
-              flexBasis: compact ? '23%' : '11%',
+              flex: 1,
               borderWidth: 1,
               borderRadius: radius.chip,
               borderColor: rank === x ? accent : border,
@@ -272,27 +248,13 @@ export function Rankings({ s, go, run }: Props) {
           </Tap>
         ))}
       </View>
-      <View style={between}>
-        <View style={{ flex: 1 }}>
-          <Head size={18}>{rank}-CLASS LEADERBOARD</Head>
-          <Label>
-            {data ? data.total + (search ? ' matches' : ' public') : 'Loading'} ·{' '}
-            {stamp(cutoff(period, -1))} – {stamp(period)}
-          </Label>
-        </View>
-        <Tap label="Assessment rules" on={() => go('Assessment')} style={{ ...center, width: 44 }}>
-          <Info size={18} color={gray} />
-        </Tap>
-      </View>
-      <View style={{ gap: 6 }}>
-        <View style={{ ...row, paddingHorizontal: 10, gap: 6 }}>
-          <Label style={{ width: 25, textAlign: 'center' }}>#</Label>
-          <Label style={{ flex: 1 }}>Player</Label>
-          <Label style={{ width: 44, textAlign: 'center' }}>Score</Label>
-          <Label size={9} style={{ width: width < 370 ? 70 : 87, textAlign: 'center' }}>
-            Consistency
-          </Label>
-        </View>
+      <Window
+        title={
+          rank +
+          '-class leaderboard – ' +
+          (data ? data.total.toLocaleString() + (search ? ' matches' : ' players') : '…')
+        }
+      >
         {data?.rows.map((r) => (
           <Leader
             key={r.name}
@@ -317,7 +279,34 @@ export function Rankings({ s, go, run }: Props) {
             <Note>{error || 'Eligible players who opt in appear here on the 13th.'}</Note>
           </Card>
         )}
-      </View>
+        {!!placed &&
+          own.rank === rank &&
+          period === own.at &&
+          data &&
+          !search &&
+          !data.rows.some((r) => r.me) && (
+            <Tap
+              on={() => P(Math.floor((own.position - 1) / 20))}
+              style={{
+                ...between,
+                borderColor: accent,
+                borderWidth: 1,
+                backgroundColor: tint,
+                padding: 9,
+                borderRadius: 6,
+              }}
+            >
+              <Label color={ink}>#{own.position}</Label>
+              <Label color={white} style={{ flex: 1 }}>
+                {s.p.profile.name} (you)
+              </Label>
+              <Label color={white}>{own.score} / 1000</Label>
+            </Tap>
+          )}
+        <Label size={10}>
+          {stamp(cutoff(period, -1))} – {stamp(period)} UTC
+        </Label>
+      </Window>
       <Field
         title="Search public players"
         value={search}
@@ -346,6 +335,24 @@ export function Rankings({ s, go, run }: Props) {
           Next page
         </Btn>
       )}
+      <Window title="Monthly score" aside={<Label>Provisional</Label>}>
+        <Head size={26} color={ink}>
+          {s.estimate.score} / 1,000
+        </Head>
+        {s.estimate.breakdown.map((f) => (
+          <View key={f.name} style={row}>
+            <T size={14} style={{ width: 90 }}>
+              {f.name}
+            </T>
+            <View style={{ flex: 1 }}>
+              <Bar value={(100 * f.points) / f.max} />
+            </View>
+            <Label style={{ width: 74, textAlign: 'right' }}>
+              {f.points} / {f.max}
+            </Label>
+          </View>
+        ))}
+      </Window>
       <Btn ghost on={() => go('Privacy')}>
         Public profile settings
       </Btn>

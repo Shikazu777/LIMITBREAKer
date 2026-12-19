@@ -2,7 +2,13 @@ import React, { useState } from 'react'
 import { View } from 'react-native'
 import { tasks, sessions, type Session } from '../../packages/rules'
 import { exercises } from '../../packages/pose'
-import { foods, foodCategories, scaleFood, mealInsights, type FoodCategory } from '../../packages/nutrition'
+import {
+  foods,
+  foodCategories,
+  scaleFood,
+  mealInsights,
+  type FoodCategory,
+} from '../../packages/nutrition'
 import {
   T,
   Title,
@@ -33,6 +39,12 @@ export function Meals({ s, save }: Props) {
     [carbs, setCarbs] = useState('20'),
     [fat, setFat] = useState('1'),
     [edit, E] = useState('')
+  const [query, search] = useState('')
+  const recent = [...s.p.trialDays, ...s.p.days]
+    .flatMap((d) => d.meals)
+    .reverse()
+    .filter((m, i, list) => list.findIndex((x) => x.name === m.name) === i)
+    .slice(0, 4)
   const selectedFood = foods.find((f) => f.name === name)
   function estimate(x: string, g: string) {
     const f = foods.find((item) => item.name === x)
@@ -46,7 +58,13 @@ export function Meals({ s, save }: Props) {
       setFat(String(scaled.fat))
     }
   }
-  const visibleFoods = foods.filter((f) => cat === 'All' || f.category === cat).map((f) => f.name)
+  const visibleFoods = foods
+    .filter(
+      (f) =>
+        (cat === 'All' || f.category === cat) &&
+        f.name.toLowerCase().includes(query.trim().toLowerCase()),
+    )
+    .map((f) => f.name)
   const totalKcal = s.day.meals.reduce((a, m) => a + m.kcal, 0)
   const totalProtein = s.day.meals.reduce((a, m) => a + m.protein, 0)
   const totalCarbs = s.day.meals.reduce((a, m) => a + (m.carbs ?? 0), 0)
@@ -107,6 +125,25 @@ export function Meals({ s, save }: Props) {
       </Card>
       <Card>
         <Title>{edit ? 'Correct this meal' : 'Log a meal'}</Title>
+        {!edit && !!recent.length && (
+          <>
+            <Label>Repeat a recent meal</Label>
+            <Choices
+              items={recent.map((m) => m.name)}
+              value=""
+              set={(v) => {
+                const m = recent.find((x) => x.name === v)!
+                N(m.name)
+                P(m.portion)
+                K(String(m.kcal))
+                G(String(m.protein))
+                setCarbs(String(m.carbs ?? ''))
+                setFat(String(m.fat ?? ''))
+              }}
+            />
+          </>
+        )}
+        <Field title="Search foods" value={query} set={search} />
         <Choices
           items={['All', ...foodCategories]}
           value={cat}
@@ -162,6 +199,8 @@ export function Meals({ s, save }: Props) {
         </Note>
         <Field title="Calories (kcal)" value={kcal} set={K} number />
         <Field title="Protein (g)" value={protein} set={G} number />
+        <Field title="Carbs (g) · optional" value={carbs} set={setCarbs} number />
+        <Field title="Fat (g) · optional" value={fat} set={setFat} number />
         <Btn
           disabled={!name || !(+portion > 0) || !kcal || !protein}
           on={async () => {
@@ -336,17 +375,24 @@ export function Progress({ s, go }: Props) {
         <Note>Share of verified sets by primary muscle group. This measures participation only.</Note>
       </Card>
       <Title>Training history</Title>
-      {!days.some((d) => d.sessions.length) && <Btn on={() => go('Train')}>Start training</Btn>}
+      {!days.some((d) => d.sessions.length || d.practice?.length) && (
+        <Btn on={() => go('Train')}>Start training</Btn>
+      )}
       {days
         .slice()
         .reverse()
         .map(
           (d) =>
-            d.sessions.length > 0 && (
+            (d.sessions.length > 0 || !!d.practice?.length) && (
               <Card key={d.at} style={{ gap: 5 }}>
                 <Label>
                   {new Date(d.at).toLocaleDateString()} · Day {d.n}
                 </Label>
+                {d.practice?.map((r) => (
+                  <Note key={r.at}>
+                    {r.exercise} × {r.count} · Guided · {r.effort}
+                  </Note>
+                ))}
                 {d.sessions.map((r, i) => (
                   <TrainingRecord key={r.id} r={r} index={i} />
                 ))}

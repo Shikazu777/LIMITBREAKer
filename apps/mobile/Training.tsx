@@ -1,3 +1,7 @@
+import { practice, suggestions, sessionsToday, sessionLimit } from '../../packages/practice'
+import { Corners, glow } from './Glass'
+import { monoBold } from './theme'
+import { Brand, Frame, white, center } from './ui'
 import React, { useState, useRef, useEffect } from 'react'
 import { AppState, View } from 'react-native'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
@@ -62,6 +66,8 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
     [count, C] = useState(''),
     [ticket, K] = useState(''),
     [paused, P] = useState(false),
+    [expired, expire] = useState(false),
+    [movement, choose] = useState<string>(suggestions[s.p.profile.path] ?? practice[0][0]),
     [setup, showSetup] = useState(false),
     [tab, setTab] = useState('Camera'),
     [clock, L] = useState(0)
@@ -75,7 +81,10 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
   const c = counter.current,
     target = s.plan.targets[ex],
     unit = ex === 'Plank' ? 'seconds' : 'reps',
-    limitReached = s.day.sessions.length >= 8
+    limitReached = sessionsToday(s.day) >= sessionLimit
+  useEffect(() => {
+    if (ticket && (s.day.recovery || s.plan.rest)) K('')
+  }, [s.day.recovery, s.plan.rest, ticket])
   useEffect(() => {
     if (!ticket) return
     onCapture?.(true)
@@ -83,7 +92,10 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
       if (a !== 'active') P(true)
     })
     const timer = setInterval(() => {
-      if (Date.now() - started.current > 25 * 60000) P(true)
+      if (Date.now() - started.current > 25 * 60000) {
+        P(true)
+        expire(true)
+      }
     }, 1000)
     return () => {
       onCapture?.(false)
@@ -107,79 +119,114 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
   if (ticket)
     return (
       <>
-        <View style={between}>
-          <Label color={ink} size={13}>
-            [ {paused ? 'Paused' : 'Live CV'} ] {ex}
-          </Label>
-          <Label size={13}>
-            {ex === 'Squat' ? 'Knee' : ex === 'Push-up' ? 'Elbow' : 'Hip'}{' '}
-            {paused || !c.filtered ? '—' : Math.round(c.filtered) + '°'}
+        <View style={{ ...row, justifyContent: 'space-between' }}>
+          <Brand />
+          <Label size={10} style={{ flex: 1, textAlign: 'right' }}>
+            [ Live CV verification ]
           </Label>
         </View>
-        {!paused && (
-          <Tracker
-            receive={(points, aspect) => {
-              const t = Date.now() - started.current
-              if (t - c.last < 80) return
-              const frame = measure(points, ex, t, aspect)
-              frames.current.push(frame)
-              c.feed(frame)
-              L(t)
-            }}
-          />
-        )}
-        <Window
-          title={unit}
-          aside={
-            <Label>
-              {Math.floor(clock / 1000)} s · {c.invalid} partial
+        <View style={between}>
+          <Label style={{ flex: 1 }} color={white} size={13}>
+            [ Exercise: {ex} ]
+          </Label>
+          <Label>
+            [ Target: {target} {unit} ]
+          </Label>
+        </View>
+        <Frame style={{ gap: 8 }}>
+          <View style={between}>
+            <Label color={ink} style={{ flex: 1 }}>
+              {paused ? 'Paused' : c.hint}
             </Label>
-          }
-        >
-          <View style={{ ...between, flexWrap: 'wrap' }}>
-            <Head size={29}>
-              {c.count} / {target} <Label size={12}>TARGET</Label>
-            </Head>
+            <Label>
+              {ex === 'Squat' ? 'Knee' : ex === 'Push-up' ? 'Elbow' : 'Hip'}{' '}
+              {paused || !c.filtered ? '—' : Math.round(c.filtered) + '°'}
+            </Label>
+          </View>
+          {!paused ? (
+            <View>
+              <Tracker
+                receive={(points, aspect) => {
+                  const t = Date.now() - started.current
+                  if (t - c.last < 85 || t > 1500000 || frames.current.length >= 18000) return
+                  const frame = measure(points, ex, t, aspect)
+                  frames.current.push(frame)
+                  c.feed(frame)
+                  L(t)
+                }}
+              />
+              <Corners inset={4} />
+            </View>
+          ) : (
+            <RestTimer />
+          )}
+          <View style={{ ...center, gap: 3 }}>
+            <T size={40} style={{ fontFamily: monoBold, ...glow }} color={ink}>
+              {c.count} / {target}{' '}
+              <Label color={ink} size={17}>
+                {unit}
+              </Label>
+            </T>
             {c.count > target && (
-              <Label size={13} color={ink}>
+              <Label size={15} color={ink}>
                 [ +{c.count - target} EXTRA ]
               </Label>
             )}
+            <Label size={10}>
+              {Math.floor(clock / 1000)} s • {c.invalid} partial •{' '}
+              {paused ? 'Paused' : 'Continuous counting'}
+            </Label>
           </View>
-          <T color={ink}>{paused ? 'Paused' : c.hint}</T>
-          {c.count >= target && <Note>Target complete. Counting continues until you finish.</Note>}
-          {paused && <RestTimer />}
-          <Choices items={['Easy', 'Steady', 'Hard', 'Pain']} value={effort} set={E} />
-          <View style={between}>
-            <Tap on={() => P(!paused)}>
-              <T color={ink}>{paused ? 'Resume' : 'Pause'}</T>
-            </Tap>
-            <Tap on={() => K('')}>
-              <T>Cancel session</T>
-            </Tap>
+        </Frame>
+        <Choices
+          items={['Easy', 'Steady', 'Hard', 'Pain']}
+          value={effort}
+          set={(v) => {
+            E(v)
+            if (v === 'Pain') P(true)
+          }}
+        />
+        <View style={row}>
+          <View style={{ flex: 1 }}>
+            <Btn ghost disabled={expired || effort === 'Pain'} on={() => P(!paused)}>
+              {paused ? 'Resume' : 'Pause'}
+            </Btn>
           </View>
-          <Btn
-            disabled={!clock}
-            on={() => {
-              P(true)
-              save('finish', { exercise: ex, ticket, effort, frames: frames.current }, 'Session summary')
-            }}
-          >
-            Finish session
-          </Btn>
-        </Window>
+          <View style={{ flex: 1.45 }}>
+            <Btn
+              disabled={!clock}
+              on={() => {
+                P(true)
+                save(
+                  'finish',
+                  { exercise: ex, ticket, effort, frames: frames.current },
+                  'Session summary',
+                )
+              }}
+            >
+              Finish session
+            </Btn>
+          </View>
+        </View>
+        {expired && <Note>25-minute capture limit reached. Finish to save your set.</Note>}
+        {effort === 'Pain' && <Note>Stop training now and seek appropriate care.</Note>}
+        <Tap style={center} on={() => K('')}>
+          <T>Cancel session</T>
+        </Tap>
       </>
     )
   return (
     <>
       <View style={between}>
-        <Head size={22}>TRAINING</Head>
+        <Label color={white} size={16} strong>
+          [ TRAINING ]
+        </Label>
         <Label color={ink}>
           Day {s.n} · {s.p.profile.path}
         </Label>
       </View>
       <Choices items={[...exercises]} value={ex} set={(v) => X(v as Exercise)} />
-      <Card>
+      <Frame>
         <View style={between}>
           <Head size={25}>{ex}</Head>
           <Label color={ink}>{ex === s.plan.exercise ? 'Assigned' : 'Alternative'}</Label>
@@ -198,8 +245,15 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
           · Assigned today: {s.plan.exercise}
         </Note>
         <RestTimer />
-      </Card>
-      <Sections items={['Camera', 'Manual log', 'Sets']} value={tab} set={setTab} />
+      </Frame>
+      <Sections
+        items={['Camera', 'Manual log', 'Guided', 'Sets']}
+        value={tab}
+        set={(v) => {
+          setTab(v)
+          C('')
+        }}
+      />
       {tab === 'Camera' && (
         <Card>
           <View style={row}>
@@ -266,6 +320,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
                 started.current = Date.now()
                 L(0)
                 P(false)
+                expire(false)
                 K(r.ticket)
               })
             }
@@ -289,8 +344,50 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
           </Btn>
         </Card>
       )}
+      {tab === 'Guided' && (
+        <Window title="Guided practice">
+          <Note>
+            Optional personal log. No camera verification, XP or cashback. Each log uses one daily
+            session.
+          </Note>
+          <Choices
+            items={practice.map(([name]) => name)}
+            value={movement}
+            set={(name) => {
+              choose(name)
+              C('')
+            }}
+          />
+          <Label color={ink}>{practice.find(([name]) => name === movement)?.[1]}</Label>
+          <T>{practice.find(([name]) => name === movement)?.[2]}</T>
+          <Note>Use a comfortable range. Stop for pain.</Note>
+          <Field title="Practice reps" value={count} set={C} number />
+          <Choices items={['Easy', 'Steady', 'Hard', 'Pain']} value={effort} set={E} />
+          <Btn
+            disabled={limitReached}
+            on={async () => {
+              if (await save('practice', { exercise: movement, count: +count, effort })) {
+                C('')
+                setTab('Sets')
+              }
+            }}
+          >
+            {limitReached ? 'Daily limit reached' : 'Save practice'}
+          </Btn>
+        </Window>
+      )}
       {tab === 'Sets' && (
         <Card>
+          <Title>Guided history</Title>
+          {[...s.p.trialDays, ...s.p.days]
+            .flatMap((d) => d.practice ?? [])
+            .slice(-5)
+            .reverse()
+            .map((x) => (
+              <Note key={x.at}>
+                {new Date(x.at).toLocaleDateString()} · {x.exercise} × {x.count} · {x.effort}
+              </Note>
+            ))}
           <Title>Recent sets</Title>
           {!history.length && <Note>No sets logged for this exercise.</Note>}
           {history

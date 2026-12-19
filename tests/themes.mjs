@@ -1,7 +1,7 @@
 // Browser-only fixtures simulate new official snapshots without altering stored ranks.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { accents } from '../apps/mobile/theme.ts'
+import { accents, cyan } from '../apps/mobile/theme.ts'
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM ?? '/usr/bin/chromium',
   args: ['--no-sandbox'],
@@ -22,13 +22,30 @@ try {
     if (letter !== 'E') await page.reload()
     const home = page.getByRole('button', { name: 'HOME', exact: true })
     await home.waitFor()
-    const color = await home.locator('svg').evaluate((el) => getComputedStyle(el).stroke)
+    const color = await home
+      .locator('svg')
+      .last()
+      .evaluate((el) => getComputedStyle(el).stroke)
     const expected = await page.evaluate((hex) => {
       const mark = document.createElement('span')
       mark.style.color = hex
       return mark.style.color
-    }, accent)
+    }, cyan)
     assert.equal(color, expected)
+    await page.getByRole('button', { name: 'Rank tiers' }).click()
+    const current = page.getByText('CURRENT', { exact: true })
+    await current.waitFor()
+    assert.ok((await current.locator('..').innerText()).includes(letter + '-CLASS'))
+    assert.equal(
+      (
+        await page
+          .locator('#metal' + letter + ' stop')
+          .nth(1)
+          .getAttribute('stop-color')
+      ).toLowerCase(),
+      accent.toLowerCase(),
+    )
+    await page.getByRole('button', { name: '[ CLOSE // CONFIRM ]' }).click()
     if (letter === 'SSS') {
       assert.deepEqual(
         await page.evaluate(async () => {
@@ -41,10 +58,10 @@ try {
         ['JetBrainsBold', 'JetBrainsMedium', 'RajdhaniBold', 'RajdhaniSemiBold'],
       )
       const quest = page.getByRole('button', { name: 'Train Push-up', exact: true })
-      assert.equal(await quest.evaluate((el) => getComputedStyle(el).borderRadius), '13px')
+      assert.equal(await quest.evaluate((el) => getComputedStyle(el).borderRadius), '6px')
       await page.setViewportSize({ width: 320, height: 844 })
       await page.getByRole('button', { name: 'LEDGER', exact: true }).click()
-      const title = page.getByText('[ Weekly boss ]', { exact: true })
+      const title = page.getByText(/Boss raid:/i)
       await title.waitFor()
       assert.ok(
         await title.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1),
@@ -59,7 +76,13 @@ try {
       await page.getByRole('button', { name: 'E', exact: true }).click()
       await page.getByRole('button', { name: 'Player VoidHunter', exact: true }).click()
       await page.getByText('Knowledge', { exact: true }).waitFor()
-      assert.equal(await rankings.locator('svg').evaluate((el) => getComputedStyle(el).stroke), expected)
+      assert.equal(
+        await rankings
+          .locator('svg')
+          .last()
+          .evaluate((el) => getComputedStyle(el).stroke),
+        expected,
+      )
       await page.screenshot({ path: '.dev/theme-fixture.png' })
     }
     console.log(letter, accent, 'passed')

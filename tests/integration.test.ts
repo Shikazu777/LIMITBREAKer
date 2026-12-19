@@ -38,7 +38,14 @@ function squatFrames(reps: number): Sample[] {
 async function startServer(port: number) {
   const child = spawn(process.execPath, ['services/api/server.ts'], {
     cwd: root,
-    env: { ...process.env, NODE_ENV: 'test', PORT: String(port), HOST: '127.0.0.1' },
+    env: {
+      ...process.env,
+      NODE_ENV: 'test',
+      DEMO: '0',
+      ADMIN_ACCESS: '[]',
+      PORT: String(port),
+      HOST: '127.0.0.1',
+    },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   await new Promise<void>((resolve, reject) => {
@@ -88,6 +95,7 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
     const reg = await post('register', { email, password: 'integration-password-1' })
     assert.equal(reg.status, 200)
     assert.equal(reg.data.sent, true)
+    assert.deepEqual(Object.keys(reg.data).sort(), ['localMailbox', 'sent'])
     assert.ok(existsSync(mailFile))
     const { code } = JSON.parse(readFileSync(mailFile, 'utf8'))
 
@@ -214,6 +222,47 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
     assert.equal(reloadRes.data.wallet.earned, 300)
     assert.equal(reloadRes.data.battles[0].progress, finishRes.data.battles[0].progress)
 
+    // Reusing an old camera ticket with a new request must not award a second session.
+    assert.equal(
+      (
+        await post('finish', {
+          day: 1,
+          request: randomUUID(),
+          exercise: 'Squat',
+          ticket: ticketRes.data.ticket,
+          effort: 'Easy',
+          frames,
+        })
+      ).status,
+      400,
+    )
+    const pending = await post('ticket', { exercise: 'Squat' })
+    for (let i = 0; i < 5; i++) {
+      const res = await post('practice', {
+        day: 1,
+        request: randomUUID(),
+        exercise: 'Wall push-up',
+        count: 5,
+        effort: 'Steady',
+      })
+      assert.equal(res.status, 200)
+      assert.equal(res.data.stats.xp, 18)
+      assert.equal(res.data.wallet.earned, 300)
+    }
+    assert.equal((await post('ticket', { exercise: 'Squat' })).status, 400)
+    assert.equal(
+      (
+        await post('finish', {
+          day: 1,
+          request: randomUUID(),
+          exercise: 'Squat',
+          ticket: pending.data.ticket,
+          effort: 'Easy',
+          frames,
+        })
+      ).status,
+      400,
+    )
     // 7. Adapted rest -> marks recovery, adds Recovery ledger credit, and blocks further tickets/manual logs.
     const restRes = await post('rest', { day: 1, request: randomUUID() })
     assert.equal(restRes.status, 200)
@@ -235,6 +284,13 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
     })
     assert.equal(blockedManual.status, 400)
 
+    const firstToken = token
+    const login = await post('login', { email, password: 'integration-password-1' })
+    token = login.data.token
+    assert.equal((await post('revokeOthers')).status, 200)
+    token = firstToken
+    assert.equal((await post('state')).status, 401)
+    token = login.data.token
     // Clean up test account.
     const delRes = await post('delete', { confirm: 'DELETE' })
     assert.equal(delRes.status, 200)
@@ -242,5 +298,58 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
   } finally {
     child.kill()
     if (existsSync(mailFile)) unlinkSync(mailFile)
+  }
+})
+
+test('HTTP recovery blocks a first ticket and account throttling returns a retry time', async () => {
+  const port = await freePort()
+  const child = await startServer(port)
+  const email = randomUUID() + '@example.invalid'
+  const path = root + '.dev/mail/' + createHash('sha256').update(email).digest('hex') + '.json'
+  let token = ''
+  async function call(action: string, body: Record<string, unknown>) {
+    return fetch('http://127.0.0.1:' + port + '/api/' + action, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify(body),
+    })
+  }
+  try {
+    const password = 'integration-password-2'
+    assert.equal((await call('register', { email, password })).status, 200)
+    const { code } = JSON.parse(readFileSync(path, 'utf8'))
+    token = (await (await call('verify', { email, code })).json()).token
+    assert.equal(
+      (
+        await call('onboard', {
+          name: 'RecoverTest',
+          age: 24,
+          experience: 'New',
+          limited: false,
+          goal: 'Consistency',
+          diet: 'Flexible',
+          mode: 'Balanced',
+          path: 'Shadow',
+          wake: 8,
+          sleep: 21,
+          quietStart: 10,
+          quietEnd: 16,
+          zone: 'UTC',
+          consent: true,
+        })
+      ).status,
+      200,
+    )
+    assert.equal((await call('rest', { request: randomUUID(), day: 1 })).status, 200)
+    const ticket = await call('ticket', { exercise: 'Squat' })
+    assert.equal(ticket.status, 400)
+    assert.match((await ticket.json()).error, /Recovery day/)
+    for (let i = 0; i < 8; i++) assert.equal((await call('verify', { email, code })).status, 400)
+    const blocked = await call('verify', { email: email.toUpperCase(), code })
+    assert.equal(blocked.status, 429)
+    assert.equal(blocked.headers.get('retry-after'), '60')
+  } finally {
+    child.kill()
+    if (existsSync(path)) unlinkSync(path)
   }
 })

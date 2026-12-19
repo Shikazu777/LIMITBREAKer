@@ -8,6 +8,7 @@ export function database(path: string) {
   const db = new DatabaseSync(path)
   db.exec(`
  PRAGMA foreign_keys=ON; PRAGMA recursive_triggers=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+ CREATE TABLE IF NOT EXISTS limits(bucket TEXT PRIMARY KEY,hits INTEGER NOT NULL,until INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY,email TEXT UNIQUE NOT NULL,hash TEXT,salt TEXT,verified INTEGER DEFAULT 0,expired INTEGER DEFAULT 0,handle TEXT UNIQUE,state TEXT);
  CREATE TABLE IF NOT EXISTS companions(uid TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,settings TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS codes(uid TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,digest TEXT,until INTEGER,purpose TEXT);
@@ -97,7 +98,7 @@ export function database(path: string) {
     post(uid, 'season', id, 'Available', 'Reserved', amount, now)
     run("INSERT INTO payouts VALUES(?,?,?,'Requested',?,'')", id, uid, amount, now)
   }
-  function review(id: string, status: string, reason: string, now: number) {
+  function review(id: string, status: string, reason: string, now: number, operator = 'local') {
     const allowed: Record<string, string[]> = {
       Requested: ['Under review'],
       'Under review': ['Approved', 'Rejected'],
@@ -121,7 +122,14 @@ export function database(path: string) {
         now,
       )
     run('UPDATE payouts SET status=?,reason=? WHERE id=?', status, reason, id)
-    run('INSERT INTO audit VALUES(?,?,?,?,?)', randomUUID(), now, status, id, reason)
+    run(
+      'INSERT INTO audit VALUES(?,?,?,?,?)',
+      randomUUID(),
+      now,
+      status,
+      id,
+      '[' + operator + '] ' + reason,
+    )
   }
   function publish(at: number) {
     if (one('SELECT at FROM runs WHERE at=?', at)) return
@@ -167,6 +175,7 @@ export function database(path: string) {
   }
   function tick(now: number) {
     tx(() => {
+      run('DELETE FROM limits WHERE until<=?', now)
       run('DELETE FROM codes WHERE until<=?', now)
       run('DELETE FROM tokens WHERE until<=?', now)
       run('DELETE FROM tickets WHERE at<?', now - DAY)

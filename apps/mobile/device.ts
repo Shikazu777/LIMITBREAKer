@@ -38,6 +38,19 @@ export async function vault(name: string, data?: unknown) {
     return JSON.parse(new TextDecoder().decode(await Crypto.aesDecryptAsync(blob, key)))
   }
 }
+// Exercise the actual SecureStore → AES → document storage path without touching player data.
+export async function checkDeviceCache() {
+  const marker = Crypto.randomUUID(),
+    name = 'cache-probe'
+  const file = new File(Paths.document, name)
+  try {
+    await vault(name, { marker })
+    const value = await vault(name)
+    if (value?.marker !== marker) throw Error('Device cache readback failed.')
+  } finally {
+    if (file.exists) file.delete()
+  }
+}
 export async function share(data: unknown) {
   const text = JSON.stringify(data, null, 2)
   if (web) {

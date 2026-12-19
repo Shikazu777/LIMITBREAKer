@@ -52,7 +52,7 @@ export async function update(action: string, data: Body, day?: number) {
     if (
       e instanceof Offline &&
       Platform.OS !== 'web' &&
-      ['meal', 'walk', 'water', 'manual', 'quest', 'rest', 'finish'].includes(action)
+      ['meal', 'walk', 'water', 'manual', 'practice', 'quest', 'rest', 'finish'].includes(action)
     ) {
       const pending = (await vault('pending')) ?? []
       pending.push({ action, body })

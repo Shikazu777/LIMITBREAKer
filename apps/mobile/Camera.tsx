@@ -20,8 +20,12 @@ export default function Tracker({ receive }: CameraProps) {
       onResults: (r, vc) => {
         const { width, height } = vc.getFrameDims(r)
         const raw = r.results[0]?.landmarks[0] ?? []
-        draw(raw.map((p) => ({ ...p, ...vc.convertPoint({ width, height }, p) })))
-        receive(raw, width / height)
+        // Measure in the same portrait pixel space as the preview. The coordinator
+        // has already applied aspect correction, rotation and mirroring.
+        const pixels = raw.map((p) => ({ ...p, ...vc.convertPoint({ width, height }, p) }))
+        const visible = pixels.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)) ? pixels : []
+        draw(visible)
+        receive(visible, 1)
       },
       onError: (e) => set(e.message),
     },

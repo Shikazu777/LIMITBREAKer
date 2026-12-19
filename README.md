@@ -6,11 +6,11 @@ A native iOS and Android fitness RPG in development. Build a routine, face your 
 
 <p><img src="docs/screens/training.png" width="31%" alt="Training and camera setup"><img src="docs/screens/progression.png" width="31%" alt="Expandable attributes"><img src="docs/screens/character.png" width="31%" alt="Front and back muscle focus"></p>
 
-**Home** shows your next quest. **Train** verifies a set. **Stats** holds your attributes, records and global rank. **Rivals** opens the [training guide](docs/CHARACTER_KNOWLEDGE.md) and compares your last two verified practice days. **Ledger** tracks the weekly boss and simulated cashback. Open **[ ! ]** for system alerts and reminders. Optional coaching starts off.
+**Home** shows your next quest. **Train** counts three camera movements and logs six guided exercises. **Stats** holds your attributes, records and global rank. **Rivals** opens the [training guide](docs/CHARACTER_KNOWLEDGE.md) and compares your last two verified practice days. **Ledger** tracks the weekly boss and simulated cashback. Open **[ ! ]** for system alerts and reminders. Optional coaching starts off.
 
-The [SSS Home](docs/screens/sss-home.png) and A-class examples use [illustrative test data](tests/showcase.mjs). The default demo starts at E. New accounts start unplaced until they qualify for an assessment. Your [official class](docs/DESIGN_SYSTEM.md) sets the accent across the app.
+The [SSS Home](docs/screens/sss-home.png) and A-class examples use [illustrative test data](tests/showcase.mjs). The default demo starts at E. New accounts start unplaced until they qualify for an assessment. Tap the class badge for the [tier guide](docs/screens/tiers.png). Class colors identify the eight shields inside the cyan interface.
 
-These are captures from the web build of the Expo client with development fixtures. All amounts are simulated. Use fictional data on a trusted local machine. This build has no store release, external mail delivery, payment processor or production verification guarantees.
+These are captures from the web build of the Expo client with development fixtures. All amounts are simulated. Use fictional data on a trusted local machine. Store publication, live email delivery tests, payment processing and production fitness verification remain open.
 
 ## First run on macOS or Linux
 
@@ -38,6 +38,12 @@ npm run api
 ```
 
 Create an account using a fictional email. Open the newest JSON file in `.dev/mail/` on the API machine and enter its single-use code within 15 minutes. This is a local development mailbox, including for password resets. Open [the founder console](http://localhost:3000/admin) and enter the admin key. The normal database starts empty. Opt into rankings under Profile → Privacy.
+
+### Optional server settings
+
+See [.env.example](.env.example). Setting both MAIL_FROM and RESEND_API_KEY routes verification and reset messages through Resend. Use a verified sender. Test mode always uses local files. Production mode requires the provider and disables sample accounts and legacy ADMIN_KEY access.
+
+For individual console access, set ADMIN_ACCESS to a JSON array of objects. Give each operator a unique name, a role of `viewer` or `reviewer`, and a `digest` containing the lowercase SHA-256 hex digest of their individual random bearer key. Generate at least 32 random bytes per operator and store the resulting key privately. Viewers can inspect the dashboard. Reviewers can also change simulated payouts, which records their name in the audit log. Removing an entry and restarting the API revokes its access. No access is granted by an empty production configuration. These options still require a trusted environment. See [open checks](docs/KNOWN_ISSUES.md).
 
 ## Native development
 

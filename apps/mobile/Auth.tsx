@@ -12,6 +12,7 @@ export function Welcome({
   refresh: () => Promise<void>
 }) {
   const [mode, setMode] = useState('register'),
+    [localMailbox, setLocal] = useState(false),
     [email, E] = useState(''),
     [password, P] = useState(''),
     [code, C] = useState('')
@@ -44,8 +45,10 @@ export function Welcome({
         {['verify', 'reset'].includes(mode) && (
           <>
             <Note>
-              Development inbox · Find the one-time code in .dev/mail on the API computer. Expires in 15
-              minutes.
+              {localMailbox
+                ? 'Development inbox · Find the one-time code in .dev/mail on the API computer.'
+                : 'Check your email for the one-time code.'}{' '}
+              Expires in 15 minutes.
             </Note>
             <Field title="Code" value={code} set={C} />
           </>
@@ -55,6 +58,7 @@ export function Welcome({
             run(async () => {
               const result = await api(mode, { email, password, code })
               if (result.sent) {
+                setLocal(result.localMailbox)
                 C('')
                 P('')
                 setMode(mode === 'recover' ? 'reset' : 'verify')

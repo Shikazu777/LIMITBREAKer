@@ -141,7 +141,8 @@ export function progression(p: Player, from: number) {
     daily.reduce((sum, d) => sum + d.xp, 0) +
     500 * (p.wins.length + p.trialWins.length) +
     lessonXP * Object.keys(p.lessons ?? {}).length
-  return { attributes, xp, level: 1 + Math.floor(xp / 250), skills, period, daily }
+  const combatPower = 10 * skills.reduce((total, skill) => total + skill.level, 0)
+  return { combatPower, attributes, xp, level: 1 + Math.floor(xp / 250), skills, period, daily }
 }
 export type Receipt = {
   xp: number

@@ -27,7 +27,17 @@ try {
     // Next reminder falls at 17:00 IST.
     state.now = Date.UTC(2026, 11, 16, 11, 5, 42)
     state.next = Date.UTC(2027, 0, 13)
-    Object.assign(stats, { level: 18, xp: 4410 })
+    Object.assign(stats, { level: 24, xp: 5952 })
+    Object.assign(history[0], { consistency: 98 })
+    stats.skills.forEach((skill, i) => {
+      skill.level = [42, 36, 38, 35, 39, 44, 32, 30][i]
+      skill.xp = (skill.level - 10) * 10 + 8
+      skill.parts = skill.parts.map(() => 0)
+      skill.parts[0] = Math.round(skill.xp * 0.72)
+      skill.parts[1] = skill.xp - skill.parts[0]
+    })
+    stats.combatPower = stats.skills.reduce((sum, x) => sum + x.level * 10, 0)
+    stats.attributes = [42, 38, 35, 44, 32]
     Object.assign(estimate, { score: 832, rank: 'A' })
     estimate.breakdown.forEach((f, i) => (f.points = [270, 225, 117, 150, 70][i]))
     plan.targets = { 'Push-up': 10, Squat: 20, Plank: 60 }
@@ -37,7 +47,7 @@ try {
       sessions: Object.entries(plan.targets).map(([exercise, count]) => ({
         verified: true,
         exercise,
-        count,
+        count: exercise === 'Push-up' ? count + 2 : count,
         target: count,
       })),
     })
@@ -46,9 +56,13 @@ try {
     state.battles[state.week] = {
       ...state.battles[0],
       week: 12,
-      name: 'Frost Veil',
+      name: 'Kurogane',
+      enemy: [40, 36, 34, 42, 32],
       arc: 'The Fallen Kingdom',
       progress: 78,
+      ready: true,
+      completion: 79,
+      remainingHours: 62,
     }
     Object.assign(wallet, {
       available: 54000,
@@ -123,12 +137,19 @@ try {
   const btn = (name) => page.getByRole('button', { name, exact: true }).click()
   const shot = async (name) => {
     await page.evaluate(() => document.fonts.ready)
-    await page.screenshot({ path: '.dev/example-' + name + '.png' })
+    await page.screenshot({ path: '.dev/example-' + name + '.png', animations: 'disabled' })
   }
-  await see('75%')
-  await see('+₹12 / ₹1,440')
+  await see('78%')
+  await see('+2 EXTRA')
   await see('4.2 / 5.0 km')
   await shot('home')
+  await btn('Rank tiers')
+  await see('CURRENT')
+  await shot('tiers')
+  await btn('[ CLOSE // CONFIRM ]')
+  await btn('STATS')
+  await see('Horizontal push')
+  await shot('stats')
   await btn('RIVALS')
   await btn('Toji Fushiguro')
   await see('Chest · Push-up')
@@ -137,20 +158,20 @@ try {
   await btn('STATS')
   await btn('GLOBAL RANK')
   await see('832 / 1,000')
-  await see('#247')
+  await see('A-CLASS • #247')
   await see('VoidHunter')
   await shot('rank')
   await btn('LEDGER')
-  await btn('CASHBACK')
+  await see('Withdrawn')
   for (const label of ['₹1,440 / ₹3,000', '₹540', '₹60', '₹840']) await see(label)
   await shot('ledger')
-  await btn('[ WITHDRAW ]')
+  await btn('[ WITHDRAW ₹540 ]')
   await see('Reserve ₹540 for review in the simulation?')
   await btn('Cancel')
   gold = true
   await page.reload()
-  await see('SSS-CLASS')
-  await see('75%')
+  await see('SSS-CLASS • #247')
+  await see('78%')
   await shot('sss-home')
   console.log('Populated Home, score breakdown and simulated withdrawal preview passed')
 } finally {

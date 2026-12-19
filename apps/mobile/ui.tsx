@@ -1,6 +1,9 @@
+import { Corners, Wash, glow } from './Glass'
+import { cyan } from './theme'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Image,
+  useWindowDimensions,
   View,
   Text,
   Pressable,
@@ -112,9 +115,15 @@ export function Title({ children }: Kids) {
 }
 export function Brand() {
   return (
-    <Head size={19} style={{ letterSpacing: 2.15 }}>
-      LIMITBREAK
-    </Head>
+    <View style={{ ...row, gap: 4 }}>
+      <Image source={require('./assets/mark.png')} style={{ width: 33, height: 33 }} />
+      <View style={{ paddingHorizontal: 9, paddingVertical: 2 }}>
+        <T size={18} color={cyan} style={{ fontFamily: monoBold, ...glow }}>
+          LIMITBREAK
+        </T>
+        <Corners small />
+      </View>
+    </View>
   )
 }
 export function Card({ children, style }: Kids & { style?: ViewStyle }) {
@@ -193,7 +202,7 @@ export function Reveal({ children }: Kids) {
       opacity.stopAnimation()
     }
   }, [])
-  return <Animated.View style={{ opacity, gap: 12 }}>{children}</Animated.View>
+  return <Animated.View style={{ opacity, gap: 16 }}>{children}</Animated.View>
 }
 export function Btn({
   children,
@@ -201,7 +210,7 @@ export function Btn({
   ghost,
   disabled,
 }: Kids & { on: () => void; ghost?: boolean; disabled?: boolean }) {
-  const { accent, ink } = useTheme()
+  const { accent, tint } = useTheme()
   return (
     <Tap
       on={on}
@@ -209,7 +218,8 @@ export function Btn({
       disabled={disabled}
       style={{
         ...center,
-        backgroundColor: ghost ? surface : ink,
+        backgroundColor: ghost ? surface : tint,
+        boxShadow: ghost ? undefined : '0 0 12px #35bdff2e',
         minHeight: 46,
         borderWidth: 1,
         borderColor: ghost ? border : accent,
@@ -220,7 +230,7 @@ export function Btn({
       <Head
         size={16}
         style={{ textTransform: 'uppercase', letterSpacing: 0.65, textAlign: 'center' }}
-        color={ghost ? white : black}
+        color={white}
       >
         {children}
       </Head>
@@ -328,6 +338,7 @@ export function Bar({
       style={{
         height: height ?? (large ? 8 : 5),
         backgroundColor: track,
+        boxShadow: value > 0 ? '0 0 10px #2ad1ff26' : undefined,
         borderRadius: radius.pill,
         overflow: 'hidden',
       }}
@@ -335,11 +346,14 @@ export function Bar({
       <View
         style={{
           backgroundColor: color ?? accent,
+          overflow: 'hidden',
           height: '100%',
           width: `${Math.min(100, Math.max(0, value))}%`,
           borderRadius: radius.pill,
         }}
-      />
+      >
+        {!color && <Wash horizontal from="#2882BC" to="#56DEFF" />}
+      </View>
     </View>
   )
 }
@@ -387,30 +401,6 @@ export function Item({
       {!!right && <Note>{right}</Note>}
       <ChevronRight color={gray} size={16} />
     </Tap>
-  )
-}
-export function RankBadge({ rank, size = 67 }: { rank: string; size?: number }) {
-  const { accent, ink, tint } = useTheme()
-  return (
-    <View style={{ ...center, width: size, height: size }}>
-      <View
-        style={{
-          position: 'absolute',
-          width: '92%',
-          height: '92%',
-          borderWidth: 1,
-          borderColor: accent,
-          backgroundColor: tint,
-          borderRadius: radius.card,
-        }}
-      />
-      <Head
-        size={Math.round(size * (rank.length === 1 ? 0.55 : rank.length === 2 ? 0.39 : 0.28))}
-        color={ink}
-      >
-        {rank}
-      </Head>
-    </View>
   )
 }
 export function Metric({
@@ -516,66 +506,55 @@ export function Window({
   aside,
   style,
 }: Kids & { title: string; aside?: React.ReactNode; style?: ViewStyle }) {
-  const { accent, ink, edge } = useTheme()
+  const small = useWindowDimensions().width < 370
   return (
-    <View>
-      <Card
-        style={{
-          borderRadius: radius.window,
-          borderColor: edge,
-          backgroundColor: surface + 'EF',
-          ...style,
-        }}
-      >
-        <View
-          style={{
-            ...between,
-            flexWrap: 'wrap',
-            borderBottomWidth: 1,
-            borderBottomColor: border,
-            paddingBottom: 11,
-          }}
-        >
-          <Head
-            style={{ flexShrink: 1, letterSpacing: 1.2, textTransform: 'uppercase' }}
-            color={ink}
-            size={17}
+    <Frame style={style}>
+      {!!title && (
+        <View style={{ ...between, flexWrap: 'wrap', rowGap: 1 }}>
+          <Label
+            strong
+            size={small && title.length > 23 ? 12 : title.length > 31 ? 13 : 14}
+            color={white}
+            style={{ flexShrink: 1, letterSpacing: 0 }}
           >
-            {'[\u00a0' + title + '\u00a0]'}
-          </Head>
+            {'[ ' + title + ' ]'}
+          </Label>
           {aside}
         </View>
-        {children}
-      </Card>
-      {/* Quadrants follow the window outline without interrupting touch targets. */}
+      )}
+      {children}
+    </Frame>
+  )
+}
+export function Frame({ children, style }: Kids & { style?: ViewStyle }) {
+  return (
+    <View
+      style={{
+        borderColor: border,
+        borderWidth: 1.25,
+        borderRadius: radius.window,
+        padding: 13,
+        gap: 10,
+        backgroundColor: surface,
+        ...style,
+      }}
+    >
       <View
         pointerEvents="none"
         style={{
           position: 'absolute',
           top: 0,
           left: 0,
-          width: radius.window,
-          height: radius.window,
-          borderTopLeftRadius: radius.window,
-          borderTopWidth: 2,
-          borderLeftWidth: 2,
-          borderColor: accent,
-        }}
-      />
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          bottom: 0,
           right: 0,
-          width: radius.window,
-          height: radius.window,
-          borderBottomRightRadius: radius.window,
-          borderBottomWidth: 2,
-          borderRightWidth: 2,
-          borderColor: accent,
+          bottom: 0,
+          borderRadius: 5,
+          overflow: 'hidden',
         }}
-      />
+      >
+        <Wash from="#101a24" to="#0e1822" />
+      </View>
+      {children}
+      <Corners inset={-1.25} />
     </View>
   )
 }
