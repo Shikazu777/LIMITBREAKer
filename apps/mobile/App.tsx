@@ -1,3 +1,4 @@
+import {Library} from './Library'
 import { Header, Navigation, Transmissions } from './Hud'
 
 import { useFonts } from 'expo-font'
@@ -17,7 +18,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import type { Signal } from '../../packages/rules'
 import { calendar } from '../../packages/rules'
 import { Coach, Meals, Progress, Quest } from './Activities'
-import { Onboard, Welcome } from './Auth'
+import { Photos } from './Photos'
+import { Onboard, Welcome, Edit } from './Auth'
 import { Coaching, MessageBox, Reference, Rivals } from './Character'
 import { api, Offline, sync, update, type Props, type State } from './client'
 import { Home, Quests, Story } from './Dashboard'
@@ -26,7 +28,7 @@ import { Account, Delete, Privacy, Profile, Reminders, Rewards } from './Profile
 import { Progression, StatsOverview } from './Progression'
 import { Assessment, Rankings } from './Rankings'
 import { Pulse } from './System'
-import { body, display, hud, mono, monoBold, radius, Theme, useTheme } from './theme'
+import { body, display, hud, mono, monoBold, radius, themeFor, Theme, useTheme } from './theme'
 import { Training } from './Training'
 import {
   between,
@@ -64,7 +66,7 @@ function currentTab(route: string) {
   return ({ Rank: 'Progress' } as Record<string, string>)[route] ?? route
 }
 const screens: Record<string, React.ComponentType<Props>> = {
-  Home,
+  Home, Photos, Edit, Library,
   Story,
   Rank: Rankings,
   Assessment,
@@ -235,7 +237,7 @@ function Shell() {
     [error, E] = useState(''),
     [offline, F] = useState(false)
   const tab = currentTab(route)
-  const theme = hud
+  const theme = s?.history[0]?.rank ? themeFor(s.history[0].rank) : hud
   const { accent } = theme
   const stack = useRef<string[]>([])
   const lock = useRef(false),

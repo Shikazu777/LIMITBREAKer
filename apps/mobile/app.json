@@ -41,7 +41,26 @@
         }
       ],
       "./withPose.js",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "microphonePermission": false,
+          "photosPermission": "Select a private custom rival portrait."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Measure distance only during a walk you start."
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Check step count during a walk."
+        }
+      ]
     ],
     "icon": "./assets/icon.png",
     "web": {

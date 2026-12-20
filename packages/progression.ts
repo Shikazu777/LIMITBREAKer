@@ -124,7 +124,7 @@ export function progression(p: Player, from: number) {
     credit(7, +id, lessonXP, at)
     if (at >= from) period += lessonXP
   }
-  const base = p.profile.experience === 'Regular' ? 10 : 7
+  const base = (p.baseline??p.profile.experience) === 'Regular' ? 10 : 7
   const skills = definitions.map((def, i) => {
     const xp = totals[i].reduce((a, b) => a + b, 0)
     return {

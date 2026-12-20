@@ -54,6 +54,8 @@ const foes = [
 ]
 export const mealTypes = ['Breakfast', 'Lunch', 'Snack', 'Dinner']
 export type Profile = {
+  assessment?: import('./programme.ts').Assessment
+  method?: string
   nutritionGoals?: { kcal: number; protein: number; carbs: number; fat: number }
   name: string
   age: number
@@ -124,6 +126,8 @@ export type Player = {
   lastBrief?: string
   lastAssessment?: number
   lessons?: Record<number, number>
+  baseline?: string
+  assessments?: {at:number;weight:number;method:string}[]
   profile: Profile
   start: number
   paid: number | null

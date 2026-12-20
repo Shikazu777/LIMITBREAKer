@@ -221,6 +221,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
     <>
       <View style={between}>
         <Head size={27}>Training</Head>
+        <Tap on={()=>go("Library")}><Label color={ink}>Library</Label></Tap>
         <Label color={ink}>
           Day {s.n} · {s.p.profile.path}
         </Label>

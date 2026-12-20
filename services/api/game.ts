@@ -1,3 +1,4 @@
+import {applyAssessment} from './assessment.ts'
 import { canTrain, practice } from '../../packages/practice.ts'
 import { walkReferenceMetres } from '../../packages/scoring.ts'
 import { definitions, lessons } from '../../packages/progression.ts'
@@ -34,7 +35,7 @@ function profile(b: Body): Profile {
   guard(/^[a-zA-Z0-9_]{3,20}$/.test(name), 'Use 3–20 letters, digits or underscores.')
   guard(pathways.includes(b.path) && modes.includes(b.mode) && ['New', 'Regular'].includes(b.experience))
   guard(b.wake < b.sleep && b.quietStart <= b.quietEnd, 'Check your active and quiet hours.')
-  return {
+  const result:Profile = {
     name,
     path: b.path,
     age: num(b.age, 120, 18),
@@ -53,6 +54,8 @@ function profile(b: Body): Profile {
     research: false,
     avatar: 0,
   }
+  if(b.assessment)applyAssessment(result,b.assessment)
+  return result
 }
 export function create(b: Body, now: number): Player {
   const p: Player = {
@@ -65,6 +68,9 @@ export function create(b: Body, now: number): Player {
     trialWins: [],
     trialDays: [],
   }
+  calendar(now,p.profile.zone)
+  p.baseline=p.profile.experience
+  if(p.profile.assessment)p.assessments=[{at:now,weight:p.profile.assessment.weight,method:p.profile.method!}]
   p.foes[0] = stats(p).attributes
   return p
 }
@@ -172,6 +178,15 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     return
   }
   guard(active && n === b.day, 'This quest day ended. Refresh your plan.')
+  if(action==='assessment'){
+    const old=p.profile
+    const next=profile({...b,name:old.name,zone:old.zone})
+    guard(next.assessment)
+    p.baseline??=old.experience
+    p.profile={...next,public:old.public,share:old.share,research:old.research,avatar:old.avatar}
+    ;(p.assessments??=[]).push({at:now,weight:next.assessment.weight,method:next.method!})
+    return
+  }
   if (action === 'nutritionGoals') {
     if (b.clear === true) delete p.profile.nutritionGoals
     else

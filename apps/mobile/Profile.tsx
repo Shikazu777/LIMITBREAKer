@@ -42,13 +42,10 @@ export function Profile({ s, go }: Props) {
     own = s.history[0],
     r = s.companion.rival
   const links = [
-    ['Training Method', 'Calisthenics', 'Train'],
+    ['Training Method', a.method??'Calisthenics', 'Edit'],
     ['Public Leaderboard', a.public ? 'On' : 'Off', 'Privacy'],
-    [
-      'Companion Tone',
-      s.companion.intensity + (r ? ' (' + guide[r].name.split(' ')[0] + ')' : ''),
-      'Coaching',
-    ],
+    ['System coaching', '', 'Coaching'],
+    ['Progress photos', '', 'Photos'],
     ['Data & Privacy', '', 'Privacy'],
     ['Account & Subscription', '', 'Account'],
   ]
@@ -138,6 +135,11 @@ export function Profile({ s, go }: Props) {
           ))}
         </Card>
       </View>
+      <Card><Title>{a.goal}</Title>
+{a.assessment&&<><T>{a.assessment.units==='Imperial'?Math.round(a.assessment.height/2.54)+' in · '+Math.round(a.assessment.weight*2.20462)+' → '+Math.round(a.assessment.target*2.20462)+' lb':Math.round(a.assessment.height)+' cm · '+a.assessment.weight.toFixed(1)+' → '+a.assessment.target.toFixed(1)+' kg'}</T><Note>{a.assessment.experience} · {a.assessment.gear.join(', ')} · {a.wake}:00–{a.sleep}:00</Note></>}
+<T>{s.plan.rest?'Recovery':s.plan.exercise+' × '+s.plan.targets[s.plan.exercise]}</T>
+{(s.p.assessments??[]).slice(-4).reverse().map(x=><Note key={x.at}>{new Date(x.at).toLocaleDateString()} · {x.weight.toFixed(1)} kg · {x.method}</Note>)}
+<Btn ghost on={()=>go('Edit')}>Edit assessment</Btn></Card>
       <Card style={{ gap: 0, paddingVertical: 1 }}>
         {[
           ['Rivals', 'Rivals'],
