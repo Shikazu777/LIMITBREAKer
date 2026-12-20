@@ -137,3 +137,13 @@ test('rival limits, warnings, rotation, and custom muscle validation',()=>{
  play(s,'a',p,'rest',{day:1,scope:'Medical'},monday)
  assert.throws(()=>act('drive',true))
 })
+import {schedule} from '../packages/reminders.ts'
+test('device reminders respect quiet hours and close after rest',()=>{
+ const {p,s}=fixture(),d=p.days[0],profile=p.profile
+ const scheduled=schedule(profile,d,monday,false,false)
+ assert.ok(scheduled.some(x=>x.body.includes('opens')))
+ assert.ok(scheduled.some(x=>x.body.includes('minutes left')))
+ assert.ok(scheduled.every(x=>new Date(x.at).getUTCHours()<9||new Date(x.at).getUTCHours()>=17))
+ play(s,'a',p,'rest',{day:1,scope:'Today'},monday)
+ assert.ok(schedule(profile,d,monday,false,true).every(x=>!x.body.includes('window')))
+})

@@ -3,7 +3,9 @@ import * as Secure from 'expo-secure-store'
 import * as Crypto from 'expo-crypto'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
-import { modes, type Profile } from '../../packages/rules'
+import type { State } from './client'
+import {allowed,schedule} from '../../packages/reminders'
+export {hours} from '../../packages/quests'
 const web = Platform.OS === 'web'
 export async function token(value?: string) {
   if (value === undefined) return web ? sessionStorage.getItem('lb') : Secure.getItemAsync('lb')
@@ -12,6 +14,7 @@ export async function token(value?: string) {
     else sessionStorage.removeItem('lb')
   } else if (value) await Secure.setItemAsync('lb', value)
   else {
+    await clearReminders().catch(()=>{})
     await Secure.deleteItemAsync('lb')
     await Secure.deleteItemAsync('key')
     for (const k of ['state', 'pending', 'conflicts','photos','mealPhoto']) {
@@ -69,16 +72,16 @@ export async function share(data: unknown) {
     }
   }
 }
-export async function clearReminders() {
-  if (!web) await (await import('expo-notifications')).cancelAllScheduledNotificationsAsync()
+export async function clearReminders(){
+ if(web)return
+ await Secure.deleteItemAsync('reminders')
+ await (await import('expo-notifications')).cancelAllScheduledNotificationsAsync()
 }
-export function hours(p: Profile) {
-  const result: number[] = []
-  for (let i = p.wake; i < p.sleep; i += [4, 3, 2, 1][modes.indexOf(p.mode)])
-    if (i < p.quietStart || i >= p.quietEnd) result.push(i)
-  return result
+export async function refreshReminders(s:State){
+ if(!web&&await Secure.getItemAsync('reminders'))await reminders(s,false,true)
 }
-export async function reminders(p: Profile, snooze = false) {
+export async function reminders(s:State,snooze=false,refresh=false){
+ const p=s.p.profile
   if (web) throw Error('Local notifications require the native app.')
   const N = await import('expo-notifications')
   if (Platform.OS === 'android')
@@ -86,29 +89,17 @@ export async function reminders(p: Profile, snooze = false) {
       name: 'Quest reminders',
       importance: N.AndroidImportance.DEFAULT,
     })
-  if (!(await N.requestPermissionsAsync()).granted)
-    throw Error('Enable notifications in device settings.')
-  const content = {
-    title: 'LIMITBREAK  //  Daily check-in',
-    body: 'Open your quest log or take a recovery break.',
-    data: { route: 'Quests' },
-  }
-  if (snooze) {
-    const at = new Date(Date.now() + 900000).getHours()
-    if (at < p.wake || at >= p.sleep || (at >= p.quietStart && at < p.quietEnd))
-      throw Error('That falls in quiet hours.')
-    await N.scheduleNotificationAsync({
-      identifier: 'snooze',
-      content,
-      trigger: { type: N.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 900, channelId: 'quests' },
-    })
-  } else {
-    if (!hours(p).length) throw Error('No available reminder slots.')
-    await clearReminders()
-    for (const hour of hours(p))
-      await N.scheduleNotificationAsync({
-        content,
-        trigger: { type: N.SchedulableTriggerInputTypes.DAILY, hour, minute: 0, channelId: 'quests' },
-      })
-  }
+  if(!(await (refresh?N.getPermissionsAsync():N.requestPermissionsAsync())).granted){
+ await clearReminders()
+ throw Error('Enable notifications in device settings.')
+ }
+ const now=Date.now()
+ const entries=snooze?[{at:now+900000,body:'Review your updated plan.'}]:schedule(p,s.day,now,s.challenge.eligible,!!(s.plan.rest||s.day.review==='Tired'||s.day.sessions.some(x=>x.effort==='Hard')))
+ if(snooze&&!allowed(p,entries[0].at))throw Error('That falls in quiet hours.')
+ if(!snooze){
+ await Secure.setItemAsync('reminders','yes')
+ for(const item of await N.getAllScheduledNotificationsAsync())if(item.identifier.startsWith('quest-'))await N.cancelScheduledNotificationAsync(item.identifier)
+ }
+ if(!s.active)return
+ for(const {at,body} of entries)await N.scheduleNotificationAsync({identifier:snooze?'snooze':'quest-'+at,content:{title:'LIMITBREAK',body,data:{route:'Quests'}},trigger:{type:N.SchedulableTriggerInputTypes.DATE,date:new Date(at),channelId:'quests'}})
 }

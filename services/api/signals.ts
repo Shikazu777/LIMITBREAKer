@@ -46,7 +46,7 @@ export function notify(state: State, action: string, before: ReturnType<typeof c
   const newTasks = day.done.filter((i) => !before.done.includes(i))
   const r = day.sessions.at(-1)
   if (action === 'battle') send('win' + now, 'Encounter cleared', 'Medal unlocked · +500 XP', 'Story')
-  else if (action === 'rest' && newTasks.length)
+  else if (action === 'rest')
     send('rest' + dayKey, 'Recovery logged', 'Your movement goals have been adapted.', 'Quests')
   else if (action === 'finish' && r?.verified)
     send(
@@ -68,12 +68,11 @@ export function notify(state: State, action: string, before: ReturnType<typeof c
       tasks[newTasks[0]] + ' · +' + xp + ' XP',
       'Quests',
     )
-  else if (action === 'lesson' && xp)
-    send('lesson' + now, 'Knowledge gained', 'Learning check · +' + xp + ' XP', 'Progress')
-  else if (action === 'rival')
+  else if (['activate','deactivate'].includes(action))
     send('focus' + now, 'Rival updated', 'Your training progress is preserved.', 'Rivals')
-  if (newTasks.length && day.done.length === 8)
-    send('clear' + dayKey, 'Daily quests cleared', '8 of 8 complete. Take time to recover.', 'Quests')
+  if (day.opportunities?.length && day.opportunities.every(q=>q.status==='Earned'))
+    send('clear' + dayKey, 'Daily quests cleared', 'All quests complete. Take time to recover.', 'Quests')
+  if(state.challenge.eligible)send('sunday'+dayKey,'Sunday challenge available','Review the stages and warm up first.', 'Story')
   const currentBattle = state.battles[state.week]
   if (currentBattle?.ready && !currentBattle.won)
     send(

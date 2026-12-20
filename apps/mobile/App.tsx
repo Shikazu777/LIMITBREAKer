@@ -26,7 +26,7 @@ import { Onboard, Welcome, Edit } from './Auth'
 import { Coaching, MessageBox, Reference, Rivals } from './Character'
 import { api, Offline, sync, update, type Props, type State } from './client'
 import { Home, Quests, Story } from './Dashboard'
-import { token, vault } from './device'
+import { token, vault,refreshReminders } from './device'
 import { Account, Delete, Privacy, Profile, Reminders, Rewards } from './Profile'
 import { Progression, StatsOverview } from './Progression'
 import { Assessment, Rankings } from './Rankings'
@@ -358,6 +358,7 @@ function Shell() {
       sub?.remove()
     }
   }, [s?.active, route])
+  useEffect(()=>{if(s&&!offline)refreshReminders(s).catch(()=>{})},[s,offline])
   useEffect(() => {
     run(refresh)
   }, [])

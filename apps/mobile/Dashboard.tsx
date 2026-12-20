@@ -1,3 +1,4 @@
+import {guide} from './guide'
 import {
   Check,
   ChevronRight,
@@ -17,7 +18,7 @@ import { AccessibilityInfo, Animated, View, useWindowDimensions } from 'react-na
 import { classes, tasks } from '../../packages/rules'
 import { walkReferenceMetres } from '../../packages/scoring'
 import { NextSlot, Status, eta, money } from './Hud'
-import { cyan } from './theme'
+
 import {
   Bar,
   Btn,
@@ -86,7 +87,7 @@ export function Home({s,go,save}:Props){
  const tired=s.plan.rest||s.day.review==='Tired'||s.day.sessions.some(x=>x.effort==='Hard')
  return <>
  <Status s={s} go={go}/>
- <Tap on={()=>go('Coaching')}><T size={14} color={ink}>{tired?'Prioritise recovery today.':active?'Your encounter is in progress.':s.challenge.eligible?'Sunday challenge available.':remaining?remaining+' open '+(remaining===1?'quest':'quests')+' today. Keep your form steady.':'No more quests scheduled today.'}</T></Tap>
+ <Tap on={()=>go('Coaching')}><T size={14} color={ink}>{s.plan.rival?(guide[s.plan.rival.id as keyof typeof guide]?.name??s.plan.rival.name):'System'} · {tired?'Prioritise recovery today.':active?'Your encounter is in progress.':s.challenge.eligible?'Sunday challenge available.':remaining?remaining+' open '+(remaining===1?'quest':'quests')+' today. Keep your form steady.':'No more quests scheduled today.'}</T></Tap>
  <Card><View style={between}><Label strong>Hourly quest</Label><T bold color={ink}>{current?duration(current.end-now):hourly[0]?'In '+duration(hourly[0].start-now):'—'}</T></View>
  {current?<QuestCard q={current} go={go}/>:<Note>{s.plan.rest?'Recovery day':hourly.length?'Next window · '+hourly[0].exercise:'No more windows today'}</Note>}
  {current&&<Btn on={()=>go('Train/'+current.exercise+'/'+current.key)}>Start Training</Btn>}
@@ -126,6 +127,7 @@ function Victory({amount}:{amount:number}) {
   )
 }
 export function Story({ s, save,go }: Props) {
+  const {accent:cyan}=useTheme()
   const [index, set] = useState(s.week),
     [expanded, expand] = useState(false)
   const page = usePageHeight(s.demo)

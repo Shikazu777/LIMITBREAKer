@@ -24,13 +24,13 @@ export const definitions = [
     name: 'Endurance',
     short: 'END',
     parts: ['Muscular endurance', 'Cardiovascular endurance', 'Sustained exercise performance'],
-    help: 'Plank time tracks sustained effort. A logged walk counts as endurance practice.',
+    help: 'Plank time tracks sustained effort. A verified walk counts as endurance practice.',
   },
   {
     name: 'Mobility',
     short: 'MOB',
     parts: ['Shoulder mobility', 'Hip mobility', 'General movement capability'],
-    help: 'Complete mobility practice. A general check-in cannot establish joint-specific range.',
+    help: 'Historical mobility practice. Camera sets cannot establish joint-specific range.',
   },
   {
     name: 'Agility',
@@ -42,31 +42,13 @@ export const definitions = [
     name: 'Discipline',
     short: 'DIS',
     parts: ['Quest consistency', 'Training adherence', 'Long-term participation'],
-    help: 'Daily reviews build consistency. Meeting a verified target builds adherence.',
+    help: 'Verified daily objectives build consistency. Meeting a verified target builds adherence.',
   },
   {
     name: 'Recovery',
     short: 'REC',
     parts: ['Rest-day adherence', 'Recovery activities', 'Sustainable training participation'],
     help: 'Check in or log an adapted rest day. Both support your recovery goal.',
-  },
-  {
-    name: 'Knowledge',
-    short: 'KNW',
-    parts: ['Exercise knowledge', 'Nutrition knowledge', 'Educational quest completion'],
-    help: 'Complete learning checks in Progression. Each topic counts once.',
-  },
-]
-export const lessons = [
-  {
-    question: 'What should you do if movement hurts?',
-    options: ['Continue to the target', 'Stop and reassess'],
-    correct: 1,
-  },
-  {
-    question: 'What earns meal participation credit?',
-    options: ['Logging a meal', 'Restricting calories'],
-    correct: 0,
   },
 ]
 export const attributeStep = 10
@@ -116,14 +98,13 @@ export function progression(p: Player, from: number) {
       if (i === 3 && (!d.recovery || d.practiced?.includes(i))) credit(3, 2, 10, at)
       if (i === 4 && (!d.recovery || d.practiced?.includes(i))) credit(2, 1, 10, at)
       if (i === 5) credit(6, d.recovery ? 0 : 1, 10, at)
-      if (i === 7) credit(5, 0, 10, at)
+      if (i === 0 && valid.length) credit(5, 0, 10, at)
     }
     const bonus=(d.opportunities??[]).filter(q=>q.status==='Earned'&&['Hourly','Rival'].includes(q.kind))
     for(const q of bonus)if(q.at!>=from)period+=q.xp
     return { at: d.at, xp: bonus.reduce((n,q)=>n+q.xp,0)+d.done.length * 10 + sessionXP(d), quests: d.done.length }
   })
   for (const [id, at] of Object.entries(p.lessons ?? {})) {
-    credit(7, +id, lessonXP, at)
     if (at >= from) period += lessonXP
   }
   const base = (p.baseline??p.profile.experience) === 'Regular' ? 10 : 7

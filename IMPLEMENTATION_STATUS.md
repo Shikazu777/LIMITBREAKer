@@ -29,3 +29,7 @@ A six-stage challenge uses two circuits of three verified exercises. One attempt
 ## 7 · Rivals
 
 Added Inspect, a shared front/back anatomy renderer across the seven profiles, original stand-in illustrations for three missing portraits, private custom rivals and server-enforced dual activation. Approved pairs alternate on future eligible days. The first two tests for hourly replay and rival compatibility bring the Phase 2 suite to eight passing tests. The selector uses named controls for small regions including lateral deltoids. The tracked exercise is a bodyweight adaptation and cannot substitute for verification of the preferred lift.
+
+## 8 · Coaching and stats
+
+Home and the private inbox use current quest status, recovery, training results and active rival context. Native reminders are opt-in, use dated local windows for the synced day, respect quiet time and refresh with state. Milestones appear in the in-app inbox. Seven skills now appear on the radar. Removed Learning and tone controls, retaining historical bonus XP. Reused Shield medals and official class accents. Development leaderboard data is labelled. Updated the profile and assessment summary.

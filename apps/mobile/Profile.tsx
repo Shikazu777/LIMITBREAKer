@@ -8,7 +8,7 @@ import { api } from './client'
 import { checkDeviceCache, clearReminders, hours, reminders, share, vault } from './device'
 import { guide } from './guide'
 import { Inbox } from './System'
-import { cyan, radius, surface } from './theme'
+import { radius, surface } from './theme'
 import {
   Avatar,
   Bar,
@@ -37,6 +37,7 @@ import {
   white,
 } from './ui'
 export function Profile({ s, go }: Props) {
+  const {accent:cyan}=useTheme()
   const page = usePageHeight(s.demo)
   const a = s.p.profile,
     own = s.history[0],
@@ -137,7 +138,9 @@ export function Profile({ s, go }: Props) {
       </View>
       <Card><Title>{a.goal}</Title>
 {a.assessment&&<><T>{a.assessment.units==='Imperial'?Math.round(a.assessment.height/2.54)+' in · '+Math.round(a.assessment.weight*2.20462)+' → '+Math.round(a.assessment.target*2.20462)+' lb':Math.round(a.assessment.height)+' cm · '+a.assessment.weight.toFixed(1)+' → '+a.assessment.target.toFixed(1)+' kg'}</T><Note>{a.assessment.experience} · {a.assessment.gear.join(', ')} · {a.wake}:00–{a.sleep}:00</Note></>}
-<T>{s.plan.rest?'Recovery':s.plan.exercise+' × '+s.plan.targets[s.plan.exercise]}</T>
+<Note>Gym access · {a.assessment?.gear.filter(x=>x.includes('gym')).join(', ')||'None'}</Note>
+ <T>Active rivals · {s.p.activeRivals?.map(id=>guide[id as keyof typeof guide]?.name??s.p.custom?.find(x=>x.id===id)?.name).join(', ')||'None'}</T>
+ <T>{s.plan.rest?'Recovery':s.plan.exercise+' × '+s.plan.targets[s.plan.exercise]}</T>
 {(s.p.assessments??[]).slice(-4).reverse().map(x=><Note key={x.at}>{new Date(x.at).toLocaleDateString()} · {x.weight.toFixed(1)} kg · {x.method}</Note>)}
 <Btn ghost on={()=>go('Edit')}>Edit assessment</Btn></Card>
       <Card style={{ gap: 0, paddingVertical: 1 }}>
@@ -332,6 +335,7 @@ export function Privacy({ s, save }: Props) {
 }
 const money = (x: number) => '₹' + (x / 100).toLocaleString('en-IN')
 export function Rewards({ s, save }: Props) {
+  const {accent:cyan}=useTheme()
   const page = usePageHeight(s.demo, 77)
   const w = s.wallet,
     trial = s.p.paid === null,
@@ -512,8 +516,8 @@ export function Reminders(props: Props) {
               <Btn
                 on={() =>
                   run(async () => {
-                    await reminders(a)
-                    M('Scheduled on this device.')
+                    await reminders(s)
+                    M('Enabled. Today’s schedule refreshes when your plan syncs.')
                   })
                 }
               >
@@ -523,7 +527,7 @@ export function Reminders(props: Props) {
                 ghost
                 on={() =>
                   run(async () => {
-                    await reminders(a, true)
+                    await reminders(s, true)
                     M('Scheduled in 15 minutes.')
                   })
                 }

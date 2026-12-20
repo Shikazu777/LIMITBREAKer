@@ -1,3 +1,4 @@
+import {Shield} from './Hud'
 import React, { useEffect, useState } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import { definitions } from '../../packages/progression'
@@ -241,7 +242,7 @@ export function Rankings({ s, go, run }: Props) {
             </Tap>
           )}
       </View>
-      <Btn ghost on={() => expand(!more)}>
+      <Note>Development leaderboard · Simulated and test accounts only</Note><Btn ghost on={() => expand(!more)}>
         {more ? 'Hide filters' : 'Full leaderboard'}
       </Btn>
       {more && (
@@ -250,7 +251,7 @@ export function Rankings({ s, go, run }: Props) {
           <View style={{ ...row, flexWrap: 'wrap', gap: 4 }}>
             {classes.map((x) => (
               <Tap
-                key={x}
+                key={x} label={x+' class'}
                 selected={x === rank}
                 on={() => {
                   R(x)
@@ -258,16 +259,14 @@ export function Rankings({ s, go, run }: Props) {
                 }}
                 style={{
                   ...center,
-                  flex: 1,
+                  width:'23%', minHeight:52, ...(rank===x?{boxShadow:'0 0 9px '+accent+'66'}:{}),
                   borderWidth: 1,
-                  borderRadius: radius.chip,
+                  borderRadius: 12,
                   borderColor: rank === x ? accent : border,
                   backgroundColor: rank === x ? tint : surface,
                 }}
               >
-                <Head size={x.length > 2 ? 13 : 16} color={rank === x ? ink : gray}>
-                  {x}
-                </Head>
+                <View style={{width:42,height:42}}><Shield rank={x}/></View>
               </Tap>
             ))}
           </View>

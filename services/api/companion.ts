@@ -35,10 +35,10 @@ export function context(v: State) {
     record: r?.receipt?.record,
     first: records.length === 1,
     trend: same.slice(-3).map((x) => x.count),
-    missedQuests: n > 1 ? 8 - (p.days.find((x) => x.n === n - 1)?.done.length ?? 0) : 0,
+    missedQuests: prior?.opportunities?.filter(q=>q.status==='Missed').length??0,
     growth: stats.skills.filter((a) => a.recent > 0).map((a) => a.name),
     consistency: estimate.consistency,
-    missed: n > 1 && !active.has(n - 1),
+    missed: prior?.opportunities?.some(q=>q.kind==='Daily'&&q.status==='Missed'),
     returned: n > 2 && (!prior || n - prior.n > 1),
     recovery: day.done.includes(5),
     streak,
@@ -72,11 +72,11 @@ function event(v: State, action: string, b: Body, mode: string, rotation: number
       key: 'win' + v.p.paid + '-' + b.week,
       body: v.battles[b.week].name + ' defeated. Your preparation earned this medal.',
     }
-  if (!check && action !== 'finish' && action !== 'state' && v.day.done.length === 8)
-    return { key: 'full' + tag, body: 'All eight quests are complete. Let today’s work settle.' }
+  if (!check && action !== 'finish' && action !== 'state' && v.day.opportunities?.length && v.day.opportunities.every(q=>q.status==='Earned'))
+    return { key: 'full' + tag, body: 'All quests are complete. Let today’s work settle.' }
   if (action === 'finish' && r && v.day.sessions.at(-1)?.id === r.id) {
     const headline = [
-      v.day.done.length === 8 ? 'All eight quests are complete.' : '',
+      v.day.opportunities?.length && v.day.opportunities.every(q=>q.status==='Earned') ? 'All quests are complete.' : '',
       c.first ? 'First verified session.' : '',
       c.record ? 'Personal record.' : '',
       r.count > r.target ? 'Target exceeded.' : '',
@@ -116,7 +116,7 @@ function event(v: State, action: string, b: Body, mode: string, rotation: number
   if (action === 'state' && c.previous && !c.previous.ready && !c.previous.won)
     return {
       key: 'deferred' + v.p.paid + '-' + c.previous.week,
-      body: 'Your last encounter is deferred. A later steady week can unlock a rematch.',
+      body: 'Your last encounter closed. Review the next Sunday challenge.',
     }
   if (mode === 'Regular' && action === 'state' && v.active && !v.day.done.includes(0) && c.missed)
     return {

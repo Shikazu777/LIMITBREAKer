@@ -7,7 +7,7 @@ import {advance,challenge,startRaid} from './raid.ts'
 import {applyAssessment} from './assessment.ts'
 import { canTrain, practice } from '../../packages/practice.ts'
 import { walkReferenceMetres } from '../../packages/scoring.ts'
-import { definitions, lessons } from '../../packages/progression.ts'
+import { definitions } from '../../packages/progression.ts'
 import { randomUUID } from 'node:crypto'
 import { Counter, exercises, type Sample } from '../../packages/pose.ts'
 import {

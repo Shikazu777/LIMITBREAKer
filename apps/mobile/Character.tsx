@@ -14,7 +14,7 @@ import {
 import type { Props, State } from './client'
 import { guide, regions } from './guide'
 import { MuscleMap } from './MuscleMap'
-import { cyan, track } from './theme'
+import { track } from './theme'
 import {
   Bar,
   between,
@@ -128,6 +128,7 @@ function Portrait({ focus, avatar = false }: { focus: Focus; avatar?: boolean })
   )
 }
 function Meta({ focus }: { focus: Focus }) {
+  const {accent:cyan}=useTheme()
   const g = guide[focus.id]
   return focus.id === 'drive' ? (
     <T color="#BCBCC3" size={14}>
@@ -143,6 +144,7 @@ function Meta({ focus }: { focus: Focus }) {
   )
 }
 export function Rivals({ s, go, save }: Props) {
+  const {accent:cyan}=useTheme()
   const rail = React.useRef<ScrollView>(null)
   const [more, setMore] = useState(false)
   const step = (Math.min(510, useWindowDimensions().width) - 78) / 4

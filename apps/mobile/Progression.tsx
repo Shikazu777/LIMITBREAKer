@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
 import { View } from 'react-native'
 import Svg, { Line, Polygon, Text as SvgText } from 'react-native-svg'
-import { attributeStep, definitions, lessons } from '../../packages/progression'
+import { attributeStep, definitions } from '../../packages/progression'
 import { classes, tierBounds } from '../../packages/rules'
 import type { Props, State } from './client'
 import { rankText, standing } from './Hud'
-import { cyan, mono } from './theme'
+import { mono } from './theme'
 import {
   Bar,
   Btn,
@@ -27,12 +27,13 @@ import {
   white,
 } from './ui'
 function Radar({ s }: { s: State }) {
+  const {accent:cyan}=useTheme()
   const page = usePageHeight(s.demo)
-  const axes = [0, 2, 3, 4, 5, 6],
+  const axes = definitions.map((_,i)=>i),
     levels = axes.map((i) => s.stats.skills[i].level),
     max = Math.max(...levels, 10) * 1.45
   function point(i: number, r: number) {
-    const a = (i * Math.PI) / 3
+    const a = (i * 2 * Math.PI) / axes.length
     return [140 + r * Math.sin(a), 121 - r * Math.cos(a)]
   }
   function points(values: number[]) {
@@ -180,7 +181,7 @@ export function Progression({ s, go, save }: Props) {
   return (
     <>
       <View style={between}>
-        {['Overview', 'History', 'Learning'].map((name) => (
+        {['Overview', 'History'].map((name) => (
           <Tap
             key={name}
             on={() => S(name)}
@@ -202,7 +203,7 @@ export function Progression({ s, go, save }: Props) {
           </Window>
           <Note>
             Each 10 XP adds one attribute level. Subskills show their share of earned XP. Combat power is
-            the sum of your eight levels × 10.
+            the sum of your seven levels × 10.
           </Note>
           <View style={row}>
             <Metric name="Total XP" value={stats.xp} />
@@ -210,7 +211,7 @@ export function Progression({ s, go, save }: Props) {
             <Metric name="Player level" value={stats.level} />
           </View>
         </>
-      ) : tab === 'History' ? (
+      ) : (
         <>
           <Card>
             <Title>XP by activity day</Title>
@@ -230,39 +231,13 @@ export function Progression({ s, go, save }: Props) {
                 </View>
               ))}
             <Note>
-              Quest and verified exercise XP only. Battle and lesson bonuses are included in total XP.
+              Quest and verified exercise XP only. Battle and historical bonuses are included in total XP.
             </Note>
           </Card>
           <Btn on={() => go('Records')}>Personal records & training history</Btn>
           <Btn ghost on={() => go('Assessment')}>
             Monthly assessments
           </Btn>
-        </>
-      ) : (
-        <>
-          <Note>
-            Earn 5 XP and 5 Knowledge XP for each new check. These do not increase physical attributes.
-          </Note>
-          {lessons.map((l, i) => (
-            <Card key={i}>
-              <Label>Learning check 0{i + 1}</Label>
-              <Title>{l.question}</Title>
-              {s.p.lessons?.[i] ? (
-                <T color={ink}>✓ {l.options[l.correct]} · Completed</T>
-              ) : (
-                l.options.map((x, j) => (
-                  <Btn
-                    key={j}
-                    ghost
-                    disabled={!s.active}
-                    on={() => save('lesson', { index: i, answer: j })}
-                  >
-                    {x}
-                  </Btn>
-                ))
-              )}
-            </Card>
-          ))}
         </>
       )}
     </>
