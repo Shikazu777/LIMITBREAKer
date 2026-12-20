@@ -103,6 +103,7 @@ export function MuscleMap({ areas, children }: { areas: Region[]; children: Reac
                 />
                 <Circle cx={x} cy={y} r={14} fill={ink} />
                 <Caption
+                  fontFamily="InterMedium"
                   x={end + side * 22}
                   y={top - 7}
                   fontSize={45}
@@ -112,6 +113,7 @@ export function MuscleMap({ areas, children }: { areas: Region[]; children: Reac
                   {regions[area][0].toUpperCase()}
                 </Caption>
                 <Caption
+                  fontFamily="InterMedium"
                   x={end + side * 22}
                   y={top + 51}
                   fontSize={39}

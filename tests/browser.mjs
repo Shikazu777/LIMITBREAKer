@@ -128,9 +128,21 @@ try {
   await see('Background')
   await button('Rival')
   await button('Back')
-  await button('Levi Ackerman')
-  await see('Inspect')
-  await button('Back')
+  for (const name of [
+    'Sung Jinwoo',
+    'Roronoa Zoro',
+    'Satoru Gojo',
+    'Levi Ackerman',
+    'Baki Hanma',
+    'Rock Lee',
+  ]) {
+    await button(name)
+    await see('Inspect')
+    assert.equal(await p.getByText(/Target Muscle Focus Matrix/).count(), 0)
+    await button('Inspect')
+    await p.getByText(/Target Muscle Focus Matrix/).waitFor()
+    await button('Back')
+  }
   await shot('selected-rival')
   if (process.env.SIGNUP) {
     await button('Create Rival')
