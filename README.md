@@ -1,6 +1,6 @@
 # LIMITBREAK
 
-A native iOS and Android fitness RPG in development. Build a routine, face your starting self after seven days and see how verified training changes your monthly class.
+LIMITBREAK is an Expo fitness RPG in development. Build a personalised routine, verify movement, take on a physical challenge on Sundays and track monthly progression.
 
 <p><img src="docs/screens/home.png" width="31%" alt="Today’s daily quest"><img src="docs/screens/rank.png" width="31%" alt="A-class monthly score"><img src="docs/screens/cashback.png" width="31%" alt="Simulated cashback"></p>
 
@@ -8,11 +8,13 @@ A native iOS and Android fitness RPG in development. Build a routine, face your 
 
 <p><img src="docs/screens/rivals.png" width="31%" alt="Rival selection"><img src="docs/screens/nutrition.png" width="31%" alt="Nutrition targets"><img src="docs/screens/profile.png" width="31%" alt="Player profile"></p>
 
-**Home** shows your next quest. **Train** counts three camera movements and logs six guided exercises. **Stats** holds your attributes, records and global rank. **Rivals** opens the [training guide](docs/CHARACTER_KNOWLEDGE.md) and compares your last two verified practice days. **Ledger** tracks simulated cashback. Open the bell for alerts and reminders. Tap the boss card on Home to compare stats and see when the battle opens. Nutrition supports optional daily targets and meal categories. Optional coaching starts off.
+**Home** shows hourly and daily opportunities, rest and Sunday battles. **Train** counts squats, push-ups and planks. Its 84-entry library distinguishes verified movements from exercise guides. **Stats** shows seven attributes and monthly ranks. **Rivals** supports two compatible training partners, custom muscle selection and individual training histories. **Ledger** tracks simulated cashback. Open Profile to edit the assessment or the bell to set local reminders.
 
-The [SSS Home](docs/screens/sss-home.png) and A-class examples use [illustrative test data](tests/showcase.mjs). The default demo starts at E. New accounts start unplaced until they qualify for an assessment. Tap the class badge for the [tier guide](docs/screens/tiers.png). Class colors identify the eight shields inside the cyan interface.
+The [SSS Home](docs/screens/sss-home.png) and A-class examples use [illustrative test data](tests/showcase.mjs). Official classes set the accent. New players are unplaced until they qualify for an assessment. Tap the class badge for the [tier guide](docs/screens/tiers.png).
 
-These are captures from the web build of the Expo client with development fixtures. All amounts are simulated. Use fictional data on a trusted local machine. Store publication, live email delivery tests, payment processing and production fitness verification remain open.
+Screenshots show the web client with development fixtures. Use fictional data. Foreground walking requires native GPS and motion sensors. Meal recognition needs an explicitly configured local vision model and consent. Without it, a meal can still be recorded privately without a reward.
+
+Continue from the [plan](DEVELOPMENT_PLAN.md), [implementation status](IMPLEMENTATION_STATUS.md), [architecture](ARCHITECTURE.md) and [verification guide](TESTING.md).
 
 ## First run on macOS or Linux
 
@@ -27,7 +29,7 @@ npm run web
 DEMO=1 npm run api
 ```
 
-Open [the local demo](http://localhost:3000). It signs in to one shared sample hunter in a separate SQLite database. Try Home → Weekly Boss, switch rank classes in Stats → Full leaderboard, inspect a public profile and record a meal. Never expose demo mode publicly. The model installer verifies a pinned Google Pose Landmarker Lite artifact and copies MediaPipe's local web runtime. No camera stream leaves the device.
+Open [the local demo](http://localhost:3000). It signs in to one shared sample hunter in a separate SQLite database. Try Home → Weekly Boss, switch rank classes in Stats → Full leaderboard, inspect a public profile and record a meal. Never expose demo mode publicly. The model installer verifies a pinned Google Pose Landmarker Lite artifact and copies MediaPipe's local web runtime. Training video stays on the device. A meal photograph is sent to the development API only after consent.
 
 ## Accounts and founder console
 

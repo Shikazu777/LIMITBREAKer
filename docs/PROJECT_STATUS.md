@@ -1,3 +1,13 @@
+# Current status · Phase 2
+
+The existing Expo app now connects assessment, local quest windows, scoped evidence, recovery, private meal estimates, rival training, Sunday battles and simulated awards. The library contains 84 entries. Three camera exercises and foreground walking have evidence paths. Generated and mockup-derived built-in portraits have been retired pending original anime stills. The seven dossiers remain usable by name.
+
+TypeScript and 47 Node tests passed, including live HTTP and file-backed restart coverage. Normal signup and demo workflows passed in Chromium, including all seven inspections and an unavailable meal provider. Theme and showcase runs passed at mobile widths. Both native projects were prebuilt. Static permission, orientation and asset checks and Expo web, Android and iOS JavaScript exports passed. The [screenshots](screens) are development examples.
+
+Physical camera accuracy, sensor reliability, native encrypted storage and notification delivery are untested. The local meal model has only been stubbed. No real payment or production authentication integration was added. See [current implementation and remaining work](../IMPLEMENTATION_STATUS.md), [architecture](../ARCHITECTURE.md) and [test procedure](../TESTING.md).
+
+The following entries describe earlier versions. The Phase 2 documents supersede them.
+
 # Development history
 
 ## Engine milestone

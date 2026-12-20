@@ -6,6 +6,10 @@ erDiagram
   users ||--o| codes : verifies
   users ||--o{ tokens : authenticates
   users ||--o{ tickets : authorizes
+  tickets ||--o| scopes : binds
+  users ||--o{ captures : scans
+  users ||--o{ evidence : verifies
+  payouts ||--o| fees : fixes
   users ||--o{ requests : deduplicates
   users ||--o{ ranks : earns
   runs ||--o{ ranks : publishes
@@ -18,6 +22,6 @@ erDiagram
 
 The executable schema is in services/api/store.ts. User state contains profile, start time, simulated plan activation, daily activity, frozen rival snapshots, previous trial days and wins. Each day holds meals, sessions, recovery and quest IDs. Unique keys protect handles, assessment periods, transfer references and request replay. Financial references deliberately have no cascading foreign key. Pseudonymous simulation events survive account removal. Before scaling, migrate aggregates to versioned PostgreSQL tables and extract sessions and consent changes for time-bounded queries.
 
-Startup adds `companions(uid, settings)` using idempotent CREATE TABLE IF NOT EXISTS and a cascading user key. Settings JSON stores a nullable training focus ID, frequency, intensity and up to five messages. Absence means Off. Existing player JSON gains optional lessons, quest completion timestamps, practice markers and session receipts as new activities are recorded. Legacy quest times fall back to day creation time. Historical receipts are never synthesized. No rank or ledger rewrite is required.
+Startup creates missing companions, scopes, captures, evidence and fees tables. A scope shares the ticket key. A capture is unique by user and image hash. Motion evidence is unique by user, kind and sample digest. The fee is fixed per withdrawal request. Deletion and trial purge clear user evidence. Ticket deletion cascades to its scope.
 
-A lazy migration clears obsolete preset references and old dialogue while preserving intensity and frequency. Player JSON stores the optional walking total and a capped system inbox. Database triggers block updates, replacements and deletions of transfers and payout audit records on the application connection.
+Legacy settings retain frequency and recent messages. The active rival list starts from a legacy focus if needed. Lessons and guided history remain readable. New state records daily assignments, verification events, walking sessions, meals, recovery, battle stages and a bounded private inbox. SQLite triggers protect transfers and payout audit records against mutation.

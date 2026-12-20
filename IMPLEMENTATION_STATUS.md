@@ -28,8 +28,24 @@ A six-stage challenge uses two circuits of three verified exercises. One attempt
 
 ## 7 · Rivals
 
-Added Inspect, a shared front/back anatomy renderer across the seven profiles, original stand-in illustrations for three missing portraits, private custom rivals and server-enforced dual activation. Approved pairs alternate on future eligible days. The first two tests for hourly replay and rival compatibility bring the Phase 2 suite to eight passing tests. The selector uses named controls for small regions including lateral deltoids. The tracked exercise is a bodyweight adaptation and cannot substitute for verification of the preferred lift.
+Added Inspect, a shared front/back anatomy renderer across the seven profiles, private custom rivals and server-enforced dual activation. Approved pairs alternate on future eligible days. The first two tests for hourly replay and rival compatibility bring the Phase 2 suite to eight passing tests. The selector uses named controls for small regions including lateral deltoids. The tracked exercise is a bodyweight adaptation and cannot substitute for verification of the preferred lift.
 
 ## 8 · Coaching and stats
 
 Home and the private inbox use current quest status, recovery, training results and active rival context. Native reminders are opt-in, use dated local windows for the synced day, respect quiet time and refresh with state. Milestones appear in the in-app inbox. Seven skills now appear on the radar. Removed Learning and tone controls, retaining historical bonus XP. Reused Shield medals and official class accents. Development leaderboard data is labelled. Updated the profile and assessment summary.
+
+## 9 · Stabilisation and handoff
+
+Current stage is device and integration validation. Automated validation passed for TypeScript, 47 Node tests, normal and sample browser journeys, all eight published rank themes and the populated screenshot fixtures. The test suite reopens a file-backed database and checks the assignment, evidence and balance. It covers scoped expiry, DST, load limits, rest, synthetic pose and walking observations, meal confidence and replay, rival compatibility, Sunday stages and simulated ledger consistency. The browser checked all seven rival overviews and Inspect pages, camera denial, web walking fallback and a synthetic meal photo without a provider.
+
+Web, Android and iOS JavaScript exports passed. Both native prebuilds and checks for model references, portrait orientation and foreground permissions passed. No native compilation or physical testing took place. No accuracy figures are available.
+
+### Remaining work in order
+
+1. Run the [hardware matrix](TESTING.md) on Android and iOS. Verify sensors, photo consent, encrypted readback, interruptions and local notifications. Walking uses Expo motion and foreground GPS. Direct HealthKit and Health Connect sources remain optional integrations.
+2. Validate the local vision adapter with labelled photographs and review the 27-food catalogue. The automated model test uses a stub. No model is bundled.
+3. Review the 84 library entries and replace shared pattern illustrations with validated exercise-specific demonstrations. Only three movements have camera counters. Walking has separate sensor evidence. The estimates and safety rules need professional review.
+4. Built-in rival art must come from original anime stills supplied for the project. The mockup-derived and generated portraits were removed. All seven remain usable by name. See [sources](docs/CHARACTER_SOURCES.md).
+5. Before wider use, address device integrity, replay variants, trial eligibility across re-enrolment, provider retention, multi-device sync and the [remaining risks](docs/KNOWN_ISSUES.md). Production sign-in and real payments remain deferred.
+
+Resume by inspecting Git status and recent history alongside [plan](DEVELOPMENT_PLAN.md), [architecture and configuration](ARCHITECTURE.md) and [tests](TESTING.md).

@@ -2,7 +2,7 @@
 
 From repository root run npm ci, npm run models, npm run check, npm test and npm run web. TypeScript runs directly on Node 24. No test depends on a paid provider. Core tests create in-memory databases.
 
-For the scripted web check start the API with a private ADMIN_KEY of at least 24 characters. The test reads its own development mailbox, creates a temporary fictional account and deletes it. Run against a new normal database with no ranked players. In a terminal with the same ADMIN_KEY exported run the following.
+Use [the Phase 2 test setup](../TESTING.md) for isolated accounts. The normal journey verifies and deletes a fictional signup using the local mailbox. Use a private ADMIN_KEY of at least 24 characters on both processes only for the optional admin check.
 
 ```sh
 SIGNUP=1 BASE=http://localhost:3000 node tests/browser.mjs
@@ -21,12 +21,12 @@ npx expo export --platform android --platform ios --output-dir ../../.dev/native
 
 See PROJECT_STATUS.md for actual results and POSE_EVALUATION.md for unrun hardware checks.
 
-For repeatable empty databases start separate API processes with NODE_ENV=test. Add DEMO=1 only for the sample flow. The two processes need different ports. The development mailbox still uses .dev/mail. Browser checks cover the progression tabs, lesson, companion settings, check-in, reload and opt-out. The sample flow checks the public board field allowlist. The unit suite also checks XP caps, rest and manual logs, receipt accuracy, rank colors, bounded memory, safety, cascade deletion and provider fallback. Provider tests stub the loopback response.
+The normal and sample flows exercise quests, the rest cancellation path, nutrition, camera denial, library navigation, rival inspection and settings. Signup also creates a custom rival and checks persistence after reload. The fallback meal camera uses a synthetic stream with the vision model unset. The sample journey checks the public profile field allowlist. The Node suite includes HTTP, SQLite restart, daylight saving, payment simulation, safety, replay, stubbed inference and failure cases.
 
 For visual review use widths 320, 390 and 430, including expanded attributes and leaderboard entries, Rivals, the alert drawer, weekly boss, Train and Cashback. Check that the identity, active destination and totals remain visible and that scrolling reaches every control.
 
-Run `BASE=http://localhost:3000 node tests/themes.mjs` against a fresh sample server. The browser substitutes only the official class in intercepted state responses, checks all eight shield colors and the current tier, the four Inter weights and italic face, grouped quest corners and a 320 px weekly heading. The active destination stays cyan during filtering. This leaves the database unchanged. The fixture screenshot stays in .dev.
+Run `BASE=http://localhost:3000 node tests/themes.mjs` against a fresh sample server. This checks published class accents, shields, selection, Inter typography and narrow-screen layout with intercepted state responses.
 
-Run `BASE=http://localhost:3000 node tests/showcase.mjs` against the isolated demo to check the populated A-class examples and SSS Home at 390 px. It substitutes browser responses only and cancels the withdrawal confirmation. The ordinary browser workflows exercise selection persistence, the diagram, notifications and walking distance with API state.
+Run `BASE=http://localhost:3000 node tests/showcase.mjs` against the isolated demo to check the populated A-class examples and SSS Home at 390 px. It substitutes browser responses only and cancels the withdrawal confirmation. The ordinary browser workflows exercise selection persistence, the diagram, notification settings and the web walking fallback.
 
 On each physical device run Profile → Account & Subscription → Check encrypted cache. The probe writes a fresh marker to a separate encrypted file, opens it through SecureStore, compares the result and removes the file. Also cold-start offline and confirm a real saved session survives restart. Follow [the device protocol](POSE_EVALUATION.md) before making accuracy claims.

@@ -5,7 +5,7 @@
 | 0–2 Research, foundation and training | Local registration and onboarding, API, quests and first session implemented. Expand exercise substitutions, scheduling and support. |
 | 3 Camera | Run the physical-device matrix in POSE_EVALUATION.md. Hold competitive rollout until quality and accessibility reviews. |
 | 4 Adaptive progression | Test longer histories, fixed first verified baseline, multiple training paths, plateaus and partial weeks. Refine narrative, rankings and appeals alongside this work. |
-| 5 Nutrition | Validate licensed regional food data, add macros, portions and recipe corrections. Benchmark vision locally before enabling image input. |
+| 5 Nutrition | Validate licensed regional food data, review portion and macro estimates. Benchmark optional local vision before wider use. |
 | 6–7 Knowledge and coaching | Expand original story scripts and source records. Validate offline model routing, safety and multilingual behavior. |
 | 8 Simulation | Reconcile repeated programmes, reversals and end balances. Stress test concurrent reservations before commercial review. |
 | 9 Administration | Add role-based access, audit retention, evidence review, export portability and versioned consent. |
