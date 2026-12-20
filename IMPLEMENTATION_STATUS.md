@@ -17,3 +17,7 @@ Local calendar boundaries, one or two hourly windows, server-frozen targets, dai
 ## 4 · Activity evidence
 
 The three pose counters now submit automatically at target, display visibility and remaining work, and reject repeated sample sequences. Native walking pairs foreground GPS intervals with step evidence. No background tracking. Optional local Ollama vision estimates a plate from the food catalogue. Unavailable and uncertain results require clarification and receive no reward. No phone or live model validation yet.
+
+## 5 · Simulated rewards
+
+Allocations use the environment defaults in .env.example, bounded by the original caps. The server posts once per scoped quest. Fees are captured per simulated request. Minimum ₹500. No bank integration. Pending verification is synchronous and separate from payout review.
