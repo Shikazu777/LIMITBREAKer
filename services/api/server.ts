@@ -244,6 +244,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
         : undefined,
     }
   }
+  const previousWins=p.wins.length
   const before = checkpoint(p, n)
   let eventAction = action
   if (action === 'report') {
@@ -257,7 +258,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
     } else eventAction = 'replay'
   }
   reconcile(p,now)
-  if(eventAction==='finish'&&p.days.find(d=>d.n===n)?.raid?.status==='Won'&&p.days.find(d=>d.n===n)?.raid?.stage===6&&b.scope==='Boss'){eventAction='battle';b.week=w}
+  if(eventAction==='finish'&&p.wins.length>previousWins){eventAction='battle';b.week=w}
   const v = view(s, id, p, now)
   notify(v, eventAction, before)
   s.run('UPDATE users SET state=? WHERE id=?', JSON.stringify(p), id)

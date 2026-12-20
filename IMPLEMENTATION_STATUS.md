@@ -21,3 +21,7 @@ The three pose counters now submit automatically at target, display visibility a
 ## 5 · Simulated rewards
 
 Allocations use the environment defaults in .env.example, bounded by the original caps. The server posts once per scoped quest. Fees are captured per simulated request. Minimum ₹500. No bank integration. Pending verification is synchronous and separate from payout review.
+
+## 6 · Sunday challenge
+
+A six-stage challenge uses two circuits of three verified exercises. One attempt per local Sunday with a timed warm-up, mandatory recovery, stop control and frozen stage targets. The readiness estimate uses transparent heuristics. Tests use synthetic angle traces. No claim of liveness or calibrated win probability.
