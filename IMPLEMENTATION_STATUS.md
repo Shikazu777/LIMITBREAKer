@@ -9,3 +9,7 @@ See [plan](DEVELOPMENT_PLAN.md), [architecture](docs/ARCHITECTURE.md) and [tests
 ## 2 · Assessment and programme
 
 Added an editable assessment, private native photo vault, methodology and approximate nutrition calculations, and a filterable movement library. Existing profiles can use Edit assessment. The lightweight diagrams illustrate movement families. Individual exercise variations need additional keyframes and qualified form review. The camera still verifies only supported exercises.
+
+## 3 · Quests and rest
+
+Local calendar boundaries, one or two hourly windows, server-frozen targets, daily history, missed and protected states and two-step rest are in place. Day changes reconcile on server access. Manual sessions, guided submissions, walk totals and click-based battle claims are rejected. Added the shared scoped ticket and Sunday stage groundwork here because the old battle action could bypass verification.

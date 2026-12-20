@@ -118,7 +118,9 @@ export function progression(p: Player, from: number) {
       if (i === 5) credit(6, d.recovery ? 0 : 1, 10, at)
       if (i === 7) credit(5, 0, 10, at)
     }
-    return { at: d.at, xp: d.done.length * 10 + sessionXP(d), quests: d.done.length }
+    const bonus=(d.opportunities??[]).filter(q=>q.status==='Earned'&&['Hourly','Rival'].includes(q.kind))
+    for(const q of bonus)if(q.at!>=from)period+=q.xp
+    return { at: d.at, xp: bonus.reduce((n,q)=>n+q.xp,0)+d.done.length * 10 + sessionXP(d), quests: d.done.length }
   })
   for (const [id, at] of Object.entries(p.lessons ?? {})) {
     credit(7, +id, lessonXP, at)

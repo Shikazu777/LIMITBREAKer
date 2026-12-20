@@ -205,7 +205,7 @@ function Screen(props: Props & { route: string }) {
   if (route.startsWith('Guide/')) return <Reference {...props} />
   if (route.startsWith('Train/'))
     return (
-      <Training {...props} initial={route.split('/')[1] as import('../../packages/pose').Exercise} />
+      <Training {...props} scope={route.split("/")[2]} initial={route.split('/')[1] as import('../../packages/pose').Exercise} />
     )
   if (route === 'Progress' || route === 'Rank')
     return (
@@ -315,7 +315,7 @@ function Shell() {
       if (e instanceof Offline) {
         const cache = await vault('state')
         if (
-          cache?.estimate?.breakdown &&
+          cache?.challenge && cache?.estimate?.breakdown &&
           cache.companion &&
           'rival' in cache.companion &&
           Number.isFinite(cache.stats?.combatPower) &&
@@ -381,10 +381,10 @@ function Shell() {
       zone = s.p.profile.zone
     const timer = setInterval(() => {
       const now = s.now + Date.now() - start
-      if (now >= s.next + 60000 || calendar(now, zone) !== calendar(s.now, zone)) run(refresh)
+      if (!capturing && (s.day.opportunities?.some(q=>q.end>s.now&&now>=q.end)||now >= s.next + 60000 || calendar(now, zone) !== calendar(s.now, zone))) run(refresh)
     }, 30000)
     return () => clearInterval(timer)
-  }, [s, offline])
+  }, [s, offline,capturing])
   async function save(action: string, data = {}, next?: string) {
     let success = false
     await run(async () => {

@@ -1,3 +1,6 @@
+import {unique} from './evidence.ts'
+import {amounts,earn,reconcile,rest} from './quests.ts'
+import {advance,challenge,startRaid} from './raid.ts'
 import {applyAssessment} from './assessment.ts'
 import { canTrain, practice } from '../../packages/practice.ts'
 import { walkReferenceMetres } from '../../packages/scoring.ts'
@@ -82,35 +85,14 @@ function blank(n: number, at: number): Day {
 function encounters(p: Player, n: number, now: number) {
   const size = Math.min(p.paid === null ? 3 : 26, Math.ceil(n / 7))
   const weeks = Array.from({ length: size }, (_, i) => battle(p, i))
-  const closed = (i: number) => n > i * 7 + weeks[i].length
-  function rematch(index: number) {
-    let credits = 0
-    for (let i = size - 1; i >= 0; i--) {
-      if (!closed(i)) continue
-      if (weeks[i].ready) credits++
-      else if ((weeks[i].won || i === index) && --credits < 0) return false
-    }
-    return true
-  }
-  // Locate the first whole-hour offset past the boundary of the next local campaign week, including DST transitions.
-  const current = weeks.at(-1)!
-  const until = calendar(now, p.profile.zone) + current.week * 7 + current.length + 1 - n
-  let lo = 0,
-    hi = 9 * 24
-  while (hi - lo > 1) {
-    const mid = Math.floor((lo + hi) / 2)
-    if (calendar(now + mid * 3600000, p.profile.zone) < until) lo = mid
-    else hi = mid
-  }
-  return weeks.map((v, i) => ({
-    ...v,
-    remainingHours: closed(i) ? 0 : hi,
-    available: closed(i) && !v.won && (v.ready || rematch(i)),
-  }))
+  const raid=challenge(p,now)
+  return weeks.map(v=>({...v,remainingHours:Math.max(0,Math.ceil((raid.until-now)/3600000)),available:v.week===raid.week&&raid.eligible}))
+
 }
 export function view(s: Store, id: string, p: Player, now: number) {
   const { n, active, phase } = life(p, now),
     week = Math.min(p.paid === null ? 2 : 25, Math.floor((n - 1) / 7))
+  reconcile(p,now)
   const history = s.all('SELECT * FROM ranks WHERE uid=? ORDER BY at DESC', id)
   const day = p.days.find((d) => d.n === n) ?? blank(n, now)
   const metrics = stats(p, cutoff(now))
@@ -131,6 +113,8 @@ export function view(s: Store, id: string, p: Player, now: number) {
     now,
     week,
     battles,
+    challenge:challenge(p,now),fees:amounts.fee,
+    expiredPotential:p.days.flatMap(d=>d.opportunities??[]).reduce((v,q)=>v+(['Missed','Skipped'].includes(q.status)?q.amount:0),0),
     plan: plan(p, n),
     stats: metrics,
     history,
@@ -164,17 +148,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
   }
   if (action === 'withdraw') {
     guard(p.paid !== null)
-    s.withdraw(id, now, !active)
-    return
-  }
-  const program = p.paid === null ? 'trial' : 'season'
-  if (action === 'battle') {
-    const w = num(b.week, p.paid === null ? 2 : 25)
-    const encounter = encounters(p, n, now)[w]
-    guard(encounter?.available, 'Finish the week and meet both thresholds or earn a later rematch.')
-    p.wins.push(w)
-    s.earn(id, program, 'Week ' + (w + 1), budget(n, w), now)
-    if (p.wins.length === 26) s.earn(id, program, 'Campaign', 6000, now)
+    s.withdraw(id, now, !active,amounts.fee)
     return
   }
   guard(active && n === b.day, 'This quest day ended. Refresh your plan.')
@@ -198,13 +172,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       }
     return
   }
-  if (action === 'lesson') {
-    const index = num(b.index, lessons.length - 1)
-    guard(b.answer === lessons[index].correct, 'Try again. Think about a safe, sustainable choice.')
-    p.lessons ??= {}
-    p.lessons[index] ??= now
-    return
-  }
+  reconcile(p,now)
   const d = p.days.find((d) => d.n === n) ?? blank(n, now)
   if (!p.days.includes(d)) p.days.push(d)
   const target = plan(p, n)
@@ -215,16 +183,16 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       d.doneAt[i] = now
     }
   }
-  if (action === 'practice') {
-    guard(canTrain(target.rest, d), 'Recovery day or session limit reached.')
-    const entry = practice.find(([name]) => name === b.exercise)
-    guard(entry && ['Easy', 'Steady', 'Hard', 'Pain'].includes(b.effort))
-    d.practice ??= []
-    d.practice.push({ exercise: entry[0], count: num(b.count, 3600, 1), at: now, effort: b.effort })
-  } else if (action === 'walk') {
-    guard(!d.recovery && !target.rest, 'Recovery day. Use the adapted quest.')
-    d.walkMetres = num(b.metres, 100000, 0)
-    if (d.walkMetres >= walkReferenceMetres) done(4)
+  if(action==='rest'){
+    rest(d,b.scope,now)
+    s.run('UPDATE tickets SET used=1 WHERE uid=?',id)
+  }else if(action==='beginRaid'){
+    startRaid(p,d,now)
+    s.run('UPDATE tickets SET used=1 WHERE uid=?',id)
+  }else if(action==='stopRaid'){
+    guard(d.raid?.status==='Active')
+    d.raid.status='Stopped'
+    s.run('UPDATE tickets SET used=1 WHERE uid=?',id)
   } else if (action === 'meal') {
     guard(Number(b.portion) >= 1 && Number(b.portion) <= 10000, 'Enter grams between 1 and 10000.')
     guard(b.type === undefined || mealTypes.includes(b.type))
@@ -246,26 +214,15 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       guard(d.meals.length < 30)
       d.meals.push(meal)
     }
-    done(1)
+
   } else if (action === 'water') {
     d.water = Math.min(2000, d.water + 250)
     if (d.water >= 2000) done(2)
-  } else if (action === 'rest') {
-    if (!d.recovery) d.practiced = d.done.filter((i) => i === 3 || i === 4)
-    d.recovery = true
-    done(0)
-    done(5)
-    done(3)
-    done(4)
-  } else if (action === 'quest') {
-    const i = num(b.index, 7, 3)
-    if (i === 7) {
-      guard(!d.done.includes(7), 'Review already submitted.')
-      guard(['Good', 'Tired', 'Unwell', 'Pain'].includes(b.review))
-      d.review = b.review
-    }
-    done(i)
-  } else if (action === 'manual' || action === 'finish') {
+  } else if(action==='quest'){
+    guard(b.index===7&&!d.done.includes(7)&&['Good','Tired','Unwell','Pain'].includes(b.review),'Only the daily review accepts a check-in.')
+    d.review=b.review
+    done(7)
+  }else if(action==='finish'){
     guard(exercises.includes(b.exercise) && ['Easy', 'Steady', 'Hard', 'Pain'].includes(b.effort))
     guard(canTrain(target.rest, d), 'Recovery day or session limit reached.')
     const exercise = b.exercise as keyof typeof target.targets
@@ -273,12 +230,17 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       quality = 0,
       invalid = 0,
       duration = 0
-    if (action === 'finish') {
+    const scope=s.one('SELECT scope FROM scopes WHERE ticket=?',str(b.ticket))?.scope??'Training'
+    const raid=d.raid?.status==='Active'?d.raid:undefined
+    guard((scope==='Boss')===!!raid,'Encounter has ended.')
+    const q=d.opportunities?.find(q=>q.key===scope)
+    const required=raid?.stages[raid.stage]?.target??q?.target??target.targets[exercise]
+    {
       const ticket = s.one('SELECT * FROM tickets WHERE uid=? AND id=?', id, str(b.ticket))
       guard(
         ticket &&
           !ticket.used &&
-          ticket.exercise === exercise &&
+          ticket.exercise === exercise && ticket.at >= (p.paid??p.start)&& (!raid||ticket.at>=raid.next)&&
           ticket.day === n &&
           now - ticket.at <= 30 * 60000,
         'Invalid or expired session.',
@@ -298,12 +260,13 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
         )
         c.feed(x)
       }
+      unique(s,id,'pose',b.frames,now)
       count = c.count
       quality = Math.round((100 * c.good) / c.frames)
       invalid = c.invalid
       duration = c.last
       s.run('UPDATE tickets SET used=1 WHERE id=?', ticket.id)
-    } else count = num(b.count, 3600, 1)
+    }
     const verified = quality >= 65 && count > 0
     const previous = stats(p)
     const w = Math.floor((n - 1) / 7)
@@ -314,7 +277,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       ![...p.trialDays, ...p.days].some((day) =>
         day.sessions.some((r) => r.verified && r.exercise === exercise && r.count >= count),
       )
-    const verifiedQuest = verified && count >= target.targets[exercise] && !d.done.includes(0)
+    const verifiedQuest = verified&&count>=required&&!raid&&exercise===target.exercise&&!d.done.includes(0)&&(!q||q.kind==='Daily')
     d.sessions.push({
       id: randomUUID(),
       exercise,
@@ -324,10 +287,17 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
       invalid,
       at: now,
       duration,
-      target: target.targets[exercise],
+      target: required,scope,
       effort: b.effort,
     })
-    if (verifiedQuest) done(0)
+    if(raid)advance(s,id,p,raid,d.sessions.at(-1)!)
+    else if(verified){
+      const goal=q??d.opportunities?.find(x=>x.kind==='Daily'&&x.exercise===exercise)
+      if(goal&&goal.status==='Allocated'&&goal.start<=now&&now<goal.end){
+        goal.count=Math.max(goal.count,count)
+        if(count>=goal.target){earn(s,id,p,d,goal,now);if(goal.kind==='Daily')done(0)}
+      }
+    }
     const after = stats(p)
     d.sessions.at(-1)!.receipt = {
       xp: after.xp - previous.xp,
@@ -350,11 +320,4 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
         .filter((x) => x.amount > 0),
     }
   } else guard(false, 'Unknown action.')
-  for (const [i, label] of [
-    [0, 'Movement'],
-    [1, 'Meal'],
-    [5, 'Recovery'],
-    [7, 'Review'],
-  ] as const)
-    if (d.done.includes(i)) s.earn(id, program, 'Day ' + n + ' · ' + label, budget(n) / 4, now)
 }

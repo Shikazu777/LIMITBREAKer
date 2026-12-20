@@ -1,3 +1,4 @@
+import {Demo} from './Library'
 import { ScanLine, Timer } from 'lucide-react-native'
 import React, { useEffect, useRef, useState } from 'react'
 import { AppState, View } from 'react-native'
@@ -62,7 +63,7 @@ function RestTimer() {
     </View>
   )
 }
-export function Training({ s, save, run, go, initial, onCapture }: Props & { initial?: Exercise }) {
+export function Training({ s, save, run, go, initial, onCapture,scope="Training" }: Props & { scope?:string;initial?: Exercise }) {
   const { ink, accent } = useTheme()
   const [ex, X] = useState<Exercise>(initial ?? s.plan.exercise),
     [effort, E] = useState('Steady'),
@@ -74,6 +75,8 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
     [setup, showSetup] = useState(false),
     [tab, setTab] = useState('Camera'),
     [clock, L] = useState(0)
+  const [repeat,agree]=useState(false)
+  const sending=useRef(false)
   const counter = useRef(new Counter(ex)),
     frames = useRef<Sample[]>([]),
     started = useRef(0)
@@ -83,7 +86,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
   const best = Math.max(0, ...history.filter((r) => r.verified).map((r) => r.count))
   const marker = useRef<{ side: number; joint: number; angle: number } | undefined>(undefined)
   const c = counter.current,
-    target = s.plan.targets[ex],
+    target = (scope==='Boss'?s.day.raid?.stages[s.day.raid.stage]?.target:s.day.opportunities?.find(q=>q.key===scope)?.target)??s.plan.targets[ex],
     unit = ex === 'Plank' ? 'seconds' : 'reps',
     limitReached = sessionsToday(s.day) >= sessionLimit
   useEffect(() => {
@@ -107,6 +110,14 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
       clearInterval(timer)
     }
   }, [ticket])
+  async function submit(){
+   if(sending.current||!ticket)return
+   sending.current=true
+   P(true)
+   const ok=await save('finish',{exercise:ex,ticket,effort,frames:frames.current,scope},scope==='Boss'?'Story':'Session summary')
+   if(!ok)sending.current=false
+  }
+  useEffect(()=>{if(ticket&&!paused&&c.count>=target&&c.good/c.frames>=.65)void submit()},[clock])
   const page = usePageHeight(false, 0)
   if (s.day.recovery || s.plan.rest)
     return (
@@ -116,9 +127,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
           Skip strenuous activity. Rest comfortably and check in when ready. Seek qualified care for pain
           or injury.
         </T>
-        <Btn disabled={s.day.recovery} on={() => save('rest', {}, 'Home')}>
-          {s.day.recovery ? 'Rest logged' : 'Log adapted rest'}
-        </Btn>
+        <Btn ghost on={()=>go('Library')}>Exercise library</Btn>
       </Card>
     )
   const movementLabel = ex === 'Plank' ? ex : ex + 's'
@@ -160,7 +169,8 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
               />
             </View>
           )}
-          <View style={{ ...center, gap: 6, marginVertical: 9 }}>
+          <Note>{Math.round(clock/1000)}s · {Math.max(0,target-c.count)} remaining · {Math.min(100,Math.floor(100*c.count/target))}% · visibility {frames.current.at(-1)?.[3]??0}%</Note>
+<View style={{ ...center, gap: 6, marginVertical: 9 }}>
             <Head size={64}>
               {c.count} / {target}
             </Head>
@@ -184,14 +194,8 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
                 backgroundColor: accent,
                 paddingHorizontal: 26,
               }}
-              on={() => {
-                P(true)
-                save(
-                  'finish',
-                  { exercise: ex, ticket, effort, frames: frames.current },
-                  'Session summary',
-                )
-              }}
+              on={submit}
+              disabled={!frames.current.length}
             >
               <T bold color={black}>
                 Finish Session
@@ -212,8 +216,8 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
         />
         {expired && <Note>25-minute capture limit reached. Finish to save your set.</Note>}
         {effort === 'Pain' && <Note>Stop training now and seek appropriate care.</Note>}
-        <Tap style={center} on={() => K('')}>
-          <T>Cancel session</T>
+        <Tap style={center} on={() => {K('');if(scope==='Boss')save('stopRaid',{},'Story')}}>
+          <T>Stop immediately</T>
         </Tap>
       </>
     )
@@ -226,7 +230,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
           Day {s.n} · {s.p.profile.path}
         </Label>
       </View>
-      <Choices items={[...exercises]} value={ex} set={(v) => X(v as Exercise)} />
+      {scope==='Training'&&<Choices items={[...exercises]} value={ex} set={(v) => {agree(false);X(v as Exercise)}} />}
       <Frame>
         <View style={between}>
           <Head size={25}>{ex}</Head>
@@ -248,7 +252,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
         <RestTimer />
       </Frame>
       <Sections
-        items={['Camera', 'Manual log', 'Guided', 'Sets']}
+        items={['Camera','Sets']}
         value={tab}
         set={(v) => {
           setTab(v)
@@ -261,6 +265,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
             <ScanLine size={18} color={ink} />
             <Head size={17}>Camera verification</Head>
           </View>
+          <Demo name={ex}/>
           <Tap on={() => showSetup(!setup)} expanded={setup} style={{ ...between, ...line }}>
             <T size={14}>Camera positioning</T>
             <T color={ink}>{setup ? '−' : '+'}</T>
@@ -311,11 +316,13 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
             min.
           </Note>
           {limitReached && <Note>Daily session limit (8) reached.</Note>}
-          <Btn
+          {scope==='Training'&&!repeat&&s.day.sessions.some(r=>r.exercise===ex&&r.verified&&r.count>=r.target)?<>
+          <Title>Additional training</Title><Note>You have already completed this exercise today. Repeats pay no extra cashback. XP is capped.</Note>
+          <Btn on={()=>agree(true)}>Continue Training</Btn><Btn ghost on={()=>go('Home')}>Cancel</Btn></>:<Btn
             disabled={limitReached}
             on={() =>
               run(async () => {
-                const r = await api('ticket', { exercise: ex })
+                const r = await api('ticket', { exercise: ex,scope })
                 counter.current = new Counter(ex)
                 frames.current = []
                 marker.current = undefined
@@ -328,55 +335,8 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
             }
           >
             Start camera session
-          </Btn>
+          </Btn>}
         </Card>
-      )}
-      {tab === 'Manual log' && (
-        <Card>
-          <Title>Manual log</Title>
-          <Note>Personal history only. No verified credit.</Note>
-          <Field title={unit} value={count} set={C} number />
-          <Choices items={['Easy', 'Steady', 'Hard', 'Pain']} value={effort} set={E} />
-          {limitReached && <Note>Daily session limit (8) reached.</Note>}
-          <Btn
-            disabled={limitReached}
-            on={() => save('manual', { count: +count, effort, exercise: ex }, 'Session summary')}
-          >
-            Save training
-          </Btn>
-        </Card>
-      )}
-      {tab === 'Guided' && (
-        <Window title="Guided practice">
-          <Note>
-            Optional personal log. No camera verification, XP or cashback. Each log uses one daily
-            session.
-          </Note>
-          <Choices
-            items={practice.map(([name]) => name)}
-            value={movement}
-            set={(name) => {
-              choose(name)
-              C('')
-            }}
-          />
-          <Label color={ink}>{practice.find(([name]) => name === movement)?.[1]}</Label>
-          <T>{practice.find(([name]) => name === movement)?.[2]}</T>
-          <Note>Use a comfortable range. Stop for pain.</Note>
-          <Field title="Practice reps" value={count} set={C} number />
-          <Choices items={['Easy', 'Steady', 'Hard', 'Pain']} value={effort} set={E} />
-          <Btn
-            disabled={limitReached}
-            on={async () => {
-              if (await save('practice', { exercise: movement, count: +count, effort })) {
-                C('')
-                setTab('Sets')
-              }
-            }}
-          >
-            {limitReached ? 'Daily limit reached' : 'Save practice'}
-          </Btn>
-        </Window>
       )}
       {tab === 'Sets' && (
         <Card>
@@ -409,7 +369,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
           </Btn>
         </Card>
       )}
-      <Btn ghost on={() => go('Recovery')}>
+      <Btn ghost on={() => go('Home')}>
         I need a rest day
       </Btn>
     </>

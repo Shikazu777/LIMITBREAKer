@@ -1,3 +1,5 @@
+import {issueTicket} from './evidence.ts'
+import {reconcile} from './quests.ts'
 import { limit, RateLimit, operators, digest, mailTransport, type Mail } from './access.ts'
 import { canTrain } from '../../packages/practice.ts'
 import { checkpoint, notify } from './signals.ts'
@@ -172,20 +174,11 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   const { n, active } = life(p, now)
   const w = Math.min(Math.floor((n - 1) / 7), p.paid === null ? 2 : 25)
   for (let i = 0; i <= w; i++) p.foes[i] ??= stats(p).attributes
-  if (action === 'ticket') {
-    const d = p.days.find((x) => x.n === n)
-    guard(active && exercises.includes(b.exercise))
-    guard(canTrain(plan(p, n).rest, d), 'Recovery day or session limit reached.')
-    const ticket = randomUUID()
-    s.run(
-      'INSERT INTO tickets(id,uid,at,exercise,day) VALUES(?,?,?,?,?)',
-      ticket,
-      id,
-      now,
-      b.exercise,
-      n,
-    )
-    return { ticket }
+  reconcile(p,now)
+  if(action==='ticket'){
+    const issued=issueTicket(s,id,p,b,now)
+    s.run('UPDATE users SET state=? WHERE id=?',JSON.stringify(p),id)
+    return issued
   }
   if (action === 'board') {
     const runs = s.all('SELECT at FROM runs ORDER BY at DESC LIMIT 24').map((r) => r.at)
@@ -262,6 +255,8 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
       if (!['companion', 'checkin', 'rival', 'read'].includes(action)) play(s, id, p, action, b, now)
     } else eventAction = 'replay'
   }
+  reconcile(p,now)
+  if(eventAction==='finish'&&p.days.find(d=>d.n===n)?.raid?.status==='Won'&&p.days.find(d=>d.n===n)?.raid?.stage===6&&b.scope==='Boss'){eventAction='battle';b.week=w}
   const v = view(s, id, p, now)
   notify(v, eventAction, before)
   s.run('UPDATE users SET state=? WHERE id=?', JSON.stringify(p), id)

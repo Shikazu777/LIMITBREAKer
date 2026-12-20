@@ -14,6 +14,9 @@ export function database(path: string) {
  CREATE TABLE IF NOT EXISTS codes(uid TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,digest TEXT,until INTEGER,purpose TEXT);
  CREATE TABLE IF NOT EXISTS tokens(digest TEXT PRIMARY KEY,uid TEXT REFERENCES users ON DELETE CASCADE,until INTEGER);
  CREATE TABLE IF NOT EXISTS tickets(id TEXT PRIMARY KEY,uid TEXT REFERENCES users ON DELETE CASCADE,at INTEGER,exercise TEXT,day INTEGER,used INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS scopes(ticket TEXT PRIMARY KEY REFERENCES tickets ON DELETE CASCADE,scope TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS evidence(uid TEXT REFERENCES users ON DELETE CASCADE,kind TEXT,hash TEXT,at INTEGER,PRIMARY KEY(uid,kind,hash));
+ CREATE TABLE IF NOT EXISTS fees(payout TEXT PRIMARY KEY REFERENCES payouts,amount INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS requests(uid TEXT REFERENCES users ON DELETE CASCADE,id TEXT,PRIMARY KEY(uid,id));
  CREATE TABLE IF NOT EXISTS runs(at INTEGER PRIMARY KEY);
  CREATE TABLE IF NOT EXISTS ranks(uid TEXT REFERENCES users ON DELETE CASCADE,at INTEGER REFERENCES runs,rank TEXT,position INTEGER,population INTEGER,score INTEGER,consistency INTEGER,listed INTEGER,PRIMARY KEY(uid,at));
@@ -80,7 +83,7 @@ export function database(path: string) {
       reserved: balance('Reserved'),
       paid: balance('Paid'),
       earned: 0 - balance('Budget'),
-      payouts: all('SELECT * FROM payouts WHERE uid=? ORDER BY at DESC', uid),
+      payouts: all('SELECT payouts.*, COALESCE(fees.amount,0) AS fee FROM payouts LEFT JOIN fees ON payout=payouts.id WHERE uid=? ORDER BY at DESC', uid),
     }
   }
   function earn(uid: string, program: string, ref: string, amount: number, now: number) {
@@ -91,12 +94,13 @@ export function database(path: string) {
     )
     post(uid, program, ref, 'Budget', 'Available', amount, now)
   }
-  function withdraw(uid: string, now: number, ended: boolean) {
+  function withdraw(uid: string, now: number, ended: boolean,fee=0) {
     const amount = wallet(uid, 'season').available
-    guard(amount > 0 && (ended || amount >= 50000), 'Minimum balance is ₹500 during the programme.')
+    guard(amount >= 50000 && fee>=0 && fee<amount, 'Minimum balance is ₹500.')
     const id = randomUUID()
     post(uid, 'season', id, 'Available', 'Reserved', amount, now)
     run("INSERT INTO payouts VALUES(?,?,?,'Requested',?,'')", id, uid, amount, now)
+    run("INSERT INTO fees VALUES(?,?)",id,fee)
   }
   function review(id: string, status: string, reason: string, now: number, operator = 'local') {
     const allowed: Record<string, string[]> = {
@@ -168,7 +172,7 @@ export function database(path: string) {
     }
   }
   function purge(id: string) {
-    for (const table of ['tickets', 'ranks', 'requests', 'companions'])
+    for (const table of ['tickets','evidence', 'ranks', 'requests', 'companions'])
       run('DELETE FROM ' + table + ' WHERE uid=?', id)
     run('DELETE FROM reports WHERE uid=? OR target=?', id, id)
     run('UPDATE users SET state=NULL,handle=NULL,expired=1 WHERE id=?', id)

@@ -455,37 +455,11 @@ export function Quest({ s, save, route }: Props & { route: string }) {
           ][i]
         }
       </T>
-      {i === 4 && !s.day.recovery && !s.plan.rest && (
-        <>
-          <Field title="Total walked today (km)" value={km} set={setKm} />
-          <Note>
-            Optional self-report. 5 km is a reference only. Mark comfortable movement complete at any
-            distance.
-          </Note>
-          <Btn
-            ghost
-            disabled={!/^\d{1,3}([.,]\d{1,3})?$/.test(km)}
-            on={() => save('walk', { metres: Math.round(Number(km.replace(',', '.')) * 1000) }, 'Home')}
-          >
-            Save distance
-          </Btn>
-        </>
-      )}
       {i === 7 && <Choices items={['Good', 'Tired', 'Unwell', 'Pain']} value={review} set={R} />}
       {(review === 'Pain' || review === 'Unwell') && (
         <Note>Stop exercise. Consider getting medical advice. Tomorrow will be a recovery day.</Note>
       )}
-      <Btn
-        disabled={s.day.done.includes(i)}
-        on={() => (water ? save('water') : save('quest', { index: i, review }, 'Home'))}
-      >
-        {s.day.done.includes(i) ? 'Completed' : water ? 'Log 250 ml' : 'Mark complete'}
-      </Btn>
-      {i === 5 && !s.day.recovery && (
-        <Btn ghost on={() => save('rest', {}, 'Home')}>
-          Switch to adapted rest
-        </Btn>
-      )}
+      {(water||i===7)&&<Btn disabled={s.day.done.includes(i)} on={()=>water?save('water'):save('quest',{index:7,review},'Home')}>{water?'Log 250 ml':'Submit review'}</Btn>}
     </Card>
   )
 }
