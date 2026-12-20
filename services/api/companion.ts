@@ -1,10 +1,4 @@
-import {
-  focusFor,
-  defaultCompanion,
-  frequencies,
-
-  type Companion,
-} from '../../packages/characters.ts'
+import { focusFor, defaultCompanion, frequencies, type Companion } from '../../packages/characters.ts'
 import { classes, sessions } from '../../packages/rules.ts'
 import type { State, Body } from './game.ts'
 import { guard, type Store } from './store.ts'
@@ -12,7 +6,7 @@ export function readCompanion(s: Store, id: string): Companion {
   const row = s.one('SELECT settings FROM companions WHERE uid=?', id)
   if (!row) return defaultCompanion()
   const saved = JSON.parse(row.settings)
-  if ('rival' in saved) return {rival:saved.rival,frequency:saved.frequency,recent:saved.recent}
+  if ('rival' in saved) return { rival: saved.rival, frequency: saved.frequency, recent: saved.recent }
   // Legacy preset indexes do not identify a user-selected rival.
   const current = { ...defaultCompanion(), frequency: saved.frequency }
   s.run('UPDATE companions SET settings=? WHERE uid=?', JSON.stringify(current), id)
@@ -35,10 +29,10 @@ export function context(v: State) {
     record: r?.receipt?.record,
     first: records.length === 1,
     trend: same.slice(-3).map((x) => x.count),
-    missedQuests: prior?.opportunities?.filter(q=>q.status==='Missed').length??0,
+    missedQuests: prior?.opportunities?.filter((q) => q.status === 'Missed').length ?? 0,
     growth: stats.skills.filter((a) => a.recent > 0).map((a) => a.name),
     consistency: estimate.consistency,
-    missed: prior?.opportunities?.some(q=>q.kind==='Daily'&&q.status==='Missed'),
+    missed: prior?.opportunities?.some((q) => q.kind === 'Daily' && q.status === 'Missed'),
     returned: n > 2 && (!prior || n - prior.n > 1),
     recovery: day.done.includes(5),
     streak,
@@ -72,11 +66,19 @@ function event(v: State, action: string, b: Body, mode: string, rotation: number
       key: 'win' + v.p.paid + '-' + b.week,
       body: v.battles[b.week].name + ' defeated. Your preparation earned this medal.',
     }
-  if (!check && action !== 'finish' && action !== 'state' && v.day.opportunities?.length && v.day.opportunities.every(q=>q.status==='Earned'))
+  if (
+    !check &&
+    action !== 'finish' &&
+    action !== 'state' &&
+    v.day.opportunities?.length &&
+    v.day.opportunities.every((q) => q.status === 'Earned')
+  )
     return { key: 'full' + tag, body: 'All quests are complete. Let today’s work settle.' }
   if (action === 'finish' && r && v.day.sessions.at(-1)?.id === r.id) {
     const headline = [
-      v.day.opportunities?.length && v.day.opportunities.every(q=>q.status==='Earned') ? 'All quests are complete.' : '',
+      v.day.opportunities?.length && v.day.opportunities.every((q) => q.status === 'Earned')
+        ? 'All quests are complete.'
+        : '',
       c.first ? 'First verified session.' : '',
       c.record ? 'Personal record.' : '',
       r.count > r.target ? 'Target exceeded.' : '',
@@ -152,11 +154,17 @@ function event(v: State, action: string, b: Body, mode: string, rotation: number
 }
 export function companion(s: Store, id: string, v: State, action: string, b: Body) {
   let pref = readCompanion(s, id)
-  const active=v.p.activeRivals??[]
-  const which=active.find(id=>action==='finish'&&(focusFor(id)??v.p.custom?.find(x=>x.id===id))?.exercise===v.day.sessions.at(-1)?.exercise)??active[(v.n-1)%active.length]
-  const custom=v.p.custom?.find(x=>x.id===which)
-  const changed=['activate','deactivate'].includes(action)
-  pref={...pref,rival:focusFor(which)?.id??null,recent:changed?[]:pref.recent}
+  const active = v.p.activeRivals ?? []
+  const which =
+    active.find(
+      (id) =>
+        action === 'finish' &&
+        (focusFor(id) ?? v.p.custom?.find((x) => x.id === id))?.exercise ===
+          v.day.sessions.at(-1)?.exercise,
+    ) ?? active[(v.n - 1) % active.length]
+  const custom = v.p.custom?.find((x) => x.id === which)
+  const changed = ['activate', 'deactivate'].includes(action)
+  pref = { ...pref, rival: focusFor(which)?.id ?? null, recent: changed ? [] : pref.recent }
   if (action === 'companion') {
     guard(frequencies.includes(b.frequency))
     pref = {
@@ -183,7 +191,14 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
           'It’s okay to stop.',
           'Take a break.',
         ]
-      : [focus?.opening??'Stay precise.', 'Check your form.', 'Control comes first.', 'Respect recovery.', 'One task at a time.', 'Keep your pace steady.']
+      : [
+          focus?.opening ?? 'Stay precise.',
+          'Check your form.',
+          'Control comes first.',
+          'Respect recovery.',
+          'One task at a time.',
+          'Keep your pace steady.',
+        ]
     const variants = prompts.map((_, i) => {
       const j = (rotation - 1 + i) % prompts.length
       const tip =
@@ -194,8 +209,9 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
         .filter(Boolean)
         .join(' ')
     })
-    const prefix=custom?custom.name+' · ':focus?focus.name+' · ':''
-    const text=prefix+(variants.find(t=>!pref.recent.some(m=>m.text===prefix+t))??variants[0])
+    const prefix = custom ? custom.name + ' · ' : focus ? focus.name + ' · ' : ''
+    const text =
+      prefix + (variants.find((t) => !pref.recent.some((m) => m.text === prefix + t)) ?? variants[0])
     pref.recent = [
       {
         sequence: rotation,
@@ -207,7 +223,7 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
       ...pref.recent,
     ].slice(0, 5)
   }
-  if (action === 'companion' || changed || e || pref.rival!==readCompanion(s,id).rival)
+  if (action === 'companion' || changed || e || pref.rival !== readCompanion(s, id).rival)
     s.run('INSERT OR REPLACE INTO companions(uid,settings) VALUES(?,?)', id, JSON.stringify(pref))
   return pref
 }

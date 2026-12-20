@@ -1,16 +1,9 @@
-import {Activate} from './Custom'
+import { Activate } from './Custom'
 import { LinearGradient } from 'expo-linear-gradient'
 import { ChevronRight, ExternalLink, MessageSquareText } from 'lucide-react-native'
 import React, { useState } from 'react'
 import { Image, Linking, ScrollView, useWindowDimensions, View } from 'react-native'
-import {
-  comparison,
-  focusFor,
-  frequencies,
-
-  rivals,
-  type Focus,
-} from '../../packages/characters'
+import { comparison, focusFor, frequencies, rivals, type Focus } from '../../packages/characters'
 import type { Props, State } from './client'
 import { guide, regions } from './guide'
 import { MuscleMap } from './MuscleMap'
@@ -110,7 +103,17 @@ function Portrait({ focus, avatar = false }: { focus: Focus; avatar?: boolean })
       }}
     >
       {n < 0 ? (
-        <Image source={require('./assets/trainers.png')} resizeMode="stretch" style={{position:'absolute',width:'300%',height:'100%',left:(-100*['stride','press','base'].indexOf(focus.id)+'%') as `${number}%`,top:0}}/>
+        <Image
+          source={require('./assets/trainers.png')}
+          resizeMode="stretch"
+          style={{
+            position: 'absolute',
+            width: '300%',
+            height: '100%',
+            left: (-100 * ['stride', 'press', 'base'].indexOf(focus.id) + '%') as `${number}%`,
+            top: 0,
+          }}
+        />
       ) : (
         <Image
           source={require('./assets/portraits.png')}
@@ -128,7 +131,7 @@ function Portrait({ focus, avatar = false }: { focus: Focus; avatar?: boolean })
   )
 }
 function Meta({ focus }: { focus: Focus }) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const g = guide[focus.id]
   return focus.id === 'drive' ? (
     <T color="#BCBCC3" size={14}>
@@ -144,7 +147,7 @@ function Meta({ focus }: { focus: Focus }) {
   )
 }
 export function Rivals({ s, go, save }: Props) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const rail = React.useRef<ScrollView>(null)
   const [more, setMore] = useState(false)
   const step = (Math.min(510, useWindowDimensions().width) - 78) / 4
@@ -276,10 +279,27 @@ export function Rivals({ s, go, save }: Props) {
           </View>
         </Card>
       </Tap>
-      <Card><Label>Active rivals · {s.p.activeRivals?.length??0}/2</Label>
- {(s.p.activeRivals??[]).map(id=>{const f=focusFor(id);return <Item key={id} name={f?guide[f.id].name:s.p.custom?.find(x=>x.id===id)?.name??'Custom'} on={()=>go((f?'Guide/':'Custom/')+id)}/>})}
- {(s.p.custom??[]).filter(x=>!s.p.activeRivals?.includes(x.id)).map(x=><Item key={x.id} name={x.name} on={()=>go('Custom/'+x.id)}/>)}
- <Btn ghost on={()=>go('Custom')}>Create Rival</Btn></Card>
+      <Card>
+        <Label>Active rivals · {s.p.activeRivals?.length ?? 0}/2</Label>
+        {(s.p.activeRivals ?? []).map((id) => {
+          const f = focusFor(id)
+          return (
+            <Item
+              key={id}
+              name={f ? guide[f.id].name : (s.p.custom?.find((x) => x.id === id)?.name ?? 'Custom')}
+              on={() => go((f ? 'Guide/' : 'Custom/') + id)}
+            />
+          )
+        })}
+        {(s.p.custom ?? [])
+          .filter((x) => !s.p.activeRivals?.includes(x.id))
+          .map((x) => (
+            <Item key={x.id} name={x.name} on={() => go('Custom/' + x.id)} />
+          ))}
+        <Btn ghost on={() => go('Custom')}>
+          Create Rival
+        </Btn>
+      </Card>
       {!active && <Btn on={open}>Choose a rival</Btn>}
       <Card>
         <Item name="System coaching" right={s.companion.frequency} on={() => go('Coaching')} />
@@ -298,7 +318,7 @@ export function Rivals({ s, go, save }: Props) {
                   View focus
                 </T>
               </Tap>
-              <Tap on={() => save('deactivate',{id:focus.id})}>
+              <Tap on={() => save('deactivate', { id: focus.id })}>
                 <Note>Remove rival</Note>
               </Tap>
             </View>
@@ -324,13 +344,47 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
           {focus.id === 'drive' ? 'Assassin archetype' : focus.name}
         </Label>
       </View>
-      {section==='Overview'?<>
-      <View style={{overflow:'hidden',aspectRatio:1.32,borderRadius:14}}><Portrait focus={focus}/></View>
-      <Card><Title>{focus.name}</Title><T>{ref.bio}</T><Note>{ref.philosophy}</Note><Label>{focus.exercise==='Plank'?'Endurance · stability':'Strength · control'} · Adaptive</Label><T>{ref.areas.map(x=>regions[x][0]).join(' · ')}</T><Note>{focus.voice} · {focus.opening}</Note></Card><Btn ghost on={()=>setSection('X-ray')}>Inspect</Btn>
-      </>:section === 'X-ray' ? (
+      {section === 'Overview' ? (
+        <>
+          <View style={{ overflow: 'hidden', aspectRatio: 1.32, borderRadius: 14 }}>
+            <Portrait focus={focus} />
+          </View>
+          <Card>
+            <Title>{focus.name}</Title>
+            <T>{ref.bio}</T>
+            <Note>{ref.philosophy}</Note>
+            <Label>
+              {focus.exercise === 'Plank' ? 'Endurance · stability' : 'Strength · control'} · Adaptive
+            </Label>
+            <T>{ref.areas.map((x) => regions[x][0]).join(' · ')}</T>
+            <Note>
+              {focus.voice} · {focus.opening}
+            </Note>
+          </Card>
+          <Btn ghost on={() => setSection('X-ray')}>
+            Inspect
+          </Btn>
+        </>
+      ) : section === 'X-ray' ? (
         <>
           <MuscleMap areas={ref.areas}>
-            <Card><Label>Primary · {regions[ref.areas[0]][0]}</Label><Note>Secondary · {ref.areas.slice(1).map(x=>regions[x][0]).join(', ')}</Note><T>{focus.exercise} × {s.plan.targets[focus.exercise]} · {s.p.profile.experience==='New'?'Foundation':'Moderate'}</T><Note>{focus.cue} One reduced rival set on eligible days. Rest and fatigue override this plan.</Note></Card>
+            <Card>
+              <Label>Primary · {regions[ref.areas[0]][0]}</Label>
+              <Note>
+                Secondary ·{' '}
+                {ref.areas
+                  .slice(1)
+                  .map((x) => regions[x][0])
+                  .join(', ')}
+              </Note>
+              <T>
+                {focus.exercise} × {s.plan.targets[focus.exercise]} ·{' '}
+                {s.p.profile.experience === 'New' ? 'Foundation' : 'Moderate'}
+              </T>
+              <Note>
+                {focus.cue} One reduced rival set on eligible days. Rest and fatigue override this plan.
+              </Note>
+            </Card>
           </MuscleMap>
         </>
       ) : section === 'Backstory' ? (
@@ -369,13 +423,15 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
           <T>{focus.cue}</T>
           <Benchmark s={s} focus={focus} />
           <Note>
-            Eligible future sessions alternate between active rivals. There is no reward for exceeding a previous
-            count.
+            Eligible future sessions alternate between active rivals. There is no reward for exceeding a
+            previous count.
           </Note>
         </Card>
       )}
-      <Activate s={s} go={go} save={save} id={focus.id}/>
-      {section!=='Overview'&&      <Sections items={['X-ray', 'Backstory', 'Rival']} value={section} set={setSection} />}
+      <Activate s={s} go={go} save={save} id={focus.id} />
+      {section !== 'Overview' && (
+        <Sections items={['X-ray', 'Backstory', 'Rival']} value={section} set={setSection} />
+      )}
       <Note>
         {focus.id === 'drive' ? 'Height, weight and tier are illustrative values from the design. ' : ''}
         Muscle highlights show training priorities, not measured anatomy.
@@ -383,9 +439,7 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
       {section === 'Rival' && (
         <>
           <Window title="Companion">
-            <Note>
-              {focus.voice}
-            </Note>
+            <Note>{focus.voice}</Note>
             {active && <MessageBox s={s} />}
             <Item name="System coaching" right={s.companion.frequency} on={() => go('Coaching')} />
           </Window>

@@ -1,6 +1,6 @@
-import {recognize} from './vision.ts'
-import {issueTicket} from './evidence.ts'
-import {reconcile} from './quests.ts'
+import { recognize } from './vision.ts'
+import { issueTicket } from './evidence.ts'
+import { reconcile } from './quests.ts'
 import { limit, RateLimit, operators, digest, mailTransport, type Mail } from './access.ts'
 import { canTrain } from '../../packages/practice.ts'
 import { checkpoint, notify } from './signals.ts'
@@ -175,12 +175,12 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   const { n, active } = life(p, now)
   const w = Math.min(Math.floor((n - 1) / 7), p.paid === null ? 2 : 25)
   for (let i = 0; i <= w; i++) p.foes[i] ??= stats(p).attributes
-  const legacy=readCompanion(s,id).rival
-  p.activeRivals??=legacy?[legacy]:[]
-  reconcile(p,now)
-  if(action==='ticket'){
-    const issued=issueTicket(s,id,p,b,now)
-    s.run('UPDATE users SET state=? WHERE id=?',JSON.stringify(p),id)
+  const legacy = readCompanion(s, id).rival
+  p.activeRivals ??= legacy ? [legacy] : []
+  reconcile(p, now)
+  if (action === 'ticket') {
+    const issued = issueTicket(s, id, p, b, now)
+    s.run('UPDATE users SET state=? WHERE id=?', JSON.stringify(p), id)
     return issued
   }
   if (action === 'board') {
@@ -246,7 +246,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
         : undefined,
     }
   }
-  const previousWins=p.wins.length
+  const previousWins = p.wins.length
   const before = checkpoint(p, n)
   let eventAction = action
   if (action === 'report') {
@@ -259,8 +259,11 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
       if (!['companion', 'checkin', 'read'].includes(action)) play(s, id, p, action, b, now)
     } else eventAction = 'replay'
   }
-  reconcile(p,now)
-  if(eventAction==='finish'&&p.wins.length>previousWins){eventAction='battle';b.week=w}
+  reconcile(p, now)
+  if (eventAction === 'finish' && p.wins.length > previousWins) {
+    eventAction = 'battle'
+    b.week = w
+  }
   const v = view(s, id, p, now)
   notify(v, eventAction, before)
   s.run('UPDATE users SET state=? WHERE id=?', JSON.stringify(p), id)
@@ -330,7 +333,7 @@ createServer(async (req, res) => {
     const chunks: Buffer[] = []
     for await (const chunk of req) {
       size += chunk.length
-      guard(size <= (action==="scan"?1010000:600000))
+      guard(size <= (action === 'scan' ? 1010000 : 600000))
       chunks.push(chunk)
     }
     const b = JSON.parse(Buffer.concat(chunks).toString())
@@ -338,17 +341,33 @@ createServer(async (req, res) => {
     if (sensitive && action !== 'admin' && typeof b.email === 'string')
       limit(s, 'account', b.email.trim().toLowerCase(), 10)
     let data
-    if(action==='scan'){
-      const account=()=>s.one('SELECT users.id,state FROM users JOIN tokens ON uid=users.id WHERE digest=? AND until>?',digest(token),Date.now())
-      const user=account()
-      guard(user?.state&&life(JSON.parse(user.state),Date.now()).active&&b.consent===true)
-      limit(s,'vision',user.id,12)
-      const result=await recognize(b.image)
-      guard(account()?.id===user.id,'Sign in again.')
-      const capture=randomUUID()
-      guard(s.run('INSERT OR IGNORE INTO captures VALUES(?,?,?,?,?,?)',capture,user.id,Date.now(),result.hash,+result.verified,JSON.stringify(result.items)).changes,'This meal photo has already been submitted.')
-      data={capture,items:result.items,verified:result.verified}
-    }else if (action === 'checkin') {
+    if (action === 'scan') {
+      const account = () =>
+        s.one(
+          'SELECT users.id,state FROM users JOIN tokens ON uid=users.id WHERE digest=? AND until>?',
+          digest(token),
+          Date.now(),
+        )
+      const user = account()
+      guard(user?.state && life(JSON.parse(user.state), Date.now()).active && b.consent === true)
+      limit(s, 'vision', user.id, 12)
+      const result = await recognize(b.image)
+      guard(account()?.id === user.id, 'Sign in again.')
+      const capture = randomUUID()
+      guard(
+        s.run(
+          'INSERT OR IGNORE INTO captures VALUES(?,?,?,?,?,?)',
+          capture,
+          user.id,
+          Date.now(),
+          result.hash,
+          +result.verified,
+          JSON.stringify(result.items),
+        ).changes,
+        'This meal photo has already been submitted.',
+      )
+      data = { capture, items: result.items, verified: result.verified }
+    } else if (action === 'checkin') {
       const ctx = s.tx(() => dispatch(action, { prepare: true }, token, Date.now()))
       const choices = [
         'preparation',

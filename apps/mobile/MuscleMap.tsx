@@ -25,45 +25,45 @@ export function MuscleMap({ areas, children }: { areas: Region[]; children: Reac
     <View style={{ gap: 6 }}>
       <View style={{ width: '100%', aspectRatio: 1.03 }}>
         <Svg
-            width="100%"
-            height="100%"
-            viewBox={back ? '340 0 1492 1448' : '-384 0 1492 1448'}
-            accessibilityLabel={back ? 'Posterior muscle groups' : 'Anterior muscle groups'}
-          >
-            <Defs>
-              <LinearGradient id="muscles" x1="0%" y1="0%" x2="0%" y2="100%">
-                <Stop offset="0" stopColor={accent} />
-                <Stop offset="1" stopColor="#1B2630" />
-              </LinearGradient>
-            </Defs>
-            {[back ? bodyBack : bodyFront].map((parts) => (
-              <React.Fragment key={String(back)}>
-                {parts.map(({ path, slug }) => {
-                  const highlight = isArea(slug),
-                    chosen = selected === slug
-                  return Object.values(path ?? {})
-                    .flat()
-                    .map((d, j) => (
-                      <Path
-                        key={slug! + j}
-                        d={d}
-                        onPress={
-                          highlight
-                            ? () => {
-                                select(slug)
-                                open(true)
-                              }
-                            : undefined
-                        }
-                        fill={highlight ? 'url(#muscles)' : '#212127'}
-                        stroke={chosen ? accent : highlight ? '#3981A4' : '#43434B'}
-                        strokeWidth={chosen ? 4 : 2.8}
-                      />
-                    ))
-                })}
-              </React.Fragment>
-            ))}
-          </Svg>
+          width="100%"
+          height="100%"
+          viewBox={back ? '340 0 1492 1448' : '-384 0 1492 1448'}
+          accessibilityLabel={back ? 'Posterior muscle groups' : 'Anterior muscle groups'}
+        >
+          <Defs>
+            <LinearGradient id="muscles" x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0" stopColor={accent} />
+              <Stop offset="1" stopColor="#1B2630" />
+            </LinearGradient>
+          </Defs>
+          {[back ? bodyBack : bodyFront].map((parts) => (
+            <React.Fragment key={String(back)}>
+              {parts.map(({ path, slug }) => {
+                const highlight = isArea(slug),
+                  chosen = selected === slug
+                return Object.values(path ?? {})
+                  .flat()
+                  .map((d, j) => (
+                    <Path
+                      key={slug! + j}
+                      d={d}
+                      onPress={
+                        highlight
+                          ? () => {
+                              select(slug)
+                              open(true)
+                            }
+                          : undefined
+                      }
+                      fill={highlight ? 'url(#muscles)' : '#212127'}
+                      stroke={chosen ? accent : highlight ? '#3981A4' : '#43434B'}
+                      strokeWidth={chosen ? 4 : 2.8}
+                    />
+                  ))
+              })}
+            </React.Fragment>
+          ))}
+        </Svg>
       </View>
       <Tap
         style={{ alignItems: 'center', minHeight: 32 }}
@@ -98,4 +98,3 @@ export function MuscleMap({ areas, children }: { areas: Region[]; children: Reac
     </View>
   )
 }
-

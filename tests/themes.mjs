@@ -1,13 +1,14 @@
 // Browser-only fixtures simulate new official snapshots without altering stored ranks.
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
-import { accents, cyan } from '../apps/mobile/theme.ts'
+import { accents } from '../apps/mobile/theme.ts'
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM ?? '/usr/bin/chromium',
   args: ['--no-sandbox'],
 })
 try {
   const page = await browser.newPage({ viewport: { width: 430, height: 900 }, reducedMotion: 'reduce' })
+  page.setDefaultTimeout(6000)
   let rank = 'E'
   await page.route('**/api/state', async (route) => {
     const response = await route.fetch()
@@ -30,7 +31,7 @@ try {
       const mark = document.createElement('span')
       mark.style.color = hex
       return mark.style.color
-    }, cyan)
+    }, accent)
     assert.equal(color, expected)
     await page.getByRole('button', { name: 'Rank tiers' }).click()
     const current = page.getByText('Current', { exact: true })
@@ -57,10 +58,8 @@ try {
         }),
         ['InterBold', 'InterItalic', 'InterMedium', 'InterRegular', 'InterSemiBold'],
       )
-      const quest = page.getByRole('button', { name: 'Train Push-up', exact: true })
-      assert.equal(await quest.locator('..').evaluate((el) => getComputedStyle(el).borderRadius), '12px')
       await page.setViewportSize({ width: 320, height: 844 })
-      await page.getByRole('button', { name: 'Weekly boss', exact: true }).click()
+      await page.getByText('Boss', { exact: true }).click()
       const title = page.getByText('Weekly Boss', { exact: true })
       await title.waitFor()
       assert.ok(
@@ -74,9 +73,9 @@ try {
       await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
       await page.getByText('No ranked players yet', { exact: true }).waitFor()
       await page.getByRole('button', { name: 'Full leaderboard' }).click()
-      await page.getByRole('button', { name: 'E', exact: true }).click()
+      await page.getByRole('button', { name: 'E class', exact: true }).click()
       await page.getByRole('button', { name: 'Player VoidHunter', exact: true }).click()
-      await page.getByText('Knowledge', { exact: true }).waitFor()
+      await page.getByText('Recovery', { exact: true }).first().waitFor()
       assert.equal(
         await rankings
           .locator('svg')

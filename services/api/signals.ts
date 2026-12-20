@@ -68,11 +68,22 @@ export function notify(state: State, action: string, before: ReturnType<typeof c
       tasks[newTasks[0]] + ' · +' + xp + ' XP',
       'Quests',
     )
-  else if (['activate','deactivate'].includes(action))
+  else if (['activate', 'deactivate'].includes(action))
     send('focus' + now, 'Rival updated', 'Your training progress is preserved.', 'Rivals')
-  if (day.opportunities?.length && day.opportunities.every(q=>q.status==='Earned'))
-    send('clear' + dayKey, 'Daily quests cleared', 'All quests complete. Take time to recover.', 'Quests')
-  if(state.challenge.eligible)send('sunday'+dayKey,'Sunday challenge available','Review the stages and warm up first.', 'Story')
+  if (day.opportunities?.length && day.opportunities.every((q) => q.status === 'Earned'))
+    send(
+      'clear' + dayKey,
+      'Daily quests cleared',
+      'All quests complete. Take time to recover.',
+      'Quests',
+    )
+  if (state.challenge.eligible)
+    send(
+      'sunday' + dayKey,
+      'Sunday challenge available',
+      'Review the stages and warm up first.',
+      'Story',
+    )
   const currentBattle = state.battles[state.week]
   if (currentBattle?.ready && !currentBattle.won)
     send(

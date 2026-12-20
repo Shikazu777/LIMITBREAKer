@@ -84,7 +84,10 @@ export function database(path: string) {
       reserved: balance('Reserved'),
       paid: balance('Paid'),
       earned: 0 - balance('Budget'),
-      payouts: all('SELECT payouts.*, COALESCE(fees.amount,0) AS fee FROM payouts LEFT JOIN fees ON payout=payouts.id WHERE uid=? ORDER BY at DESC', uid),
+      payouts: all(
+        'SELECT payouts.*, COALESCE(fees.amount,0) AS fee FROM payouts LEFT JOIN fees ON payout=payouts.id WHERE uid=? ORDER BY at DESC',
+        uid,
+      ),
     }
   }
   function earn(uid: string, program: string, ref: string, amount: number, now: number) {
@@ -95,13 +98,13 @@ export function database(path: string) {
     )
     post(uid, program, ref, 'Budget', 'Available', amount, now)
   }
-  function withdraw(uid: string, now: number, ended: boolean,fee=0) {
+  function withdraw(uid: string, now: number, ended: boolean, fee = 0) {
     const amount = wallet(uid, 'season').available
-    guard(amount >= 50000 && fee>=0 && fee<amount, 'Minimum balance is ₹500.')
+    guard(amount >= 50000 && fee >= 0 && fee < amount, 'Minimum balance is ₹500.')
     const id = randomUUID()
     post(uid, 'season', id, 'Available', 'Reserved', amount, now)
     run("INSERT INTO payouts VALUES(?,?,?,'Requested',?,'')", id, uid, amount, now)
-    run("INSERT INTO fees VALUES(?,?)",id,fee)
+    run('INSERT INTO fees VALUES(?,?)', id, fee)
   }
   function review(id: string, status: string, reason: string, now: number, operator = 'local') {
     const allowed: Record<string, string[]> = {
@@ -173,7 +176,7 @@ export function database(path: string) {
     }
   }
   function purge(id: string) {
-    for (const table of ['tickets','captures','evidence', 'ranks', 'requests', 'companions'])
+    for (const table of ['tickets', 'captures', 'evidence', 'ranks', 'requests', 'companions'])
       run('DELETE FROM ' + table + ' WHERE uid=?', id)
     run('DELETE FROM reports WHERE uid=? OR target=?', id, id)
     run('UPDATE users SET state=NULL,handle=NULL,expired=1 WHERE id=?', id)

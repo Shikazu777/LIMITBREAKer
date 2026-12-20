@@ -1,10 +1,10 @@
-import {Shield} from './Hud'
+import { Shield } from './Hud'
 import React, { useEffect, useState } from 'react'
 import { View, useWindowDimensions } from 'react-native'
 import { definitions } from '../../packages/progression'
 import { classes, cutoff } from '../../packages/rules'
 import { api, type Props } from './client'
-import { radius, surface } from './theme'
+import { surface } from './theme'
 import {
   Avatar,
   Bar,
@@ -242,7 +242,8 @@ export function Rankings({ s, go, run }: Props) {
             </Tap>
           )}
       </View>
-      <Note>Development leaderboard · Simulated and test accounts only</Note><Btn ghost on={() => expand(!more)}>
+      <Note>Development leaderboard · Simulated and test accounts only</Note>
+      <Btn ghost on={() => expand(!more)}>
         {more ? 'Hide filters' : 'Full leaderboard'}
       </Btn>
       {more && (
@@ -251,7 +252,8 @@ export function Rankings({ s, go, run }: Props) {
           <View style={{ ...row, flexWrap: 'wrap', gap: 4 }}>
             {classes.map((x) => (
               <Tap
-                key={x} label={x+' class'}
+                key={x}
+                label={x + ' class'}
                 selected={x === rank}
                 on={() => {
                   R(x)
@@ -259,14 +261,18 @@ export function Rankings({ s, go, run }: Props) {
                 }}
                 style={{
                   ...center,
-                  width:'23%', minHeight:52, ...(rank===x?{boxShadow:'0 0 9px '+accent+'66'}:{}),
+                  width: '23%',
+                  minHeight: 52,
+                  ...(rank === x ? { boxShadow: '0 0 9px ' + accent + '66' } : {}),
                   borderWidth: 1,
                   borderRadius: 12,
                   borderColor: rank === x ? accent : border,
                   backgroundColor: rank === x ? tint : surface,
                 }}
               >
-                <View style={{width:42,height:42}}><Shield rank={x}/></View>
+                <View style={{ width: 42, height: 42 }}>
+                  <Shield rank={x} />
+                </View>
               </Tap>
             ))}
           </View>

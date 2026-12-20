@@ -27,9 +27,9 @@ import {
   white,
 } from './ui'
 function Radar({ s }: { s: State }) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const page = usePageHeight(s.demo)
-  const axes = definitions.map((_,i)=>i),
+  const axes = definitions.map((_, i) => i),
     levels = axes.map((i) => s.stats.skills[i].level),
     max = Math.max(...levels, 10) * 1.45
   function point(i: number, r: number) {
@@ -231,7 +231,8 @@ export function Progression({ s, go, save }: Props) {
                 </View>
               ))}
             <Note>
-              Quest and verified exercise XP only. Battle and historical bonuses are included in total XP.
+              Quest and verified exercise XP only. Battle and historical bonuses are included in total
+              XP.
             </Note>
           </Card>
           <Btn on={() => go('Records')}>Personal records & training history</Btn>

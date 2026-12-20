@@ -1,5 +1,5 @@
-import {weekdays} from './programme.ts'
-import {focusFor} from './characters.ts'
+import { weekdays } from './programme.ts'
+import { focusFor } from './characters.ts'
 import type { PracticeName } from './practice.ts'
 import { factors, readiness } from './scoring.ts'
 import { progression, type Receipt } from './progression.ts'
@@ -9,7 +9,7 @@ export const DAY = 86400000,
 export const pathways = ['Shadow', 'Warrior', 'Endurance', 'Assassin', 'Combat']
 export const modes = ['Casual', 'Balanced', 'Dedicated', 'Hardcore']
 export const tasks = [
-  'Hourly Training',
+  'Daily training',
   'Log Your Meals',
   'Drink Water',
   'Mobility',
@@ -78,7 +78,12 @@ export type Profile = {
   avatar: number
 }
 export type Meal = {
-  verified?:boolean;capture?:string;items?:{name:string;grams:number}[];fibre?:number;sodium?:number;sugar?:number
+  verified?: boolean
+  capture?: string
+  items?: { name: string; grams: number }[]
+  fibre?: number
+  sodium?: number
+  sugar?: number
   type?: string
   id: string
   name: string
@@ -90,7 +95,7 @@ export type Meal = {
   at: number
 }
 export type Session = {
-  scope?:string
+  scope?: string
   receipt?: Receipt
   id: string
   exercise: Exercise
@@ -104,13 +109,13 @@ export type Session = {
   duration: number
 }
 export type Day = {
-  opportunities?:import('./quests.ts').Quest[]
-  assignment?:{exercise:Exercise;targets:Record<Exercise,number>;walk:number}
-  reason?:string
-  breaks?:{scope:string;at:number}[]
-  restKind?:string
-  raid?:import('./quests.ts').Raid
-  walks?:{at:number;metres:number;steps:number;seconds:number}[]
+  opportunities?: import('./quests.ts').Quest[]
+  assignment?: { exercise: Exercise; targets: Record<Exercise, number>; walk: number }
+  reason?: string
+  breaks?: { scope: string; at: number }[]
+  restKind?: string
+  raid?: import('./quests.ts').Raid
+  walks?: { at: number; metres: number; steps: number; seconds: number }[]
   practice?: { exercise: PracticeName; count: number; at: number; effort: string }[]
   walkMetres?: number
   doneAt?: Record<number, number>
@@ -137,10 +142,24 @@ export type Player = {
   lastBrief?: string
   lastAssessment?: number
   lessons?: Record<number, number>
-  activeRivals?:string[]
-  custom?: {id:string;name:string;exercise:Exercise;primary:string[];secondary:string[];bio:string;archetype:string;philosophy:string;personality:string;method:string;difficulty:string;preferred:string;portrait?:string}[]
+  activeRivals?: string[]
+  custom?: {
+    id: string
+    name: string
+    exercise: Exercise
+    primary: string[]
+    secondary: string[]
+    bio: string
+    archetype: string
+    philosophy: string
+    personality: string
+    method: string
+    difficulty: string
+    preferred: string
+    portrait?: string
+  }[]
   baseline?: string
-  assessments?: {at:number;weight:number;method:string}[]
+  assessments?: { at: number; weight: number; method: string }[]
   profile: Profile
   start: number
   paid: number | null
@@ -183,16 +202,22 @@ export function plan(p: Player, n: number) {
   const days = [...p.trialDays, ...p.days].filter((d) => p.trialDays.includes(d) || d.n < n)
   const last = days.at(-1)
   const today = p.days.find((d) => d.n === n)
-  const a=p.profile.assessment
-  const weekday=weekdays[new Date((calendar(p.paid??p.start,p.profile.zone)+n-1)*DAY).getUTCDay()]
-  const light=!!(last?.review==='Tired'||last?.sessions.some(x=>x.effort==='Hard')||today?.review==='Tired'||a?.injuries)
+  const a = p.profile.assessment
+  const weekday =
+    weekdays[new Date((calendar(p.paid ?? p.start, p.profile.zone) + n - 1) * DAY).getUTCDay()]
+  const light = !!(
+    last?.review === 'Tired' ||
+    last?.sessions.some((x) => x.effort === 'Hard') ||
+    today?.review === 'Tired' ||
+    a?.injuries
+  )
   const rest =
     today?.review === 'Pain' ||
     today?.review === 'Unwell' ||
     today?.practice?.some((s) => s.effort === 'Pain') ||
     today?.sessions.some((s) => s.effort === 'Pain') ||
     p.profile.limited ||
-    (a?a.recovery.includes(weekday):n%7===0) ||
+    (a ? a.recovery.includes(weekday) : n % 7 === 0) ||
     today?.recovery ||
     last?.review === 'Pain' ||
     last?.review === 'Unwell' ||
@@ -206,15 +231,26 @@ export function plan(p: Player, n: number) {
     Combat: ['Push-up', 'Plank', 'Squat'],
   }
   const order: Exercise[] = rotations[p.profile.path] ?? rotations.Shadow
-  const ids=p.activeRivals??[],id=ids[(n-1)%ids.length]
-  const rival=focusFor(id)??p.custom?.find(x=>x.id===id)
-  const goalOrder:Exercise[]=p.profile.goal==='Endurance'?['Plank','Squat','Push-up']:['Muscle building','Strength development','Calisthenics mastery'].includes(p.profile.goal)?['Push-up','Squat','Plank']:order
-  const exercise=today?.assignment?.exercise??(rival&&n%3!==0&&!light?rival.exercise:goalOrder[(n-1)%3])
-  const adjusted:string[]=[]
+  const ids = p.activeRivals ?? [],
+    id = ids[(n - 1) % ids.length]
+  const rival = focusFor(id) ?? p.custom?.find((x) => x.id === id)
+  const goalOrder: Exercise[] =
+    p.profile.goal === 'Endurance'
+      ? ['Plank', 'Squat', 'Push-up']
+      : ['Muscle building', 'Strength development', 'Calisthenics mastery'].includes(p.profile.goal)
+        ? ['Push-up', 'Squat', 'Plank']
+        : order
+  const exercise =
+    today?.assignment?.exercise ??
+    (rival && n % 3 !== 0 && !light ? rival.exercise : goalOrder[(n - 1) % 3])
+  const adjusted: string[] = []
   const targets = Object.fromEntries(
     order.map((ex) => {
       const recent = sessions(days)
-        .filter((s) => s.exercise === ex&&(!s.scope||s.scope==='Training'||s.scope.startsWith('Daily-')))
+        .filter(
+          (s) =>
+            s.exercise === ex && (!s.scope || s.scope === 'Training' || s.scope.startsWith('Daily-')),
+        )
         .slice(-3)
       let base = ex === 'Plank' ? 10 : ex === 'Squat' ? 5 : 3
       if (p.profile.experience === 'Regular') {
@@ -241,15 +277,37 @@ export function plan(p: Player, n: number) {
         )
           base = Math.min(ex === 'Plank' ? 45 : 15, base + 1)
       }
-      if(prev&&base>prev.target)adjusted.push(ex+' increased after three comfortable verified sets.')
-      if(prev&&base<prev.target)adjusted.push(ex+' reduced after difficulty or fatigue.')
-      if(light || (a?.minutes??30)<15)base=Math.max(1,Math.floor(base*.8))
+      if (prev && base > prev.target)
+        adjusted.push(ex + ' increased after three comfortable verified sets.')
+      if (prev && base < prev.target) adjusted.push(ex + ' reduced after difficulty or fatigue.')
+      if (light || (a?.minutes ?? 30) < 15) base = Math.max(1, Math.floor(base * 0.8))
       return [ex, base]
     }),
   ) as Record<Exercise, number>
-  const walk=today?.assignment?.walk??Math.min(a?.activity==='Active'?5000:a?.activity==='Moderate'?3000:1500,(a?.minutes??30)*60)*(light?.5:1)
-  const reason=rest?'Recovery takes priority today.':light?'Lighter load for fatigue or injury history.':today?.reason??(adjusted.join(' ')|| (rival?'Rival focus replaces part of your routine.':'Starting load from your experience, goal and available time.'))
-  return { rest: !!rest, exercise, targets:today?.assignment?.targets??targets,reason,light,walk,rival }
+  const walk =
+    today?.assignment?.walk ??
+    Math.min(
+      a?.activity === 'Active' ? 5000 : a?.activity === 'Moderate' ? 3000 : 1500,
+      (a?.minutes ?? 30) * 60,
+    ) * (light ? 0.5 : 1)
+  const reason = rest
+    ? 'Recovery takes priority today.'
+    : light
+      ? 'Lighter load for fatigue or injury history.'
+      : (today?.reason ??
+        (adjusted.join(' ') ||
+          (rival
+            ? 'Rival focus replaces part of your routine.'
+            : 'Starting load from your experience, goal and available time.')))
+  return {
+    rest: !!rest,
+    exercise,
+    targets: today?.assignment?.targets ?? targets,
+    reason,
+    light,
+    walk,
+    rival,
+  }
 }
 export function battle(p: Player, week: number) {
   const start = week * 7 + 1,

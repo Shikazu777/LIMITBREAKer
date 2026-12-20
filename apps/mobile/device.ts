@@ -4,8 +4,8 @@ import * as Crypto from 'expo-crypto'
 import { File, Paths } from 'expo-file-system'
 import * as Sharing from 'expo-sharing'
 import type { State } from './client'
-import {allowed,schedule} from '../../packages/reminders'
-export {hours} from '../../packages/quests'
+import { allowed, schedule } from '../../packages/reminders'
+export { hours } from '../../packages/quests'
 const web = Platform.OS === 'web'
 export async function token(value?: string) {
   if (value === undefined) return web ? sessionStorage.getItem('lb') : Secure.getItemAsync('lb')
@@ -14,10 +14,10 @@ export async function token(value?: string) {
     else sessionStorage.removeItem('lb')
   } else if (value) await Secure.setItemAsync('lb', value)
   else {
-    await clearReminders().catch(()=>{})
+    await clearReminders().catch(() => {})
     await Secure.deleteItemAsync('lb')
     await Secure.deleteItemAsync('key')
-    for (const k of ['state', 'pending', 'conflicts','photos','mealPhoto']) {
+    for (const k of ['state', 'pending', 'conflicts', 'photos', 'mealPhoto']) {
       const f = new File(Paths.document, k)
       if (f.exists) f.delete()
     }
@@ -72,16 +72,16 @@ export async function share(data: unknown) {
     }
   }
 }
-export async function clearReminders(){
- if(web)return
- await Secure.deleteItemAsync('reminders')
- await (await import('expo-notifications')).cancelAllScheduledNotificationsAsync()
+export async function clearReminders() {
+  if (web) return
+  await Secure.deleteItemAsync('reminders')
+  await (await import('expo-notifications')).cancelAllScheduledNotificationsAsync()
 }
-export async function refreshReminders(s:State){
- if(!web&&await Secure.getItemAsync('reminders'))await reminders(s,false,true)
+export async function refreshReminders(s: State) {
+  if (!web && (await Secure.getItemAsync('reminders'))) await reminders(s, false, true)
 }
-export async function reminders(s:State,snooze=false,refresh=false){
- const p=s.p.profile
+export async function reminders(s: State, snooze = false, refresh = false) {
+  const p = s.p.profile
   if (web) throw Error('Local notifications require the native app.')
   const N = await import('expo-notifications')
   if (Platform.OS === 'android')
@@ -89,17 +89,31 @@ export async function reminders(s:State,snooze=false,refresh=false){
       name: 'Quest reminders',
       importance: N.AndroidImportance.DEFAULT,
     })
-  if(!(await (refresh?N.getPermissionsAsync():N.requestPermissionsAsync())).granted){
- await clearReminders()
- throw Error('Enable notifications in device settings.')
- }
- const now=Date.now()
- const entries=snooze?[{at:now+900000,body:'Review your updated plan.'}]:schedule(p,s.day,now,s.challenge.eligible,!!(s.plan.rest||s.day.review==='Tired'||s.day.sessions.some(x=>x.effort==='Hard')))
- if(snooze&&!allowed(p,entries[0].at))throw Error('That falls in quiet hours.')
- if(!snooze){
- await Secure.setItemAsync('reminders','yes')
- for(const item of await N.getAllScheduledNotificationsAsync())if(item.identifier.startsWith('quest-'))await N.cancelScheduledNotificationAsync(item.identifier)
- }
- if(!s.active)return
- for(const {at,body} of entries)await N.scheduleNotificationAsync({identifier:snooze?'snooze':'quest-'+at,content:{title:'LIMITBREAK',body,data:{route:'Quests'}},trigger:{type:N.SchedulableTriggerInputTypes.DATE,date:new Date(at),channelId:'quests'}})
+  if (!(await (refresh ? N.getPermissionsAsync() : N.requestPermissionsAsync())).granted) {
+    await clearReminders()
+    throw Error('Enable notifications in device settings.')
+  }
+  const now = Date.now()
+  const entries = snooze
+    ? [{ at: now + 900000, body: 'Review your updated plan.' }]
+    : schedule(
+        p,
+        s.day,
+        now,
+        s.challenge.eligible,
+        !!(s.plan.rest || s.day.review === 'Tired' || s.day.sessions.some((x) => x.effort === 'Hard')),
+      )
+  if (snooze && !allowed(p, entries[0].at)) throw Error('That falls in quiet hours.')
+  if (!snooze) {
+    await Secure.setItemAsync('reminders', 'yes')
+    for (const item of await N.getAllScheduledNotificationsAsync())
+      if (item.identifier.startsWith('quest-')) await N.cancelScheduledNotificationAsync(item.identifier)
+  }
+  if (!s.active) return
+  for (const { at, body } of entries)
+    await N.scheduleNotificationAsync({
+      identifier: snooze ? 'snooze' : 'quest-' + at,
+      content: { title: 'LIMITBREAK', body, data: { route: 'Quests' } },
+      trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: new Date(at), channelId: 'quests' },
+    })
 }

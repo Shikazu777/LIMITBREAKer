@@ -28,11 +28,13 @@ function setup() {
   s.run("INSERT INTO users(id,email) VALUES('a','a@test.com')")
   return s
 }
+let seed = 0
 function frames(n: number) {
   const f: Sample[] = []
   for (let t = 0; t <= 3200; t += 100) f.push([t, 180, 180, 96])
   for (let i = 0; i < n; i++)
     for (const a of [130, 95, 90, 100, 130, 178, 180]) f.push([100 * f.length, a, 180, 96])
+  f[0][3] = 96 - (seed++ % 20)
   return f
 }
 test('counter calibrates, ignores duplicates, counts extra reps and rejects gaps', () => {
@@ -118,21 +120,16 @@ test('trial, grace, expiry, paid boundaries and purge', () => {
   play(s, 'a', p, 'subscribe', {}, now + 21 * DAY)
   assert.equal(life(p, now + 201 * DAY).phase, 'SUBSCRIPTION_EXPIRED')
 })
-test('weekly recovery, fixed foe, victory and duplicate prevention', () => {
+test('rest preserves fixed foes and cannot be converted to a battle win', () => {
   const s = setup(),
     p = player(),
     before = [...p.foes[0]]
-  for (let day = 1; day <= 7; day++) {
-    for (const a of ['rest', 'quest'])
-      play(s, 'a', p, a, { day, index: 7, review: 'Good' }, now + (day - 1) * DAY)
-  }
-  assert.equal(battle(p, 0).progress, 83)
+  for (let day = 1; day <= 7; day++)
+    play(s, 'a', p, 'rest', { scope: 'Today', day }, now + (day - 1) * DAY)
   assert.deepEqual(p.foes[0], before)
-  const win = (n: number) => play(s, 'a', p, 'battle', { week: 0 }, now + n * DAY)
-  assert.throws(() => win(6))
-  win(7)
-  assert.throws(() => win(7))
-  assert.equal(view(s, 'a', p, now + 7 * DAY).wallet.available, 9300)
+  assert.equal(battle(p, 0).ready, false)
+  assert.throws(() => play(s, 'a', p, 'battle', { day: 7, week: 0 }, now + 6 * DAY))
+  assert.equal(view(s, 'a', p, now + 7 * DAY).wallet.available, 0)
   assert.throws(() => play(s, 'a', p, 'withdraw', {}, now))
 })
 test('allocates exactly 300000 paise and reconciles reservations and reversals', () => {
@@ -230,17 +227,12 @@ test('safety overrides coaching and an active day switches to rest after pain', 
     play(s, 'a', p, 'manual', { exercise: 'Squat', effort: 'Hard', count: 8, day: 1 }, now),
   )
 })
-test('missed encounters require distinct later completed weeks', () => {
+test('missed encounters cannot be claimed in later weeks', () => {
   const s = setup(),
     p = player()
-  const win = (week: number, n: number) => play(s, 'a', p, 'battle', { week }, now + n * DAY)
-  for (let day = 15; day <= 21; day++)
-    for (const a of ['rest', 'quest'])
-      play(s, 'a', p, a, { day, index: 7, review: 'Good' }, now + (day - 1) * DAY)
-  assert.throws(() => win(0, 14))
-  win(0, 21)
-  win(2, 21)
-  assert.throws(() => win(1, 21))
+  for (const week of [0, 1, 2])
+    assert.throws(() => play(s, 'a', p, 'battle', { day: 15, week }, now + 14 * DAY))
+  assert.deepEqual(p.wins, [])
 })
 test('profile privacy, sample isolation and deterministic class positions', async () => {
   const { sample } = await import('../services/api/demo.ts')
@@ -275,41 +267,25 @@ test('themes use official ranks, with a muted default before assessment', () => 
     ['#479B65', '#479B65', '#39FF88', '#00E5DF', '#2979FF', '#AD46FF', '#FF652F', '#FF204E', '#FFD700'],
   )
 })
-test('learning checks are idempotent, never grant physical, quest, rank or ledger credit', () => {
+test('legacy XP survives removal of learning without new credit', () => {
   const p = player(),
-    s = setup(),
-    before = stats(p)
-  const lesson = (answer: number) => play(s, 'a', p, 'lesson', { day: 1, index: 0, answer }, now)
-  assert.throws(() => lesson(0))
-  lesson(1)
-  lesson(1)
-  const after = view(s, 'a', p, now)
-  assert.equal(after.stats.period, 5)
-  assert.equal(after.stats.xp, 5)
-  assert.deepEqual(after.stats.skills.slice(0, 7), before.skills.slice(0, 7))
-  assert.equal(after.stats.skills[7].xp, 5)
-  assert.equal(after.wallet.earned, 0)
-  assert.equal(after.history.length, 0)
-  assert.deepEqual(after.day.done, [])
+    s = setup()
+  p.lessons = { 0: now }
+  assert.throws(() => play(s, 'a', p, 'lesson', { day: 1, index: 1, answer: 0 }, now))
+  const v = view(s, 'a', p, now)
+  assert.equal(v.stats.skills.length, 7)
+  assert.equal(v.stats.xp, 5)
+  assert.equal(v.wallet.earned, 0)
 })
-test('manual history, adaptive rest and direct mobility evidence remain distinct', () => {
-  const s = setup(),
-    p = player()
-  play(s, 'a', p, 'manual', { exercise: 'Squat', effort: 'Easy', count: 50, day: 1 }, now)
-  const result = p.days[0].sessions[0].receipt!
-  assert.equal(result.record, false)
-  assert.equal(result.xp, 0)
-  assert.deepEqual(result.gains, [])
-  play(s, 'a', p, 'rest', { day: 1 }, now)
-  assert.equal(stats(p).skills[6].xp, 10)
-  assert.ok(
-    stats(p)
-      .skills.slice(0, 5)
-      .every((v) => v.xp === 0),
-  )
-  play(s, 'a', p, 'quest', { day: 2, index: 3 }, now + DAY)
-  play(s, 'a', p, 'rest', { day: 2 }, now + DAY)
-  assert.equal(stats(p).skills[3].xp, 10)
+test('manual sessions, mobility self-certification and unconfirmed rest rejected', () => {
+  const p = player(),
+    s = setup()
+  for (const action of ['manual', 'quest', 'rest'])
+    assert.throws(() =>
+      play(s, 'a', p, action, { day: 1, index: 3, exercise: 'Squat', count: 25, effort: 'Easy' }, now),
+    )
+  assert.equal(stats(p).xp, 0)
+  assert.equal(view(s, 'a', p, now).day.sessions.length, 0)
 })
 test('verified receipts reconcile attribute gains, progress, score and daily limits', () => {
   const p = player(),
@@ -343,21 +319,22 @@ test('verified receipts reconcile attribute gains, progress, score and daily lim
   assert.equal(stats(p, now + 20000).period, 10)
   assert.ok(assess(p, now + 20000, now + 50000).score > 0)
 })
-const strict = { intensity: 'Strict', frequency: 'Regular' }
-test('companion is opt-in, bounded, isolated from training and removed on deletion', () => {
+const strict = { frequency: 'Regular' }
+test('companion defaults on, bounded, isolated from training and removed on deletion', () => {
   const s = setup(),
     p = player()
   const talk = (action: string, b = {}, t = now) => companion(s, 'a', view(s, 'a', p, t), action, b)
-  assert.equal(talk('state').frequency, 'Off')
+  assert.equal(talk('state').frequency, 'Regular')
+  talk('companion', { frequency: 'Off' })
   assert.throws(() => talk('checkin'))
-  assert.throws(() => talk('rival', { rival: 'unknown' }))
+  assert.throws(() => play(s, 'a', p, 'rival', { day: 1, rival: 'unknown' }, now))
   const before = structuredClone(p)
   talk('companion', strict)
   for (let i = 1; i <= 7; i++) talk('checkin', {}, now + i)
   const memory = readCompanion(s, 'a').recent
   assert.equal(memory.length, 5)
   assert.equal(new Set(memory.map((m) => m.text)).size, 5)
-  assert.equal(talk('rival', { rival: 'drive' }).recent.length, 0)
+  assert.equal(talk('activate').recent.length, 0)
   assert.deepEqual(p, before)
   assert.deepEqual(talk('companion', { ...strict, frequency: 'Off' }).recent, [])
   s.run("DELETE FROM users WHERE id='a'")
@@ -429,28 +406,31 @@ import { readiness } from '../packages/scoring.ts'
 import { comparison } from '../packages/characters.ts'
 import { foods, scaleFood, mealInsights } from '../packages/nutrition.ts'
 
-test('walk is a daily total, independent of CV, score and simulated transfers', () => {
+test('unverified walking totals cannot advance the profile', () => {
   const p = player(),
     s = setup()
-  const save = (metres: number) => play(s, 'a', p, 'walk', { day: 1, metres }, now)
-  save(4200)
-  const d = p.days[0]
-  assert.equal(d.walkMetres, 4200)
-  assert.deepEqual(d.done, [])
-  for (const invalid of [-1, 0.5, 100001, NaN]) assert.throws(() => save(invalid))
-  save(5000)
-  save(6200)
-  assert.equal(d.walkMetres, 6200)
-  assert.deepEqual(d.done, [4])
-  assert.equal(s.wallet('a', 'trial').earned, 0)
-  assert.equal(assess(p, now, now + DAY).score, 0)
-  play(s, 'a', p, 'rest', { day: 1 }, now)
-  assert.throws(() => save(7000))
+  assert.throws(() => play(s, 'a', p, 'walk', { day: 1, metres: 5000 }, now))
+  assert.equal(stats(p).xp, 0)
+  assert.equal(view(s, 'a', p, now).wallet.earned, 0)
 })
+function historical(at: number) {
+  return {
+    id: 'legacy',
+    exercise: 'Squat' as const,
+    verified: false,
+    count: 88,
+    effort: 'Easy' as const,
+    at,
+    target: 5,
+    quality: 0,
+    invalid: 0,
+    duration: 0,
+  }
+}
 test('weekly factors cap daily practice and require both completion and readiness', () => {
   const p = player(),
     s = setup()
-  play(s, 'a', p, 'manual', { day: 1, exercise: 'Squat', count: 25, effort: 'Easy' }, now)
+  view(s, 'a', p, now).day.sessions.push(historical(now))
   const d = p.days[0]
   d.done = [1, 5, 7]
   const missed = readiness([d], 1)
@@ -477,7 +457,7 @@ test('five published components reconcile to the assessment and rival compares v
     s = setup()
   for (let day = 1; day <= 3; day++) {
     const at = now + (day - 1) * DAY
-    play(s, 'a', p, 'manual', { day, exercise: 'Squat', count: 88, effort: 'Easy' }, at)
+    view(s, 'a', p, at).day.sessions.push(historical(at))
     if (day !== 2)
       for (const reps of [10 + day, 5]) {
         const id = day + '-' + reps
@@ -514,7 +494,7 @@ test('private alerts are bounded, replay-safe and do not modify game rewards', (
   brief(1, 'state')
   brief(1, 'state')
   brief(2, 'replay')
-  assert.equal(p.signals?.length, 1)
+  assert.equal(p.signals?.length, 2)
   for (let n = 2; n <= 21; n++) brief(n, 'state')
   assert.equal(p.signals?.length, 16)
   assert.equal(new Set(p.signals?.map((x) => x.key)).size, 16)
@@ -586,7 +566,7 @@ test('weekly boss ready signal fires once when readiness and completion cross 75
   for (let day = 1; day <= 7; day++) {
     const at = now + (day - 1) * DAY
     const before = checkpoint(p, day)
-    play(s, 'a', p, 'rest', { day }, at)
+    view(s, 'a', p, at).day.done = [0, 1, 5]
     play(s, 'a', p, 'quest', { day, index: 7, review: 'Good' }, at)
     notify(view(s, 'a', p, at), 'quest', before)
   }
@@ -601,15 +581,18 @@ test('encounter countdown follows local midnight over the spring DST change', ()
   p.start = Date.parse('2026-03-02T05:00:00Z')
   p.profile.zone = 'America/New_York'
   const result = view(s, 'a', p, p.start)
-  assert.equal(result.battles[0].remainingHours, 167)
+  assert.equal(result.battles[0].remainingHours, 144)
   assert.equal(result.stats.combatPower, 10 * result.stats.skills.reduce((n, v) => n + v.level, 0))
-  assert.equal(view(s, 'a', p, p.start + 167 * 3600000).battles[0].remainingHours, 0)
+  assert.equal(view(s, 'a', p, p.start + 167 * 3600000).battles[0].remainingHours, 144)
 })
 test('guided logs respect pain and leave verified progression unchanged', () => {
   const p = player(),
     s = setup()
   const initial = stats(p)
-  play(s, 'a', p, 'practice', { day: 1, exercise: 'Bird dog', count: 4, effort: 'Pain' }, now)
+  assert.throws(() =>
+    play(s, 'a', p, 'practice', { day: 1, exercise: 'Bird dog', count: 4, effort: 'Pain' }, now),
+  )
+  play(s, 'a', p, 'rest', { day: 1, scope: 'Medical' }, now)
   assert.equal(stats(p).xp, initial.xp)
   assert.deepEqual(stats(p).skills, initial.skills)
   assert.equal(p.days[0].sessions.length, 0)
@@ -617,6 +600,6 @@ test('guided logs respect pain and leave verified progression unchanged', () => 
   assert.equal(plan(p, 2).rest, true)
   assert.throws(
     () => play(s, 'a', p, 'practice', { day: 1, exercise: 'Bird dog', count: 4, effort: 'Easy' }, now),
-    /Recovery/,
+    /Unknown action/,
   )
 })

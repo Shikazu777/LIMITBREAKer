@@ -1,7 +1,8 @@
-import {suggestion} from '../../packages/programme'
+import { vault } from './device'
+import { suggestion } from '../../packages/programme'
 import { Plus, Settings } from 'lucide-react-native'
 import React, { useState } from 'react'
-import { View } from 'react-native'
+import { View, Platform, Image } from 'react-native'
 import { advice, classify } from '../../packages/coach'
 import {
   foodCategories,
@@ -35,7 +36,8 @@ import {
   usePageHeight,
   useTheme,
 } from './ui'
-export function Meals({ s, save, go }: Props) {
+export function Meals({ s, save, go, run }: Props) {
+  const [retained, retain] = useState<Record<string, string>>()
   const page = usePageHeight(s.demo, 0)
   const goals = s.p.profile.nutritionGoals
   const [fields, setFields] = useState(
@@ -240,7 +242,9 @@ export function Meals({ s, save, go }: Props) {
             {edit ? 'Save correction' : 'Confirm meal'}
           </Btn>
         </Card>
-        <Note>Personal notes and corrections earn no extra rewards. Only a recognised photo counts.</Note>
+        <Note>
+          Personal notes and corrections earn no extra rewards. Only a recognised photo counts.
+        </Note>
       </>
     )
 
@@ -263,7 +267,7 @@ export function Meals({ s, save, go }: Props) {
             </T>
           </View>
           <Tap
-            label="Log Meal"
+            label="Personal meal note"
             on={() => {
               E('')
               estimate('Dal', '100')
@@ -285,15 +289,15 @@ export function Meals({ s, save, go }: Props) {
           >
             <Plus size={16} color={ink} />
             <T bold size={12} color={ink}>
-              Log Meal
+              Personal note
             </T>
           </Tap>
           <Tap label="Daily targets" on={() => show('settings')} style={{ ...center, width: 40 }}>
             <Settings color={gray} size={20} />
           </Tap>
         </View>
-        <Btn on={()=>go('Capture')}>Photograph meal</Btn>
-        <Note>{suggestion(s.p.profile,s.day.meals.length)}</Note>
+        <Btn on={() => go('Capture')}>Log Meal</Btn>
+        <Note>{suggestion(s.p.profile, s.day.meals.length)}</Note>
         <Card style={{ gap: 12 }}>
           <Label strong>Daily calories</Label>
           <Head size={25}>
@@ -386,6 +390,20 @@ export function Meals({ s, save, go }: Props) {
                       timeZone: s.p.profile.zone,
                     })}
                   </T>
+                  {m.capture && (
+                    <Note>
+                      {m.verified ? 'Recognised photo' : 'Private estimate'}
+                      {m.fibre !== undefined
+                        ? ' · ' +
+                          m.fibre +
+                          ' g fibre · ' +
+                          m.sugar +
+                          ' g sugar · ' +
+                          m.sodium +
+                          ' mg sodium'
+                        : ''}
+                    </Note>
+                  )}
                 </View>
                 <T bold size={14}>
                   {format(m.kcal)} kcal
@@ -415,6 +433,35 @@ export function Meals({ s, save, go }: Props) {
           </View>
         )}
       </View>
+      {Platform.OS !== 'web' && (
+        <Card>
+          <Btn
+            ghost
+            on={() => run(async () => retain(retained ? undefined : ((await vault('mealPhoto')) ?? {})))}
+          >
+            {retained ? 'Hide saved photos' : 'Private meal photos'}
+          </Btn>
+          {retained && Object.keys(retained).length === 0 && <Note>No saved photos</Note>}
+          {Object.entries(retained ?? {}).map(([id, data]) => (
+            <View key={id}>
+              <Image source={{ uri: 'data:image/jpeg;base64,' + data }} style={{ height: 144 }} />
+              <Btn
+                ghost
+                on={() =>
+                  run(async () => {
+                    const next = { ...retained }
+                    delete next[id]
+                    await vault('mealPhoto', next)
+                    retain(next)
+                  })
+                }
+              >
+                Delete photo
+              </Btn>
+            </View>
+          ))}
+        </Card>
+      )}
       <Tap label="Back" on={() => go('Quests')} style={center}>
         <Note>All quests</Note>
       </Tap>
@@ -430,14 +477,17 @@ export function Meals({ s, save, go }: Props) {
             7-day avg: ~{insights.avgKcal} kcal · {insights.avgProtein} g protein/day
           </Note>
         )}
-        <T size={14}>{s.p.profile.assessment?suggestion(s.p.profile,s.day.meals.length):insights.suggestion}</T>
+        <T size={14}>
+          {s.p.profile.assessment
+            ? suggestion(s.p.profile, s.day.meals.length, insights.avgProtein)
+            : insights.suggestion}
+        </T>
       </Card>
     </>
   )
 }
 export function Quest({ s, save, route }: Props & { route: string }) {
   const [review, R] = useState('Good')
-  const [km, setKm] = useState(s.day.walkMetres ? String(s.day.walkMetres / 1000) : '')
   const water = route === 'Water',
     i = water ? 2 : tasks.indexOf(route)
   return (
@@ -462,7 +512,14 @@ export function Quest({ s, save, route }: Props & { route: string }) {
       {(review === 'Pain' || review === 'Unwell') && (
         <Note>Stop exercise. Consider getting medical advice. Tomorrow will be a recovery day.</Note>
       )}
-      {(water||i===7)&&<Btn disabled={s.day.done.includes(i)} on={()=>water?save('water'):save('quest',{index:7,review},'Home')}>{water?'Log 250 ml':'Submit review'}</Btn>}
+      {(water || i === 7) && (
+        <Btn
+          disabled={s.day.done.includes(i)}
+          on={() => (water ? save('water') : save('quest', { index: 7, review }, 'Home'))}
+        >
+          {water ? 'Log 250 ml' : 'Submit review'}
+        </Btn>
+      )}
     </Card>
   )
 }

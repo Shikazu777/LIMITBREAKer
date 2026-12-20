@@ -30,7 +30,7 @@ export const definitions = [
     name: 'Mobility',
     short: 'MOB',
     parts: ['Shoulder mobility', 'Hip mobility', 'General movement capability'],
-    help: 'Historical mobility practice. Camera sets cannot establish joint-specific range.',
+    help: 'Controlled squat practice reflects movement through a consistent range. It cannot establish joint-specific mobility.',
   },
   {
     name: 'Agility',
@@ -91,7 +91,10 @@ export function progression(p: Player, from: number) {
     const controlled = valid.find(
       (r) => r.exercise === 'Squat' && r.count >= r.target && r.quality >= 90 && r.invalid === 0,
     )
-    if (controlled) credit(4, 2, 5, controlled.at)
+    if (controlled) {
+      credit(4, 2, 5, controlled.at)
+      credit(3, 2, 2, controlled.at)
+    }
     for (const i of d.done) {
       const at = d.doneAt?.[i] ?? d.at
       if (at >= from) period += 10
@@ -100,14 +103,20 @@ export function progression(p: Player, from: number) {
       if (i === 5) credit(6, d.recovery ? 0 : 1, 10, at)
       if (i === 0 && valid.length) credit(5, 0, 10, at)
     }
-    const bonus=(d.opportunities??[]).filter(q=>q.status==='Earned'&&['Hourly','Rival'].includes(q.kind))
-    for(const q of bonus)if(q.at!>=from)period+=q.xp
-    return { at: d.at, xp: bonus.reduce((n,q)=>n+q.xp,0)+d.done.length * 10 + sessionXP(d), quests: d.done.length }
+    const bonus = (d.opportunities ?? []).filter(
+      (q) => q.status === 'Earned' && ['Hourly', 'Rival'].includes(q.kind),
+    )
+    for (const q of bonus) if (q.at! >= from) period += q.xp
+    return {
+      at: d.at,
+      xp: bonus.reduce((n, q) => n + q.xp, 0) + d.done.length * 10 + sessionXP(d),
+      quests: d.done.length,
+    }
   })
-  for (const [id, at] of Object.entries(p.lessons ?? {})) {
+  for (const at of Object.values(p.lessons ?? {})) {
     if (at >= from) period += lessonXP
   }
-  const base = (p.baseline??p.profile.experience) === 'Regular' ? 10 : 7
+  const base = (p.baseline ?? p.profile.experience) === 'Regular' ? 10 : 7
   const skills = definitions.map((def, i) => {
     const xp = totals[i].reduce((a, b) => a + b, 0)
     return {

@@ -159,7 +159,7 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
     assert.ok(saved.receipt.scoreAfter > saved.receipt.scoreBefore)
     assert.equal(finishRes.data.stats.xp, 18)
     assert.ok(finishRes.data.battles[0].progress > 0)
-    assert.equal(finishRes.data.wallet.earned, 300) // ₹3 for Movement commitment
+    assert.equal(finishRes.data.wallet.earned, 450) // ₹4.50 for the daily quest
     assert.ok(finishRes.data.p.signals.some((s: { title: string }) => s.title === 'Personal record'))
 
     // 3. Replay the exact same finish request ID -> no double XP, sessions, or ledger credit.
@@ -174,9 +174,9 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
     assert.equal(replayRes.status, 200)
     assert.equal(replayRes.data.day.sessions.length, 1)
     assert.equal(replayRes.data.stats.xp, 18)
-    assert.equal(replayRes.data.wallet.earned, 300)
+    assert.equal(replayRes.data.wallet.earned, 450)
 
-    // 4. Manual entry -> personal history only, no verified XP, rank or ledger credit.
+    // 4. Manual entry rejected, no verified XP, rank or ledger credit.
     const manualRes = await post('manual', {
       day: 1,
       request: randomUUID(),
@@ -184,15 +184,7 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
       effort: 'Steady',
       count: 20,
     })
-    assert.equal(manualRes.status, 200)
-    const manualSession = manualRes.data.day.sessions.at(-1)
-    assert.equal(manualSession.verified, false)
-    assert.equal(manualSession.count, 20)
-    assert.equal(manualSession.receipt.xp, 0)
-    assert.deepEqual(manualSession.receipt.gains, [])
-    assert.equal(manualRes.data.stats.xp, 18)
-    assert.equal(manualRes.data.wallet.earned, 300)
-
+    assert.equal(manualRes.status, 400)
     // 5. Lost tracking camera finish -> unverified, zero count, zero XP.
     const lostTicket = await post('ticket', { exercise: 'Squat' })
     assert.equal(lostTicket.status, 200)
@@ -217,9 +209,9 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
     // 6. Reload state -> persisted sessions, XP, boss readiness and ledger match.
     const reloadRes = await post('state', {})
     assert.equal(reloadRes.status, 200)
-    assert.equal(reloadRes.data.day.sessions.length, 3)
+    assert.equal(reloadRes.data.day.sessions.length, 2)
     assert.equal(reloadRes.data.stats.xp, 18)
-    assert.equal(reloadRes.data.wallet.earned, 300)
+    assert.equal(reloadRes.data.wallet.earned, 450)
     assert.equal(reloadRes.data.battles[0].progress, finishRes.data.battles[0].progress)
 
     // Reusing an old camera ticket with a new request must not award a second session.
@@ -236,40 +228,29 @@ test('verified training HTTP journey: over-target set, replay, manual, lost trac
       ).status,
       400,
     )
-    const pending = await post('ticket', { exercise: 'Squat' })
-    for (let i = 0; i < 5; i++) {
-      const res = await post('practice', {
+    for (let i = 0; i < 6; i++) {
+      const next = await post('ticket', { exercise: 'Squat' })
+      assert.equal(next.status, 200)
+      const res = await post('finish', {
+        ticket: next.data.ticket,
         day: 1,
         request: randomUUID(),
-        exercise: 'Wall push-up',
-        count: 5,
+        exercise: 'Squat',
         effort: 'Steady',
+        frames: [[i + 1, 180, 180, 15]],
       })
       assert.equal(res.status, 200)
       assert.equal(res.data.stats.xp, 18)
-      assert.equal(res.data.wallet.earned, 300)
+      assert.equal(res.data.wallet.earned, 450)
     }
     assert.equal((await post('ticket', { exercise: 'Squat' })).status, 400)
-    assert.equal(
-      (
-        await post('finish', {
-          day: 1,
-          request: randomUUID(),
-          exercise: 'Squat',
-          ticket: pending.data.ticket,
-          effort: 'Easy',
-          frames,
-        })
-      ).status,
-      400,
-    )
-    // 7. Adapted rest -> marks recovery, adds Recovery ledger credit, and blocks further tickets/manual logs.
-    const restRes = await post('rest', { day: 1, request: randomUUID() })
+    // 7. Rest protects the day without granting additional rewards.
+    const restRes = await post('rest', { scope: 'Today', day: 1, request: randomUUID() })
     assert.equal(restRes.status, 200)
     assert.equal(restRes.data.day.recovery, true)
-    assert.deepEqual(restRes.data.day.done.slice().sort(), [0, 3, 4, 5])
-    assert.equal(restRes.data.wallet.earned, 600) // Movement + Recovery
-    assert.ok(restRes.data.battles[0].progress > reloadRes.data.battles[0].progress)
+    assert.deepEqual(restRes.data.day.done.slice().sort(), [0])
+    assert.equal(restRes.data.wallet.earned, 450)
+    assert.ok(restRes.data.battles[0].progress >= reloadRes.data.battles[0].progress)
 
     const blockedTicket = await post('ticket', { exercise: 'Squat' })
     assert.equal(blockedTicket.status, 400)
@@ -340,7 +321,7 @@ test('HTTP recovery blocks a first ticket and account throttling returns a retry
       ).status,
       200,
     )
-    assert.equal((await call('rest', { request: randomUUID(), day: 1 })).status, 200)
+    assert.equal((await call('rest', { scope: 'Today', request: randomUUID(), day: 1 })).status, 200)
     const ticket = await call('ticket', { exercise: 'Squat' })
     assert.equal(ticket.status, 400)
     assert.match((await ticket.json()).error, /Recovery day/)

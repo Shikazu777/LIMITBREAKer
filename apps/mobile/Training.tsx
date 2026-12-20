@@ -1,10 +1,10 @@
-import {Demo} from './Library'
+import { Demo } from './Library'
 import { ScanLine, Timer } from 'lucide-react-native'
 import React, { useEffect, useRef, useState } from 'react'
 import { AppState, View } from 'react-native'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
 import { Counter, exercises, measurePose, type Exercise, type Sample } from '../../packages/pose'
-import { practice, sessionLimit, sessionsToday, suggestions } from '../../packages/practice'
+import { sessionLimit, sessionsToday } from '../../packages/practice'
 import Tracker from './Camera'
 import { api, type Props } from './client'
 import {
@@ -12,7 +12,6 @@ import {
   Card,
   Choices,
   Dot,
-  Field,
   Frame,
   Head,
   Label,
@@ -22,7 +21,6 @@ import {
   T,
   Tap,
   Title,
-  Window,
   between,
   black,
   border,
@@ -63,20 +61,26 @@ function RestTimer() {
     </View>
   )
 }
-export function Training({ s, save, run, go, initial, onCapture,scope="Training" }: Props & { scope?:string;initial?: Exercise }) {
+export function Training({
+  s,
+  save,
+  run,
+  go,
+  initial,
+  onCapture,
+  scope = 'Training',
+}: Props & { scope?: string; initial?: Exercise }) {
   const { ink, accent } = useTheme()
   const [ex, X] = useState<Exercise>(initial ?? s.plan.exercise),
     [effort, E] = useState('Steady'),
-    [count, C] = useState(''),
     [ticket, K] = useState(''),
     [paused, P] = useState(false),
     [expired, expire] = useState(false),
-    [movement, choose] = useState<string>(suggestions[s.p.profile.path] ?? practice[0][0]),
     [setup, showSetup] = useState(false),
     [tab, setTab] = useState('Camera'),
     [clock, L] = useState(0)
-  const [repeat,agree]=useState(false)
-  const sending=useRef(false)
+  const [repeat, agree] = useState(false)
+  const sending = useRef(false)
   const counter = useRef(new Counter(ex)),
     frames = useRef<Sample[]>([]),
     started = useRef(0)
@@ -86,7 +90,10 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
   const best = Math.max(0, ...history.filter((r) => r.verified).map((r) => r.count))
   const marker = useRef<{ side: number; joint: number; angle: number } | undefined>(undefined)
   const c = counter.current,
-    target = (scope==='Boss'?s.day.raid?.stages[s.day.raid.stage]?.target:s.day.opportunities?.find(q=>q.key===scope)?.target)??s.plan.targets[ex],
+    target =
+      (scope === 'Boss'
+        ? s.day.raid?.stages[s.day.raid.stage]?.target
+        : s.day.opportunities?.find((q) => q.key === scope)?.target) ?? s.plan.targets[ex],
     unit = ex === 'Plank' ? 'seconds' : 'reps',
     limitReached = sessionsToday(s.day) >= sessionLimit
   useEffect(() => {
@@ -110,14 +117,20 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
       clearInterval(timer)
     }
   }, [ticket])
-  async function submit(){
-   if(sending.current||!ticket)return
-   sending.current=true
-   P(true)
-   const ok=await save('finish',{exercise:ex,ticket,effort,frames:frames.current,scope},scope==='Boss'?'Story':'Session summary')
-   if(!ok)sending.current=false
+  async function submit() {
+    if (sending.current || !ticket) return
+    sending.current = true
+    P(true)
+    const ok = await save(
+      'finish',
+      { exercise: ex, ticket, effort, frames: frames.current, scope },
+      scope === 'Boss' ? 'Story' : 'Session summary',
+    )
+    if (!ok) sending.current = false
   }
-  useEffect(()=>{if(ticket&&!paused&&c.count>=target&&c.good/c.frames>=.65)void submit()},[clock])
+  useEffect(() => {
+    if (ticket && !paused && c.count >= target && c.good / c.frames >= 0.65) void submit()
+  }, [clock])
   const page = usePageHeight(false, 0)
   if (s.day.recovery || s.plan.rest)
     return (
@@ -127,7 +140,9 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
           Skip strenuous activity. Rest comfortably and check in when ready. Seek qualified care for pain
           or injury.
         </T>
-        <Btn ghost on={()=>go('Library')}>Exercise library</Btn>
+        <Btn ghost on={() => go('Library')}>
+          Exercise library
+        </Btn>
       </Card>
     )
   const movementLabel = ex === 'Plank' ? ex : ex + 's'
@@ -169,8 +184,12 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
               />
             </View>
           )}
-          <Note>{Math.round(clock/1000)}s · {Math.max(0,target-c.count)} remaining · {Math.min(100,Math.floor(100*c.count/target))}% · visibility {frames.current.at(-1)?.[3]??0}%</Note>
-<View style={{ ...center, gap: 6, marginVertical: 9 }}>
+          <Note>
+            {Math.round(clock / 1000)}s · {Math.max(0, target - c.count)} remaining ·{' '}
+            {Math.min(100, Math.floor((100 * c.count) / target))}% · visibility{' '}
+            {frames.current.at(-1)?.[3] ?? 0}%
+          </Note>
+          <View style={{ ...center, gap: 6, marginVertical: 9 }}>
             <Head size={64}>
               {c.count} / {target}
             </Head>
@@ -194,10 +213,10 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
                 paddingHorizontal: 26,
               }}
               on={submit}
-              disabled={!frames.current.length}
+              disabled={!frames.current.length || effort === 'Pain'}
             >
               <T bold color={black}>
-                Finish Session
+                End and verify
               </T>
             </Tap>
             <Tap style={center} disabled={expired || effort === 'Pain'} on={() => P(!paused)}>
@@ -215,7 +234,14 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
         />
         {expired && <Note>25-minute capture limit reached. Finish to save your set.</Note>}
         {effort === 'Pain' && <Note>Stop training now and seek appropriate care.</Note>}
-        <Tap style={center} on={() => {K('');if(scope==='Boss')save('stopRaid',{},'Story')}}>
+        <Tap
+          style={center}
+          on={() => {
+            K('')
+            if (effort === 'Pain') save('rest', { scope: 'Medical' }, 'Home')
+            else if (scope === 'Boss') save('stopRaid', {}, 'Story')
+          }}
+        >
           <T>Stop immediately</T>
         </Tap>
       </>
@@ -224,12 +250,23 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
     <>
       <View style={between}>
         <Head size={27}>Training</Head>
-        <Tap on={()=>go("Library")}><Label color={ink}>Library</Label></Tap>
+        <Tap on={() => go('Library')}>
+          <Label color={ink}>Library</Label>
+        </Tap>
         <Label color={ink}>
           Day {s.n} · {s.p.profile.path}
         </Label>
       </View>
-      {scope==='Training'&&<Choices items={[...exercises]} value={ex} set={(v) => {agree(false);X(v as Exercise)}} />}
+      {scope === 'Training' && (
+        <Choices
+          items={[...exercises]}
+          value={ex}
+          set={(v) => {
+            agree(false)
+            X(v as Exercise)
+          }}
+        />
+      )}
       <Frame>
         <View style={between}>
           <Head size={25}>{ex}</Head>
@@ -251,11 +288,10 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
         <RestTimer />
       </Frame>
       <Sections
-        items={['Camera','Sets']}
+        items={['Camera', 'Sets']}
         value={tab}
         set={(v) => {
           setTab(v)
-          C('')
         }}
       />
       {tab === 'Camera' && (
@@ -264,7 +300,7 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
             <ScanLine size={18} color={ink} />
             <Head size={17}>Camera verification</Head>
           </View>
-          <Demo name={ex}/>
+          <Demo name={ex} />
           <Tap on={() => showSetup(!setup)} expanded={setup} style={{ ...between, ...line }}>
             <T size={14}>Camera positioning</T>
             <T color={ink}>{setup ? '−' : '+'}</T>
@@ -315,26 +351,41 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
             min.
           </Note>
           {limitReached && <Note>Daily session limit (8) reached.</Note>}
-          {scope==='Training'&&!repeat&&s.day.sessions.some(r=>r.exercise===ex&&r.verified&&r.count>=r.target)?<>
-          <Title>Additional training</Title><Note>You have already completed this exercise today. Repeats pay no extra cashback. XP is capped.</Note>
-          <Btn on={()=>agree(true)}>Continue Training</Btn><Btn ghost on={()=>go('Home')}>Cancel</Btn></>:<Btn
-            disabled={limitReached}
-            on={() =>
-              run(async () => {
-                const r = await api('ticket', { exercise: ex,scope })
-                counter.current = new Counter(ex)
-                frames.current = []
-                marker.current = undefined
-                started.current = Date.now()
-                L(0)
-                P(false)
-                expire(false)
-                K(r.ticket)
-              })
-            }
-          >
-            Start camera session
-          </Btn>}
+          {scope === 'Training' &&
+          !repeat &&
+          s.day.sessions.some((r) => r.exercise === ex && r.verified && r.count >= r.target) ? (
+            <>
+              <Title>Additional training</Title>
+              <Note>
+                You have already completed this exercise today. Repeats pay no extra cashback. XP is
+                capped.
+              </Note>
+              <Btn on={() => agree(true)}>Continue Training</Btn>
+              <Btn ghost on={() => go('Home')}>
+                Cancel
+              </Btn>
+            </>
+          ) : (
+            <Btn
+              disabled={limitReached}
+              on={() =>
+                run(async () => {
+                  const r = await api('ticket', { exercise: ex, scope })
+                  counter.current = new Counter(ex)
+                  frames.current = []
+                  marker.current = undefined
+                  started.current = Date.now()
+                  L(0)
+                  E('Steady')
+                  P(false)
+                  expire(false)
+                  K(r.ticket)
+                })
+              }
+            >
+              Start camera session
+            </Btn>
+          )}
         </Card>
       )}
       {tab === 'Sets' && (

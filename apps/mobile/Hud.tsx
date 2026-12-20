@@ -1,4 +1,4 @@
-import {useTheme} from './theme'
+import { useTheme } from './theme'
 import {
   Bell,
   ChartColumnIncreasing,
@@ -22,10 +22,9 @@ import React, { useState } from 'react'
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Text as Glyph, LinearGradient, Path, Stop } from 'react-native-svg'
-import { calendar, classes, tasks, tierBounds } from '../../packages/rules'
+import { calendar, classes, tierBounds } from '../../packages/rules'
 import { Reminders } from './Profile'
 import type { Props, State } from './client'
-import { hours } from './device'
 import { guide } from './guide'
 import { accents, black, mono, monoBold, surface, track } from './theme'
 import {
@@ -166,7 +165,7 @@ export function Header({
   )
 }
 export function Navigation({ tab, go, capturing, s }: Nav & { tab: string; capturing: boolean }) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const entries = [
     ['Home', 'Home', House],
     ['Train', 'Train', Dumbbell],
@@ -359,7 +358,7 @@ export function Shield({ rank }: { rank: string }) {
   )
 }
 function Tiers({ s, close, go }: { s: State; close: () => void; go: Props['go'] }) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const own = s.history[0],
     { height, width } = useWindowDimensions()
   return (
@@ -441,11 +440,13 @@ export function NextSlot({ s, prompt = 'Next quest' }: { s: State; prompt?: stri
       timer = setInterval(() => E(Date.now() - start), 15000)
     return () => clearInterval(timer)
   }, [s.now])
-  const now=s.now+elapsed
- const q=s.day.opportunities?.find(x=>x.kind==='Hourly'&&x.status==='Allocated'&&x.end>now)
- if(!q)return <>No more windows today</>
- const m=Math.max(1,Math.ceil(((now>=q.start?q.end:q.start)-now)/60000))
- prompt=q.exercise+(now>=q.start?' ends':' starts')
+  const now = s.now + elapsed
+  const q = s.day.opportunities?.find(
+    (x) => x.kind === 'Hourly' && x.status === 'Allocated' && x.end > now,
+  )
+  if (!q) return <>No more windows today</>
+  const m = Math.max(1, Math.ceil(((now >= q.start ? q.end : q.start) - now) / 60000))
+  prompt = q.exercise + (now >= q.start ? ' ends' : ' starts')
   return (
     <>
       {prompt} in {m >= 60 ? Math.floor(m / 60) + 'h ' : ''}
@@ -457,7 +458,7 @@ export function eta(h: number) {
   return h >= 24 ? Math.floor(h / 24) + 'd ' + (h % 24) + 'h' : h + 'h'
 }
 export function Transmissions({ close, error, ...props }: Props & { close: () => void; error: string }) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const { s, go } = props,
     [all, set] = useState(false),
     v = s.battles[s.week],
@@ -469,15 +470,14 @@ export function Transmissions({ close, error, ...props }: Props & { close: () =>
         x.source === 'Budget' && calendar(x.at, s.p.profile.zone) === calendar(s.now, s.p.profile.zone),
     )
     .reduce((a, x) => a + x.amount, 0)
-  const earnedXP=s.day.opportunities?.filter(q=>q.kind==='Hourly'&&q.status==='Earned').reduce((n,q)=>n+q.xp,0)??0
+  const earnedXP =
+    s.day.opportunities
+      ?.filter((q) => q.kind === 'Hourly' && q.status === 'Earned')
+      .reduce((n, q) => n + q.xp, 0) ?? 0
   const items = [
     [
       'Hourly Quest',
-      s.active ? (
-        <NextSlot s={s}/>
-      ) : (
-        'Programme ended'
-      ),
+      s.active ? <NextSlot s={s} /> : 'Programme ended',
       'Quests',
       earnedXP ? '+' + earnedXP + ' XP' : 'View quests',
       Target,

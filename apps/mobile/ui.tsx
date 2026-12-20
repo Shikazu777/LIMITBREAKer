@@ -126,8 +126,12 @@ export function Brand() {
   )
 }
 export function Dot({ size = 8, color }: { size?: number; color?: string }) {
-  const {accent:cyan}=useTheme()
-  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color??cyan }} />
+  const { accent: cyan } = useTheme()
+  return (
+    <View
+      style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color ?? cyan }}
+    />
+  )
 }
 export function Metrics({ items }: { items: [string, string | number][] }) {
   return (
@@ -348,7 +352,7 @@ export function Bar({
   height?: number
   threshold?: number
 }) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const pct = Math.min(100, Math.max(0, value)),
     h = height ?? (large ? 7 : 5)
   return (
@@ -488,7 +492,7 @@ export function Sections({
   value: string
   set: (value: string) => void
 }) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const compact = useWindowDimensions().width < 365
   return (
     <View

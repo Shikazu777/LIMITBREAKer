@@ -37,13 +37,12 @@ import {
   white,
 } from './ui'
 export function Profile({ s, go }: Props) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const page = usePageHeight(s.demo)
   const a = s.p.profile,
-    own = s.history[0],
-    r = s.companion.rival
+    own = s.history[0]
   const links = [
-    ['Training Method', a.method??'Calisthenics', 'Edit'],
+    ['Training Method', a.method ?? 'Calisthenics', 'Edit'],
     ['Public Leaderboard', a.public ? 'On' : 'Off', 'Privacy'],
     ['System coaching', '', 'Coaching'],
     ['Progress photos', '', 'Photos'],
@@ -136,13 +135,55 @@ export function Profile({ s, go }: Props) {
           ))}
         </Card>
       </View>
-      <Card><Title>{a.goal}</Title>
-{a.assessment&&<><T>{a.assessment.units==='Imperial'?Math.round(a.assessment.height/2.54)+' in · '+Math.round(a.assessment.weight*2.20462)+' → '+Math.round(a.assessment.target*2.20462)+' lb':Math.round(a.assessment.height)+' cm · '+a.assessment.weight.toFixed(1)+' → '+a.assessment.target.toFixed(1)+' kg'}</T><Note>{a.assessment.experience} · {a.assessment.gear.join(', ')} · {a.wake}:00–{a.sleep}:00</Note></>}
-<Note>Gym access · {a.assessment?.gear.filter(x=>x.includes('gym')).join(', ')||'None'}</Note>
- <T>Active rivals · {s.p.activeRivals?.map(id=>guide[id as keyof typeof guide]?.name??s.p.custom?.find(x=>x.id===id)?.name).join(', ')||'None'}</T>
- <T>{s.plan.rest?'Recovery':s.plan.exercise+' × '+s.plan.targets[s.plan.exercise]}</T>
-{(s.p.assessments??[]).slice(-4).reverse().map(x=><Note key={x.at}>{new Date(x.at).toLocaleDateString()} · {x.weight.toFixed(1)} kg · {x.method}</Note>)}
-<Btn ghost on={()=>go('Edit')}>Edit assessment</Btn></Card>
+      <Card>
+        <Title>{a.goal}</Title>
+        {a.assessment && (
+          <>
+            <T>
+              {a.assessment.units === 'Imperial'
+                ? Math.round(a.assessment.height / 2.54) +
+                  ' in · ' +
+                  Math.round(a.assessment.weight * 2.20462) +
+                  ' → ' +
+                  Math.round(a.assessment.target * 2.20462) +
+                  ' lb'
+                : Math.round(a.assessment.height) +
+                  ' cm · ' +
+                  a.assessment.weight.toFixed(1) +
+                  ' → ' +
+                  a.assessment.target.toFixed(1) +
+                  ' kg'}
+            </T>
+            <Note>
+              {a.assessment.experience} · {a.assessment.gear.join(', ')} · {a.wake}:00–{a.sleep}:00
+            </Note>
+          </>
+        )}
+        <Note>
+          Gym access · {a.assessment?.gear.filter((x) => x.includes('gym')).join(', ') || 'None'}
+        </Note>
+        <T>
+          Active rivals ·{' '}
+          {s.p.activeRivals
+            ?.map(
+              (id) =>
+                guide[id as keyof typeof guide]?.name ?? s.p.custom?.find((x) => x.id === id)?.name,
+            )
+            .join(', ') || 'None'}
+        </T>
+        <T>{s.plan.rest ? 'Recovery' : s.plan.exercise + ' × ' + s.plan.targets[s.plan.exercise]}</T>
+        {(s.p.assessments ?? [])
+          .slice(-4)
+          .reverse()
+          .map((x) => (
+            <Note key={x.at}>
+              {new Date(x.at).toLocaleDateString()} · {x.weight.toFixed(1)} kg · {x.method}
+            </Note>
+          ))}
+        <Btn ghost on={() => go('Edit')}>
+          Edit assessment
+        </Btn>
+      </Card>
       <Card style={{ gap: 0, paddingVertical: 1 }}>
         {[
           ['Rivals', 'Rivals'],
@@ -335,7 +376,7 @@ export function Privacy({ s, save }: Props) {
 }
 const money = (x: number) => '₹' + (x / 100).toLocaleString('en-IN')
 export function Rewards({ s, save }: Props) {
-  const {accent:cyan}=useTheme()
+  const { accent: cyan } = useTheme()
   const page = usePageHeight(s.demo, 77)
   const w = s.wallet,
     trial = s.p.paid === null,
@@ -376,7 +417,11 @@ export function Rewards({ s, save }: Props) {
         </View>
       </Card>
       <Note>Expired potential {money(s.expiredPotential)} · no deduction from your balance</Note>
-      {confirm && <Note>Fee {money(s.fees)} · Net {money(w.available-s.fees)}</Note>}
+      {confirm && (
+        <Note>
+          Fee {money(s.fees)} · Net {money(w.available - s.fees)}
+        </Note>
+      )}
       {confirm && <Note>Reserve {money(w.available)} for review in the simulation?</Note>}
       <Tap
         style={{ ...center, backgroundColor: cyan, borderRadius: 30, minHeight: 47 }}
@@ -396,9 +441,7 @@ export function Rewards({ s, save }: Props) {
         </Btn>
       )}
       <T color={gray} size={12} style={{ textAlign: 'center', marginTop: -9 }}>
-        {trial
-          ? 'Trial credits cannot be withdrawn.'
-          : 'Simulated withdrawal • ₹500 minimum'}
+        {trial ? 'Trial credits cannot be withdrawn.' : 'Simulated withdrawal • ₹500 minimum'}
       </T>
       <Label style={{ marginTop: 10 }} size={12}>
         Recent activity
@@ -449,15 +492,16 @@ export function Rewards({ s, save }: Props) {
           )
         })}
       </View>
-      <Note>
-        XP {s.stats.xp} is non-cash. Rewards vary by verified activity. No real money moves.
-      </Note>
+      <Note>XP {s.stats.xp} is non-cash. Rewards vary by verified activity. No real money moves.</Note>
       {w.payouts.map((p) => (
         <Card key={p.id}>
           <Title>
             {p.status} · {money(p.amount)}
           </Title>
-          <Note>Fee {money(p.fee)} · Net {money(p.amount-p.fee)}</Note><Note>{p.reason || 'Awaiting founder review'}</Note>
+          <Note>
+            Fee {money(p.fee)} · Net {money(p.amount - p.fee)}
+          </Note>
+          <Note>{p.reason || 'Awaiting founder review'}</Note>
         </Card>
       ))}
       <Label>Audit ledger</Label>

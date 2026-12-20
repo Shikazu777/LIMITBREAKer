@@ -32,7 +32,7 @@ try {
     state.p.profile.zone = 'Asia/Kolkata'
     state.p.profile.name = 'ShadowMonarch'
     state.p.profile.nutritionGoals = { kcal: 2200, protein: 140, carbs: 260, fat: 75 }
-    Object.assign(state.companion, { rival: 'drive', intensity: 'Strict' })
+    Object.assign(state.companion, { rival: 'drive' })
     Object.assign(stats, { level: 24, xp: 5952 })
     Object.assign(history[0], { consistency: 98 })
     stats.skills.forEach((skill, i) => {
@@ -77,6 +77,22 @@ try {
         target: count,
       })),
     })
+    state.p.activeRivals = ['drive']
+    state.challenge.readiness = 78
+    state.challenge.sunday = false
+    state.challenge.eligible = false
+    day.opportunities = ['Hourly', 'Daily', 'Walk', 'Meal'].map((kind, i) => ({
+      kind,
+      key: kind,
+      exercise: ['Push-up', 'Squat', 'Walking', 'Meal'][i],
+      status: i === 1 ? 'Earned' : 'Allocated',
+      amount: [100, 450, 300, 150][i],
+      count: [0, 20, 4200, 0][i],
+      target: [5, 20, 5000, 1][i],
+      start: state.now - 60000,
+      end: state.now + 1458000,
+      xp: i === 0 ? 5 : 10,
+    }))
     state.n = 90
     state.week = 12
     state.battles[state.week] = {
@@ -162,15 +178,15 @@ try {
   })
   await page.goto(process.env.BASE ?? 'http://localhost:3410')
   const see = (x) => page.getByText(x, { exact: true }).first().waitFor()
-  const btn = (name) => page.getByRole('button', { name, exact: true }).click()
+  const btn = (name) => page.getByRole('button', { name, exact: true }).first().click()
   const shot = async (name) => {
     await page.waitForTimeout(400)
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: '.dev/example-' + name + '.png', animations: 'disabled' })
   }
-  await see('78% Ready')
-  await page.getByText(/12 \/ 10 reps.*\+2 extra/).waitFor()
-  await see('4.2 / 5.0 km')
+  await see('78% prepared')
+  await see('20 / 20 reps')
+  await see('4200 / 5000 m')
   await shot('home')
   await btn('Notifications')
   await see('Alerts')
@@ -180,10 +196,10 @@ try {
   await see('ShadowMonarch')
   await shot('profile')
   await btn('Home')
-  await btn('Weekly boss')
+  await page.getByText('Boss', { exact: true }).click()
   await shot('boss')
   await btn('Back')
-  await btn('Nutrition')
+  await page.getByText('Nutrition', { exact: true }).click()
   await see('1,850 / 2,200 kcal')
   await shot('nutrition')
   await btn('Home')
@@ -198,6 +214,7 @@ try {
   await btn('Rivals')
   await shot('rivals')
   await btn('Toji Fushiguro')
+  await btn('Inspect')
   await see('Shoulders')
   await shot('xray')
   await btn('Back')
@@ -217,7 +234,7 @@ try {
   gold = true
   await page.reload()
   await see('SSS-CLASS • #247')
-  await see('78% Ready')
+  await see('78% prepared')
   await shot('sss-home')
   console.log('Populated Home, score breakdown and simulated withdrawal preview passed')
 } finally {

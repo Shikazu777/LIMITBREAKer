@@ -1,7 +1,7 @@
-import {Custom} from './Custom'
-import {Walk} from './Walk'
-import {Capture} from './Plate'
-import {Library} from './Library'
+import { Custom } from './Custom'
+import { Walk } from './Walk'
+import { Capture } from './Plate'
+import { Library } from './Library'
 import { Header, Navigation, Transmissions } from './Hud'
 
 import { useFonts } from 'expo-font'
@@ -26,7 +26,7 @@ import { Onboard, Welcome, Edit } from './Auth'
 import { Coaching, MessageBox, Reference, Rivals } from './Character'
 import { api, Offline, sync, update, type Props, type State } from './client'
 import { Home, Quests, Story } from './Dashboard'
-import { token, vault,refreshReminders } from './device'
+import { token, vault, refreshReminders } from './device'
 import { Account, Delete, Privacy, Profile, Reminders, Rewards } from './Profile'
 import { Progression, StatsOverview } from './Progression'
 import { Assessment, Rankings } from './Rankings'
@@ -69,7 +69,12 @@ function currentTab(route: string) {
   return ({ Rank: 'Progress' } as Record<string, string>)[route] ?? route
 }
 const screens: Record<string, React.ComponentType<Props>> = {
-  Home, Photos, Edit, Library, Walk, Capture,
+  Home,
+  Photos,
+  Edit,
+  Library,
+  Walk,
+  Capture,
   Story,
   Rank: Rankings,
   Assessment,
@@ -205,11 +210,16 @@ function Screen(props: Props & { route: string }) {
       </>
     )
   }
-  if(route==='Custom'||route.startsWith('Custom/'))return <Custom {...props} id={route.split('/')[1]}/>
+  if (route === 'Custom' || route.startsWith('Custom/'))
+    return <Custom {...props} id={route.split('/')[1]} />
   if (route.startsWith('Guide/')) return <Reference {...props} />
   if (route.startsWith('Train/'))
     return (
-      <Training {...props} scope={route.split("/")[2]} initial={route.split('/')[1] as import('../../packages/pose').Exercise} />
+      <Training
+        {...props}
+        scope={route.split('/')[2]}
+        initial={route.split('/')[1] as import('../../packages/pose').Exercise}
+      />
     )
   if (route === 'Progress' || route === 'Rank')
     return (
@@ -319,7 +329,8 @@ function Shell() {
       if (e instanceof Offline) {
         const cache = await vault('state')
         if (
-          cache?.challenge && cache?.estimate?.breakdown &&
+          cache?.challenge &&
+          cache?.estimate?.breakdown &&
           cache.companion &&
           'rival' in cache.companion &&
           Number.isFinite(cache.stats?.combatPower) &&
@@ -358,7 +369,9 @@ function Shell() {
       sub?.remove()
     }
   }, [s?.active, route])
-  useEffect(()=>{if(s&&!offline)refreshReminders(s).catch(()=>{})},[s,offline])
+  useEffect(() => {
+    if (s && !offline) refreshReminders(s).catch(() => {})
+  }, [s, offline])
   useEffect(() => {
     run(refresh)
   }, [])
@@ -386,10 +399,16 @@ function Shell() {
       zone = s.p.profile.zone
     const timer = setInterval(() => {
       const now = s.now + Date.now() - start
-      if (!capturing && (s.day.opportunities?.some(q=>q.end>s.now&&now>=q.end)||now >= s.next + 60000 || calendar(now, zone) !== calendar(s.now, zone))) run(refresh)
+      if (
+        !capturing &&
+        (s.day.opportunities?.some((q) => q.end > s.now && now >= q.end) ||
+          now >= s.next + 60000 ||
+          calendar(now, zone) !== calendar(s.now, zone))
+      )
+        run(refresh)
     }, 30000)
     return () => clearInterval(timer)
-  }, [s, offline,capturing])
+  }, [s, offline, capturing])
   async function save(action: string, data = {}, next?: string) {
     let success = false
     await run(async () => {
