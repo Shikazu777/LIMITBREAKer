@@ -1,3 +1,4 @@
+import {manage} from './rivalry.ts'
 import {estimatePlate,foods} from '../../packages/nutrition.ts'
 import {checkWalk} from './evidence.ts'
 import {unique} from './evidence.ts'
@@ -163,6 +164,7 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     ;(p.assessments??=[]).push({at:now,weight:next.assessment.weight,method:next.method!})
     return
   }
+  if(['createRival','activate','deactivate'].includes(action))return manage(p,n,action,b)
   if (action === 'nutritionGoals') {
     if (b.clear === true) delete p.profile.nutritionGoals
     else

@@ -2,7 +2,7 @@ import {
   focusFor,
   defaultCompanion,
   frequencies,
-  intensities,
+
   type Companion,
 } from '../../packages/characters.ts'
 import { classes, sessions } from '../../packages/rules.ts'
@@ -12,9 +12,9 @@ export function readCompanion(s: Store, id: string): Companion {
   const row = s.one('SELECT settings FROM companions WHERE uid=?', id)
   if (!row) return defaultCompanion()
   const saved = JSON.parse(row.settings)
-  if ('rival' in saved) return saved
+  if ('rival' in saved) return {rival:saved.rival,frequency:saved.frequency,recent:saved.recent}
   // Legacy preset indexes do not identify a user-selected rival.
-  const current = { ...defaultCompanion(), intensity: saved.intensity, frequency: saved.frequency }
+  const current = { ...defaultCompanion(), frequency: saved.frequency }
   s.run('UPDATE companions SET settings=? WHERE uid=?', JSON.stringify(current), id)
   return current
 }
@@ -152,16 +152,17 @@ function event(v: State, action: string, b: Body, mode: string, rotation: number
 }
 export function companion(s: Store, id: string, v: State, action: string, b: Body) {
   let pref = readCompanion(s, id)
-  if (action === 'rival') {
-    guard(b.rival === null || focusFor(b.rival), 'Select a valid training focus.')
-    pref = { ...pref, rival: b.rival, recent: pref.rival === b.rival ? pref.recent : [] }
-  }
+  const active=v.p.activeRivals??[]
+  const which=active.find(id=>action==='finish'&&(focusFor(id)??v.p.custom?.find(x=>x.id===id))?.exercise===v.day.sessions.at(-1)?.exercise)??active[(v.n-1)%active.length]
+  const custom=v.p.custom?.find(x=>x.id===which)
+  const changed=['activate','deactivate'].includes(action)
+  pref={...pref,rival:focusFor(which)?.id??null,recent:changed?[]:pref.recent}
   if (action === 'companion') {
-    guard(intensities.includes(b.intensity) && frequencies.includes(b.frequency))
+    guard(frequencies.includes(b.frequency))
     pref = {
       ...pref,
       frequency: b.frequency,
-      intensity: b.intensity,
+
       recent: b.frequency === 'Off' ? [] : pref.recent,
     }
   }
@@ -182,32 +183,7 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
           'It’s okay to stop.',
           'Take a break.',
         ]
-      : pref.intensity === 'Strict'
-        ? [
-            'Stay precise.',
-            'Hold the standard.',
-            'Check your form.',
-            'Respect your limits.',
-            'Keep the plan simple.',
-            'Control comes first.',
-          ]
-        : pref.intensity === 'Supportive'
-          ? [
-              'Take your time.',
-              'Small steps count.',
-              'Give yourself credit.',
-              'Find a comfortable rhythm.',
-              'You set the pace.',
-              'Leave room for rest.',
-            ]
-          : [
-              '',
-              'Keep a steady pace.',
-              'One step at a time.',
-              'Focus on consistency.',
-              'Take a moment to reflect.',
-              'Keep it sustainable.',
-            ]
+      : [focus?.opening??'Stay precise.', 'Check your form.', 'Control comes first.', 'Respect recovery.', 'One task at a time.', 'Keep your pace steady.']
     const variants = prompts.map((_, i) => {
       const j = (rotation - 1 + i) % prompts.length
       const tip =
@@ -218,7 +194,8 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
         .filter(Boolean)
         .join(' ')
     })
-    const text = variants.find((t) => !pref.recent.some((m) => m.text === t)) ?? variants[0]
+    const prefix=custom?custom.name+' · ':focus?focus.name+' · ':''
+    const text=prefix+(variants.find(t=>!pref.recent.some(m=>m.text===prefix+t))??variants[0])
     pref.recent = [
       {
         sequence: rotation,
@@ -230,7 +207,7 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
       ...pref.recent,
     ].slice(0, 5)
   }
-  if (action === 'companion' || action === 'rival' || e)
+  if (action === 'companion' || changed || e || pref.rival!==readCompanion(s,id).rival)
     s.run('INSERT OR REPLACE INTO companions(uid,settings) VALUES(?,?)', id, JSON.stringify(pref))
   return pref
 }

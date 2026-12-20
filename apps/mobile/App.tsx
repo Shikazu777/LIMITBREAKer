@@ -1,3 +1,4 @@
+import {Custom} from './Custom'
 import {Walk} from './Walk'
 import {Capture} from './Plate'
 import {Library} from './Library'
@@ -204,6 +205,7 @@ function Screen(props: Props & { route: string }) {
       </>
     )
   }
+  if(route==='Custom'||route.startsWith('Custom/'))return <Custom {...props} id={route.split('/')[1]}/>
   if (route.startsWith('Guide/')) return <Reference {...props} />
   if (route.startsWith('Train/'))
     return (

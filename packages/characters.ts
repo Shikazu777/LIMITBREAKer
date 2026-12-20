@@ -78,18 +78,18 @@ export function comparison(days: Day[], exercise: Exercise) {
   })
   return { latest: results.at(-1), previous: results.at(-2) }
 }
-export const intensities = ['Supportive', 'Balanced', 'Strict']
+
 export const frequencies = ['Off', 'Milestones', 'Regular']
 export type Message = { sequence: number; key: string; at: number; text: string; source: string }
 export type Companion = {
   rival: Focus['id'] | null
-  intensity: string
+
   frequency: string
   recent: Message[]
 }
 export const defaultCompanion = (): Companion => ({
   rival: null,
-  intensity: 'Balanced',
-  frequency: 'Off',
+
+  frequency: 'Regular',
   recent: [],
 })

@@ -1,3 +1,4 @@
+import {Activate} from './Custom'
 import { LinearGradient } from 'expo-linear-gradient'
 import { ChevronRight, ExternalLink, MessageSquareText } from 'lucide-react-native'
 import React, { useState } from 'react'
@@ -6,7 +7,7 @@ import {
   comparison,
   focusFor,
   frequencies,
-  intensities,
+
   rivals,
   type Focus,
 } from '../../packages/characters'
@@ -109,12 +110,7 @@ function Portrait({ focus, avatar = false }: { focus: Focus; avatar?: boolean })
       }}
     >
       {n < 0 ? (
-        <Head size={avatar ? 16 : 75} color={gray}>
-          {guide[focus.id].name
-            .split(' ')
-            .map((w) => w[0])
-            .join('')}
-        </Head>
+        <Image source={require('./assets/trainers.png')} resizeMode="stretch" style={{position:'absolute',width:'300%',height:'100%',left:(-100*['stride','press','base'].indexOf(focus.id)+'%') as `${number}%`,top:0}}/>
       ) : (
         <Image
           source={require('./assets/portraits.png')}
@@ -146,49 +142,12 @@ function Meta({ focus }: { focus: Focus }) {
     </T>
   )
 }
-function Tone({
-  focus,
-  s,
-  save,
-  detail = false,
-}: { focus: Focus; detail?: boolean } & Pick<Props, 's' | 'save'>) {
-  const intensity = s.companion.intensity
-  const text =
-    s.day.recovery || s.plan.rest
-      ? 'Give yourself time to recover today.'
-      : intensity === 'Supportive'
-        ? guide[focus.id].philosophy
-        : intensity === 'Strict'
-          ? focus.id === 'drive'
-            ? 'Still weak. But you showed up.'
-            : focus.cue
-          : focus.opening
-  return (
-    <>
-      <Card style={{ gap: 7, padding: detail ? 17 : 14 }}>
-        <T style={{ fontFamily: 'InterItalic' }} size={detail ? 19 : 16}>
-          “{text}”
-        </T>
-        <Note>— {guide[focus.id].name}</Note>
-      </Card>
-      <View style={{ gap: 8 }}>
-        <Label>Companion tone</Label>
-        <Sections
-          tone={detail ? 'pill' : 'rail'}
-          items={intensities}
-          value={intensity}
-          set={(v) => save('companion', { intensity: v, frequency: s.companion.frequency })}
-        />
-      </View>
-    </>
-  )
-}
 export function Rivals({ s, go, save }: Props) {
   const rail = React.useRef<ScrollView>(null)
   const [more, setMore] = useState(false)
   const step = (Math.min(510, useWindowDimensions().width) - 78) / 4
   const focus = focusFor(s.companion.rival) ?? roster[0],
-    active = s.companion.rival === focus.id,
+    active = s.p.activeRivals?.includes(focus.id),
     ref = guide[focus.id],
     open = () => go('Guide/' + focus.id)
   const tags =
@@ -254,7 +213,7 @@ export function Rivals({ s, go, save }: Props) {
                 key={r.id}
                 label={guide[r.id].name}
                 on={() => go('Guide/' + r.id)}
-                selected={r.id === s.companion.rival}
+                selected={s.p.activeRivals?.includes(r.id)}
                 style={{ alignItems: 'center', gap: 5, width: step }}
               >
                 <View
@@ -315,7 +274,10 @@ export function Rivals({ s, go, save }: Props) {
           </View>
         </Card>
       </Tap>
-      <Tone focus={focus} s={s} save={save} />
+      <Card><Label>Active rivals · {s.p.activeRivals?.length??0}/2</Label>
+ {(s.p.activeRivals??[]).map(id=>{const f=focusFor(id);return <Item key={id} name={f?guide[f.id].name:s.p.custom?.find(x=>x.id===id)?.name??'Custom'} on={()=>go((f?'Guide/':'Custom/')+id)}/>})}
+ {(s.p.custom??[]).filter(x=>!s.p.activeRivals?.includes(x.id)).map(x=><Item key={x.id} name={x.name} on={()=>go('Custom/'+x.id)}/>)}
+ <Btn ghost on={()=>go('Custom')}>Create Rival</Btn></Card>
       {!active && <Btn on={open}>Choose a rival</Btn>}
       <Card>
         <Item name="System coaching" right={s.companion.frequency} on={() => go('Coaching')} />
@@ -334,7 +296,7 @@ export function Rivals({ s, go, save }: Props) {
                   View focus
                 </T>
               </Tap>
-              <Tap on={() => save('rival', { rival: null })}>
+              <Tap on={() => save('deactivate',{id:focus.id})}>
                 <Note>Remove rival</Note>
               </Tap>
             </View>
@@ -347,8 +309,8 @@ export function Rivals({ s, go, save }: Props) {
 export function Reference({ s, route, go, save, run }: Props & { route: string }) {
   const focus = focusFor(route.split('/')[1])!
   const ref = guide[focus.id],
-    active = s.companion.rival === focus.id
-  const [section, setSection] = useState('X-ray')
+    active = s.p.activeRivals?.includes(focus.id)
+  const [section, setSection] = useState('Overview')
   const { ink } = useTheme()
   return (
     <>
@@ -360,10 +322,13 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
           {focus.id === 'drive' ? 'Assassin archetype' : focus.name}
         </Label>
       </View>
-      {section === 'X-ray' ? (
+      {section==='Overview'?<>
+      <View style={{overflow:'hidden',aspectRatio:1.32,borderRadius:14}}><Portrait focus={focus}/></View>
+      <Card><Title>{focus.name}</Title><T>{ref.bio}</T><Note>{ref.philosophy}</Note><Label>{focus.exercise==='Plank'?'Endurance · stability':'Strength · control'} · Adaptive</Label><T>{ref.areas.map(x=>regions[x][0]).join(' · ')}</T><Note>{focus.voice} · {focus.opening}</Note></Card><Btn ghost on={()=>setSection('X-ray')}>Inspect</Btn>
+      </>:section === 'X-ray' ? (
         <>
           <MuscleMap areas={ref.areas}>
-            <Tone detail s={s} save={save} focus={focus} />
+            <Card><Label>Primary · {regions[ref.areas[0]][0]}</Label><Note>Secondary · {ref.areas.slice(1).map(x=>regions[x][0]).join(', ')}</Note><T>{focus.exercise} × {s.plan.targets[focus.exercise]} · {s.p.profile.experience==='New'?'Foundation':'Moderate'}</T><Note>{focus.cue} One reduced rival set on eligible days. Rest and fatigue override this plan.</Note></Card>
           </MuscleMap>
         </>
       ) : section === 'Backstory' ? (
@@ -402,15 +367,13 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
           <T>{focus.cue}</T>
           <Benchmark s={s} focus={focus} />
           <Note>
-            Your existing schedule and targets stay the same. There is no reward for exceeding a previous
+            Eligible future sessions alternate between active rivals. There is no reward for exceeding a previous
             count.
           </Note>
         </Card>
       )}
-      <Btn on={() => (active ? go('Rivals') : save('rival', { rival: focus.id }, 'Rivals'))}>
-        {active ? 'View active rival' : 'Select Rival'}
-      </Btn>
-      <Sections items={['X-ray', 'Backstory', 'Rival']} value={section} set={setSection} />
+      <Activate s={s} go={go} save={save} id={focus.id}/>
+      {section!=='Overview'&&      <Sections items={['X-ray', 'Backstory', 'Rival']} value={section} set={setSection} />}
       <Note>
         {focus.id === 'drive' ? 'Height, weight and tier are illustrative values from the design. ' : ''}
         Muscle highlights show training priorities, not measured anatomy.
@@ -419,7 +382,7 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
         <>
           <Window title="Companion">
             <Note>
-              {focus.voice} · {s.companion.intensity}
+              {focus.voice}
             </Note>
             {active && <MessageBox s={s} />}
             <Item name="System coaching" right={s.companion.frequency} on={() => go('Coaching')} />
@@ -432,9 +395,8 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
 
 export function Coaching({ s, save }: Props) {
   const pref = s.companion
-  const [tone, S] = useState(pref.intensity),
-    [frequency, F] = useState(pref.frequency)
-  const dirty = tone !== pref.intensity || frequency !== pref.frequency
+  const [frequency, F] = useState(pref.frequency)
+  const dirty = frequency !== pref.frequency
   return (
     <>
       <MessageBox s={s} />
@@ -445,17 +407,11 @@ export function Coaching({ s, save }: Props) {
           days.
         </Note>
         <Choices items={frequencies} value={frequency} set={F} />
-        {frequency !== 'Off' && (
-          <>
-            <Label>Tone</Label>
-            <Choices items={intensities} value={tone} set={S} />
-          </>
-        )}
         <Note>
           Up to five messages stay private. Switching focus or turning messages off clears them. An
           optional local model can choose a check-in topic from your training data.
         </Note>
-        <Btn disabled={!dirty} on={() => save('companion', { intensity: tone, frequency }, 'Coaching')}>
+        <Btn disabled={!dirty} on={() => save('companion', { frequency }, 'Coaching')}>
           {dirty ? 'Save preferences' : 'Settings saved'}
         </Btn>
         {pref.frequency !== 'Off' && !dirty && (

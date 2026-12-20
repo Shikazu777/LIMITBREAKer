@@ -175,6 +175,8 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   const { n, active } = life(p, now)
   const w = Math.min(Math.floor((n - 1) / 7), p.paid === null ? 2 : 25)
   for (let i = 0; i <= w; i++) p.foes[i] ??= stats(p).attributes
+  const legacy=readCompanion(s,id).rival
+  p.activeRivals??=legacy?[legacy]:[]
   reconcile(p,now)
   if(action==='ticket'){
     const issued=issueTicket(s,id,p,b,now)
@@ -229,7 +231,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
     return {
       focus: focusFor(settings.rival)?.name,
       voice: focusFor(settings.rival)?.voice,
-      tone: settings.intensity,
+
       priorMessages: settings.recent.map((x) => x.text),
       ...c,
       previousBattle: previous
@@ -254,7 +256,7 @@ function dispatch(action: string, b: Body, token: string, now: number): any {
   } else if (!['state', 'onboard'].includes(action)) {
     const req = str(b.request)
     if (s.run('INSERT OR IGNORE INTO requests VALUES(?,?)', id, req).changes) {
-      if (!['companion', 'checkin', 'rival', 'read'].includes(action)) play(s, id, p, action, b, now)
+      if (!['companion', 'checkin', 'read'].includes(action)) play(s, id, p, action, b, now)
     } else eventAction = 'replay'
   }
   reconcile(p,now)

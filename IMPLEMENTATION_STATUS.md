@@ -25,3 +25,7 @@ Allocations use the environment defaults in .env.example, bounded by the origina
 ## 6 · Sunday challenge
 
 A six-stage challenge uses two circuits of three verified exercises. One attempt per local Sunday with a timed warm-up, mandatory recovery, stop control and frozen stage targets. The readiness estimate uses transparent heuristics. Tests use synthetic angle traces. No claim of liveness or calibrated win probability.
+
+## 7 · Rivals
+
+Added Inspect, a shared front/back anatomy renderer across the seven profiles, original stand-in illustrations for three missing portraits, private custom rivals and server-enforced dual activation. Approved pairs alternate on future eligible days. The first two tests for hourly replay and rival compatibility bring the Phase 2 suite to eight passing tests. The selector uses named controls for small regions including lateral deltoids. The tracked exercise is a bodyweight adaptation and cannot substitute for verification of the preferred lift.
