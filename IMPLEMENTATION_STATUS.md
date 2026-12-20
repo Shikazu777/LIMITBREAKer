@@ -13,3 +13,7 @@ Added an editable assessment, private native photo vault, methodology and approx
 ## 3 · Quests and rest
 
 Local calendar boundaries, one or two hourly windows, server-frozen targets, daily history, missed and protected states and two-step rest are in place. Day changes reconcile on server access. Manual sessions, guided submissions, walk totals and click-based battle claims are rejected. Added the shared scoped ticket and Sunday stage groundwork here because the old battle action could bypass verification.
+
+## 4 · Activity evidence
+
+The three pose counters now submit automatically at target, display visibility and remaining work, and reject repeated sample sequences. Native walking pairs foreground GPS intervals with step evidence. No background tracking. Optional local Ollama vision estimates a plate from the food catalogue. Unavailable and uncertain results require clarification and receive no reward. No phone or live model validation yet.

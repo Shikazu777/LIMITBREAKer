@@ -186,7 +186,6 @@ export function Training({ s, save, run, go, initial, onCapture,scope="Training"
           </View>
           <View style={{ ...center, gap: 4 }}>
             <Tap
-              disabled={!clock}
               style={{
                 ...center,
                 minHeight: 49,

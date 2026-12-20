@@ -78,6 +78,7 @@ export type Profile = {
   avatar: number
 }
 export type Meal = {
+  verified?:boolean;capture?:string;items?:{name:string;grams:number}[];fibre?:number;sodium?:number;sugar?:number
   type?: string
   id: string
   name: string

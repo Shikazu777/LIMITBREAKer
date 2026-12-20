@@ -1,3 +1,4 @@
+import {recognize} from './vision.ts'
 import {issueTicket} from './evidence.ts'
 import {reconcile} from './quests.ts'
 import { limit, RateLimit, operators, digest, mailTransport, type Mail } from './access.ts'
@@ -326,7 +327,7 @@ createServer(async (req, res) => {
     const chunks: Buffer[] = []
     for await (const chunk of req) {
       size += chunk.length
-      guard(size <= 600000)
+      guard(size <= (action==="scan"?1010000:600000))
       chunks.push(chunk)
     }
     const b = JSON.parse(Buffer.concat(chunks).toString())
@@ -334,7 +335,17 @@ createServer(async (req, res) => {
     if (sensitive && action !== 'admin' && typeof b.email === 'string')
       limit(s, 'account', b.email.trim().toLowerCase(), 10)
     let data
-    if (action === 'checkin') {
+    if(action==='scan'){
+      const account=()=>s.one('SELECT users.id,state FROM users JOIN tokens ON uid=users.id WHERE digest=? AND until>?',digest(token),Date.now())
+      const user=account()
+      guard(user?.state&&life(JSON.parse(user.state),Date.now()).active&&b.consent===true)
+      limit(s,'vision',user.id,12)
+      const result=await recognize(b.image)
+      guard(account()?.id===user.id,'Sign in again.')
+      const capture=randomUUID()
+      guard(s.run('INSERT OR IGNORE INTO captures VALUES(?,?,?,?,?,?)',capture,user.id,Date.now(),result.hash,+result.verified,JSON.stringify(result.items)).changes,'This meal photo has already been submitted.')
+      data={capture,items:result.items,verified:result.verified}
+    }else if (action === 'checkin') {
       const ctx = s.tx(() => dispatch(action, { prepare: true }, token, Date.now()))
       const choices = [
         'preparation',

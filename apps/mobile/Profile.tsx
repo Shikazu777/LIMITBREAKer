@@ -371,10 +371,12 @@ export function Rewards({ s, save }: Props) {
           />
         </View>
       </Card>
+      <Note>Expired potential {money(s.expiredPotential)} · no deduction from your balance</Note>
+      {confirm && <Note>Fee {money(s.fees)} · Net {money(w.available-s.fees)}</Note>}
       {confirm && <Note>Reserve {money(w.available)} for review in the simulation?</Note>}
       <Tap
         style={{ ...center, backgroundColor: cyan, borderRadius: 30, minHeight: 47 }}
-        disabled={trial || !w.available || (w.available < 50000 && s.active)}
+        disabled={trial || !w.available || w.available < 50000}
         on={async () => {
           if (!confirm) setConfirm(true)
           else if (await save('withdraw')) setConfirm(false)
@@ -392,7 +394,7 @@ export function Rewards({ s, save }: Props) {
       <T color={gray} size={12} style={{ textAlign: 'center', marginTop: -9 }}>
         {trial
           ? 'Trial credits cannot be withdrawn.'
-          : 'Simulated withdrawal • ₹500 minimum during the programme'}
+          : 'Simulated withdrawal • ₹500 minimum'}
       </T>
       <Label style={{ marginTop: 10 }} size={12}>
         Recent activity
@@ -444,15 +446,14 @@ export function Rewards({ s, save }: Props) {
         })}
       </View>
       <Note>
-        XP {s.stats.xp} is non-cash. ₹3 per qualifying daily commitment · ₹30 per weekly win · ₹60 for
-        clearing all 26 weeks. No real money moves.
+        XP {s.stats.xp} is non-cash. Rewards vary by verified activity. No real money moves.
       </Note>
       {w.payouts.map((p) => (
         <Card key={p.id}>
           <Title>
             {p.status} · {money(p.amount)}
           </Title>
-          <Note>{p.reason || 'Awaiting founder review'}</Note>
+          <Note>Fee {money(p.fee)} · Net {money(p.amount-p.fee)}</Note><Note>{p.reason || 'Awaiting founder review'}</Note>
         </Card>
       ))}
       <Label>Audit ledger</Label>

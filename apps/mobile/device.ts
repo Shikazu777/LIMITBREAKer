@@ -14,7 +14,7 @@ export async function token(value?: string) {
   else {
     await Secure.deleteItemAsync('lb')
     await Secure.deleteItemAsync('key')
-    for (const k of ['state', 'pending', 'conflicts','photos']) {
+    for (const k of ['state', 'pending', 'conflicts','photos','mealPhoto']) {
       const f = new File(Paths.document, k)
       if (f.exists) f.delete()
     }

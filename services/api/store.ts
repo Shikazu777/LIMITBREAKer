@@ -14,6 +14,7 @@ export function database(path: string) {
  CREATE TABLE IF NOT EXISTS codes(uid TEXT PRIMARY KEY REFERENCES users ON DELETE CASCADE,digest TEXT,until INTEGER,purpose TEXT);
  CREATE TABLE IF NOT EXISTS tokens(digest TEXT PRIMARY KEY,uid TEXT REFERENCES users ON DELETE CASCADE,until INTEGER);
  CREATE TABLE IF NOT EXISTS tickets(id TEXT PRIMARY KEY,uid TEXT REFERENCES users ON DELETE CASCADE,at INTEGER,exercise TEXT,day INTEGER,used INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS captures(id TEXT PRIMARY KEY,uid TEXT REFERENCES users ON DELETE CASCADE,at INTEGER,hash TEXT,verified INTEGER,results TEXT,UNIQUE(uid,hash));
  CREATE TABLE IF NOT EXISTS scopes(ticket TEXT PRIMARY KEY REFERENCES tickets ON DELETE CASCADE,scope TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS evidence(uid TEXT REFERENCES users ON DELETE CASCADE,kind TEXT,hash TEXT,at INTEGER,PRIMARY KEY(uid,kind,hash));
  CREATE TABLE IF NOT EXISTS fees(payout TEXT PRIMARY KEY REFERENCES payouts,amount INTEGER NOT NULL);
@@ -172,7 +173,7 @@ export function database(path: string) {
     }
   }
   function purge(id: string) {
-    for (const table of ['tickets','evidence', 'ranks', 'requests', 'companions'])
+    for (const table of ['tickets','captures','evidence', 'ranks', 'requests', 'companions'])
       run('DELETE FROM ' + table + ' WHERE uid=?', id)
     run('DELETE FROM reports WHERE uid=? OR target=?', id, id)
     run('UPDATE users SET state=NULL,handle=NULL,expired=1 WHERE id=?', id)

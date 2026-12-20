@@ -27,3 +27,19 @@ export function unique(s:Store,id:string,kind:string,payload:unknown,at:number){
  const hash=createHash('sha256').update(JSON.stringify(payload)).digest('hex')
  guard(s.run('INSERT OR IGNORE INTO evidence VALUES(?,?,?,?)',id,kind,hash,at).changes,'Repeated evidence. Start a new recording.')
 }
+// Locations never leave the phone. Require plausible speed, cadence and stride together.
+export function checkWalk(samples:unknown,elapsed:number){
+ guard(Array.isArray(samples)&&samples.length>=3&&samples.length<=1500,'Collect at least three GPS intervals.')
+ let metres=0,steps=0,seconds=0,end=0
+ for(const sample of samples){
+ guard(Array.isArray(sample)&&sample.length===5&&sample.every(Number.isFinite))
+ const [t,dt,m,count,accuracy]=sample
+ guard(t<=elapsed+1000&&t-dt>=end-10&&dt>0&&Number.isInteger(count))
+ end=t
+ const sec=dt/1000
+ if(sec<3||sec>30||m<2||accuracy>20||accuracy<=0||m/sec>2.4||count/sec<.5||count/sec>3||m/count<.25||m/count>1.35)continue
+ metres+=m;steps+=count;seconds+=sec
+ }
+ guard(seconds>=15&&steps>=10,'Walking evidence insufficient. Check motion access and GPS signal.')
+ return {metres:Math.floor(metres),steps,seconds:Math.round(seconds)}
+}

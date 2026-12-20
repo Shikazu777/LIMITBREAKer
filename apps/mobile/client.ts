@@ -22,7 +22,7 @@ export class Offline extends Error {}
 export async function api(action: string, data: Body = {}) {
   const key = await token()
   const signal = new AbortController(),
-    timeout = setTimeout(() => signal.abort(), 12000)
+    timeout = setTimeout(() => signal.abort(), action==='scan'?30000:12000)
   let response: Response
   try {
     response = await fetch(base + '/api/' + action, {
@@ -52,7 +52,7 @@ export async function update(action: string, data: Body, day?: number) {
     if (
       e instanceof Offline &&
       Platform.OS !== 'web' &&
-      ['meal', 'walk', 'water', 'manual', 'practice', 'quest', 'rest', 'finish'].includes(action)
+      ['meal', 'water', 'quest', 'rest', 'finish'].includes(action)
     ) {
       const pending = (await vault('pending')) ?? []
       pending.push({ action, body })

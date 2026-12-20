@@ -1,3 +1,5 @@
+import {Walk} from './Walk'
+import {Capture} from './Plate'
 import {Library} from './Library'
 import { Header, Navigation, Transmissions } from './Hud'
 
@@ -66,7 +68,7 @@ function currentTab(route: string) {
   return ({ Rank: 'Progress' } as Record<string, string>)[route] ?? route
 }
 const screens: Record<string, React.ComponentType<Props>> = {
-  Home, Photos, Edit, Library,
+  Home, Photos, Edit, Library, Walk, Capture,
   Story,
   Rank: Rankings,
   Assessment,

@@ -1,3 +1,4 @@
+import {manipulateAsync,SaveFormat} from 'expo-image-manipulator'
 import React,{useEffect,useState} from 'react'
 import {Image,Platform,View} from 'react-native'
 import {File} from 'expo-file-system'
@@ -25,6 +26,11 @@ export async function capture(upload=false){
  const result=await (upload?Picker.launchImageLibraryAsync:Picker.launchCameraAsync)({base64:true,quality:.4,mediaTypes:['images'],exif:false})
  if(result.canceled)return
  const asset=result.assets[0]
+ if(Platform.OS!=='web'){
+ const resized=await manipulateAsync(asset.uri,[{resize:{width:upload?240:640}}],{format:SaveFormat.JPEG,compress:.65,base64:true})
+ if(resized.uri!==asset.uri)new File(resized.uri).delete()
+ asset.base64=resized.base64
+ }
  if(Platform.OS!=='web'&&asset.uri.startsWith('file:')&&asset.uri.includes('/ImagePicker/'))new File(asset.uri).delete()
  if(!asset.base64)throw Error('No photo captured.')
  return asset.base64

@@ -1,3 +1,5 @@
+import {estimatePlate,foods} from '../../packages/nutrition.ts'
+import {checkWalk} from './evidence.ts'
 import {unique} from './evidence.ts'
 import {amounts,earn,reconcile,rest} from './quests.ts'
 import {advance,challenge,startRaid} from './raid.ts'
@@ -193,6 +195,27 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     guard(d.raid?.status==='Active')
     d.raid.status='Stopped'
     s.run('UPDATE tickets SET used=1 WHERE uid=?',id)
+  }else if(action==='verifyWalk'){
+    const ticket=s.one('SELECT * FROM tickets JOIN scopes ON id=ticket WHERE uid=? AND id=? AND used=0',id,str(b.ticket))
+    guard(ticket&&ticket.exercise==='Walking'&&ticket.day===n&&now-ticket.at<=3600000&&!target.rest,'No active walking ticket.')
+    const q=d.opportunities?.find(q=>q.key===ticket.scope&&q.kind==='Walk')
+    guard(q?.status==='Allocated')
+    const walk=checkWalk(b.samples,now-ticket.at)
+    unique(s,id,'walk',b.samples,now)
+    s.run('UPDATE tickets SET used=1 WHERE id=?',ticket.id)
+    ;(d.walks??=[]).push({...walk,at:now})
+    q.count+=walk.metres;d.walkMetres=q.count
+    if(q.count>=q.target){earn(s,id,p,d,q,now);done(4)}
+  }else if(action==='plate'){
+   const photo=s.one('SELECT * FROM captures WHERE id=? AND uid=?',str(b.capture),id)
+   guard(photo&&calendar(photo.at,p.profile.zone)===calendar(now,p.profile.zone)&&d.meals.length<30)
+   guard(mealTypes.includes(b.type)&&Array.isArray(b.items)&&b.items.length>0&&b.items.length<=10)
+   const items=b.items.map((x:any)=>{guard(foods.some(f=>f.name===x.name));return {name:str(x.name),grams:num(x.grams,2000,1)}})
+   unique(s,id,'plate',photo.hash,now)
+   const totals=estimatePlate(items)
+   d.meals.push({...totals,name:items.map((x:any)=>x.name).join(', '),portion:String(totals.portion),type:b.type,id:randomUUID(),at:now,items,capture:photo.id,verified:!!photo.verified})
+   const q=d.opportunities?.find(q=>q.kind==='Meal')
+   if(q?.status==='Allocated'&&photo.verified){q.count=1;earn(s,id,p,d,q,now);done(1)}
   } else if (action === 'meal') {
     guard(Number(b.portion) >= 1 && Number(b.portion) <= 10000, 'Enter grams between 1 and 10000.')
     guard(b.type === undefined || mealTypes.includes(b.type))

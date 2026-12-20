@@ -33,6 +33,15 @@ export const foods: readonly FoodItem[] = [
   { name: 'Milk', category: 'Quick', servingLabel: '1 glass', servingGrams: 200, kcal: 62, protein: 3, carbs: 5, fat: 3 },
   { name: 'Banana', category: 'Quick', servingLabel: '1 medium', servingGrams: 110, kcal: 89, protein: 1, carbs: 23, fat: 0 },
   { name: 'Peanuts', category: 'Quick', servingLabel: '1 handful', servingGrams: 30, kcal: 567, protein: 26, carbs: 16, fat: 49 },
+  {name:'Dosa',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:168,protein:4,carbs:29,fat:4},
+  {name:'Chapati',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:297,protein:11,carbs:56,fat:3},
+  {name:'Chicken curry',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:165,protein:16,carbs:5,fat:9},
+  {name:'Biryani',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:185,protein:8,carbs:24,fat:6},
+  {name:'Vegetables',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:50,protein:2,carbs:9,fat:1},
+  {name:'Sandwich',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:240,protein:10,carbs:30,fat:9},
+  {name:'Apple',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:52,protein:0,carbs:14,fat:0},
+  {name:'Pasta',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:158,protein:6,carbs:31,fat:1},
+  {name:'Tofu',category:'Meals',servingLabel:'1 portion',servingGrams:150,kcal:90,protein:10,carbs:2,fat:5},
 ] as const
 
 export const foodCategories: readonly FoodCategory[] = ['Staples', 'Meals', 'Protein', 'Quick']
@@ -76,4 +85,15 @@ export function mealInsights(days: Day[], dayNumber: number, paid: number | null
     observing,
     suggestion,
   }
+}
+// Approximate fibre (g), sugar (g) and sodium (mg) per 100 g for recipe estimates.
+const extra:Record<string,number[]>={
+ Dal:[4,1,220],Rice:[.4,.1,1],Roti:[6,1,300],Curd:[0,5,46],Egg:[0,1,124],Chickpeas:[8,5,7],Khichdi:[2,1,220],Poha:[2,2,250],Idli:[1,1,300],Upma:[2,1,230],Paneer:[0,1,22],Rajma:[6,1,180],Sprouts:[2,4,6],Sambar:[3,2,310],Oats:[2,1,4],Milk:[0,5,43],Banana:[3,12,1],Peanuts:[9,5,18],Dosa:[2,1,300],Chapati:[6,1,300],'Chicken curry':[1,2,330],Biryani:[1,2,370],Vegetables:[3,3,45],Sandwich:[3,5,420],Apple:[2,10,1],Pasta:[2,1,6],Tofu:[1,1,7]
+}
+export function estimatePlate(items:{name:string;grams:number}[]){
+ return items.reduce((sum,x)=>{
+ const food=foods.find(f=>f.name===x.name)!
+ const m=scaleFood(food,x.grams),[f,s,n]=extra[x.name]
+ return {portion:sum.portion+x.grams,kcal:sum.kcal+m.kcal,protein:sum.protein+m.protein,carbs:sum.carbs+m.carbs,fat:sum.fat+m.fat,fibre:sum.fibre+Math.round(f*x.grams/100),sugar:sum.sugar+Math.round(s*x.grams/100),sodium:sum.sodium+Math.round(n*x.grams/100)}
+ },{portion:0,kcal:0,protein:0,carbs:0,fat:0,fibre:0,sugar:0,sodium:0})
 }

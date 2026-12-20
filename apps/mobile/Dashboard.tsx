@@ -216,7 +216,7 @@ current?<Card><Title>Six-stage challenge</Title><Note>One attempt · {money(c.am
           <Note>
             Enemy stats freeze at entry. Weekly activity is informational. Only verified stages clear the encounter.
           </Note>
-          <Note>Victory earns a medal, 500 XP and {money(amount)} simulated credit.</Note>
+          <Note>Victory earns a medal, 500 XP and {money(c.amount)} simulated credit.</Note>
         </>
       )}
     </>

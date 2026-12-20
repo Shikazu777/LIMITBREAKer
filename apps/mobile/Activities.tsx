@@ -1,3 +1,4 @@
+import {suggestion} from '../../packages/programme'
 import { Plus, Settings } from 'lucide-react-native'
 import React, { useState } from 'react'
 import { View } from 'react-native'
@@ -239,7 +240,7 @@ export function Meals({ s, save, go }: Props) {
             {edit ? 'Save correction' : 'Confirm meal'}
           </Btn>
         </Card>
-        <Note>Participation earns credit. You never need to eat less to win.</Note>
+        <Note>Personal notes and corrections earn no extra rewards. Only a recognised photo counts.</Note>
       </>
     )
 
@@ -291,6 +292,8 @@ export function Meals({ s, save, go }: Props) {
             <Settings color={gray} size={20} />
           </Tap>
         </View>
+        <Btn on={()=>go('Capture')}>Photograph meal</Btn>
+        <Note>{suggestion(s.p.profile,s.day.meals.length)}</Note>
         <Card style={{ gap: 12 }}>
           <Label strong>Daily calories</Label>
           <Head size={25}>
@@ -427,7 +430,7 @@ export function Meals({ s, save, go }: Props) {
             7-day avg: ~{insights.avgKcal} kcal · {insights.avgProtein} g protein/day
           </Note>
         )}
-        <T size={14}>{insights.suggestion}</T>
+        <T size={14}>{s.p.profile.assessment?suggestion(s.p.profile,s.day.meals.length):insights.suggestion}</T>
       </Card>
     </>
   )
