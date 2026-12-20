@@ -32,11 +32,11 @@ Added Inspect, a shared front/back anatomy renderer across the seven profiles, p
 
 ## 8 · Coaching and stats
 
-Home and the private inbox use current quest status, recovery, training results and active rival context. Native reminders are opt-in, use dated local windows for the synced day, respect quiet time and refresh with state. Milestones appear in the in-app inbox. Seven skills now appear on the radar. Removed Learning and tone controls, retaining historical bonus XP. Reused Shield medals and official class accents. Development leaderboard data is labelled. Updated the profile and assessment summary.
+Home and the private inbox use current quest status, recovery, training results and active rival context. Native reminders are opt-in, use dated local windows for the synced day, respect quiet time and refresh with state. Milestones appear in the in-app inbox. Seven skills now appear on the radar. Removed Learning and tone controls, retaining historical bonus XP. Kept class colors on Shield medals and restored cyan across the app for everyone. Development leaderboard data is labelled. Updated the profile and assessment summary.
 
 ## 9 · Stabilisation and handoff
 
-Current stage is device and integration validation. Automated validation passed for TypeScript, 47 Node tests, normal and sample browser journeys, all eight published rank themes and the populated screenshot fixtures. The test suite reopens a file-backed database and checks the assignment, evidence and balance. It covers scoped expiry, DST, load limits, rest, synthetic pose and walking observations, meal confidence and replay, rival compatibility, Sunday stages and simulated ledger consistency. The browser checked all seven rival overviews and Inspect pages, camera denial, web walking fallback and a synthetic meal photo without a provider.
+Current stage is device and integration validation. Automated validation passed for TypeScript, 47 Node tests, normal and sample browser journeys, the shared cyan theme across all eight classes and the populated screenshot fixtures. The test suite reopens a file-backed database and checks the assignment, evidence and balance. It covers scoped expiry, DST, load limits, rest, synthetic pose and walking observations, meal confidence and replay, rival compatibility, Sunday stages and simulated ledger consistency. The browser checked all seven rival overviews and Inspect pages, camera denial, web walking fallback and a synthetic meal photo without a provider.
 
 Web, Android and iOS JavaScript exports passed. Both native prebuilds and checks for model references, portrait orientation and foreground permissions passed. No native compilation or physical testing took place. No accuracy figures are available.
 

@@ -8,9 +8,9 @@ The default tabs are Home, Train, Stats, Rivals and Ledger. Profile and Nutritio
 
 ## Palette
 
-Use #0B0B0E for the canvas, #15151A for surfaces, #2B2B32 for dividers, #FAFAFC for primary text and #9B9BA4 for supporting text. Cyan #35B9F3 is the unplaced default. Published classes set the accent for actions and progress. Lighter text variants preserve contrast. The rank sheet retains all eight shield colors. New players see an estimate until the 13th UTC assessment.
+Use #0B0B0E for the canvas, #15151A for surfaces, #2B2B32 for dividers, #FAFAFC for primary text and #9B9BA4 for supporting text. Cyan #35B9F3 is the app accent for every player, including unplaced accounts. Navigation, controls, highlights and progress bars keep this color after an assessment or a leaderboard filter change. Only rank medals use the class palette. New players see an estimate until the 13th UTC assessment.
 
-| Class | Accent |
+| Class | Medal color |
 | --- | --- |
 | E | #479B65 |
 | D | #39FF88 |

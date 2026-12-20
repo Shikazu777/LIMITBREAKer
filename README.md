@@ -10,7 +10,7 @@ LIMITBREAK is an Expo fitness RPG in development. Build a personalised routine, 
 
 **Home** shows hourly and daily opportunities, rest and Sunday battles. **Train** counts squats, push-ups and planks. Its 84-entry library distinguishes verified movements from exercise guides. **Stats** shows seven attributes and monthly ranks. **Rivals** supports two compatible training partners, custom muscle selection and individual training histories. **Ledger** tracks simulated cashback. Open Profile to edit the assessment or the bell to set local reminders.
 
-The [SSS Home](docs/screens/sss-home.png) and A-class examples use [illustrative test data](tests/showcase.mjs). Official classes set the accent. New players are unplaced until they qualify for an assessment. Tap the class badge for the [tier guide](docs/screens/tiers.png).
+The [SSS Home](docs/screens/sss-home.png) and A-class examples use [illustrative test data](tests/showcase.mjs). Every player uses the same cyan interface. Medal colors distinguish the eight classes. New players are unplaced until they qualify for an assessment. Tap the class badge for the [tier guide](docs/screens/tiers.png).
 
 Screenshots show the web client with development fixtures. Use fictional data. Foreground walking requires native GPS and motion sensors. Meal recognition needs an explicitly configured local vision model and consent. Without it, a meal can still be recorded privately without a reward.
 

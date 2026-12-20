@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+// Class colours are reserved for rank medals.
 export const accents: Record<string, string> = {
   E: '#479B65',
   D: '#39FF88',
@@ -27,27 +28,7 @@ export const semantic = [
   '#F1CF69',
   '#8793FF',
 ]
-export function themeFor(rank?: string) {
-  const accent = accents[rank ?? 'E'] ?? accents.E
-  const rgb = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16))
-  const ink =
-    '#' +
-    rgb
-      .map((c) =>
-        Math.round(c * 0.66 + 255 * 0.34)
-          .toString(16)
-          .padStart(2, '0'),
-      )
-      .join('')
-  // Bright classes already have enough contrast on the dark canvas.
-  return {
-    accent,
-    ink: ['D', 'C', 'S', 'SSS'].includes(rank ?? '') ? accent : ink,
-    tint: accent + '1A',
-    edge: accent + '70',
-  }
-}
-export const Theme = createContext(themeFor())
+export const Theme = createContext(hud)
 export const useTheme = () => useContext(Theme)
 // Each weight is registered separately so native clients never synthesize bold.
 export const display = 'InterBold',

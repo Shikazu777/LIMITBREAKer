@@ -9,7 +9,7 @@ Work in order and check [status](IMPLEMENTATION_STATUS.md) before resuming.
 5. Settle configurable simulated rewards once per opportunity in the existing ledger.
 6. Replace click-to-win with a staged, Sunday-only physical challenge.
 7. Connect two compatible rivals and custom anatomical selections to the programme.
-8. Connect coaching, notifications, profile, medals and rank accents. Retire lessons and tone choices.
+8. Connect coaching, notifications, profile, class medals and the shared cyan theme. Retire lessons and tone choices.
 9. Exercise boundary conditions, run browser checks and export all targets. Record device-only gaps.
 
 Keep development identities, the visual identity, public field allowlists and the existing assessment calendar. No real payments or production sign-in.

@@ -32,7 +32,7 @@ import { Account, Delete, Privacy, Profile, Reminders, Rewards } from './Profile
 import { Progression, StatsOverview } from './Progression'
 import { Assessment, Rankings } from './Rankings'
 import { Pulse } from './System'
-import { body, display, hud, mono, monoBold, radius, themeFor, Theme, useTheme } from './theme'
+import { body, display, hud, mono, monoBold, radius, Theme, useTheme } from './theme'
 import { Training } from './Training'
 import {
   between,
@@ -252,8 +252,7 @@ function Shell() {
     [error, E] = useState(''),
     [offline, F] = useState(false)
   const tab = currentTab(route)
-  const theme = s?.history[0]?.rank ? themeFor(s.history[0].rank) : hud
-  const { accent } = theme
+  const { accent } = hud
   const stack = useRef<string[]>([])
   const lock = useRef(false),
     scroll = useRef<ScrollView>(null)
@@ -429,7 +428,7 @@ function Shell() {
     return success
   }
   return (
-    <Theme.Provider value={theme}>
+    <Theme.Provider value={hud}>
       <SafeAreaView
         style={{ flex: 1, backgroundColor: black, width: '100%', maxWidth: 510, alignSelf: 'center' }}
       >

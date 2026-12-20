@@ -1,5 +1,7 @@
 # Current status · Phase 2
 
+All players now share the original cyan accent (`#35B9F3`), including before the first assessment. Class colors remain on rank medals. Chromium checks confirmed the shared navigation color for unranked players and verified navigation, progress bars, buttons and medal colors across E–SSS. The screenshots below reflect the shared theme.
+
 The existing Expo app now connects assessment, local quest windows, scoped evidence, recovery, private meal estimates, rival training, Sunday battles and simulated awards. The library contains 84 entries. Three camera exercises and foreground walking have evidence paths. Generated and mockup-derived built-in portraits have been retired pending original anime stills. The seven dossiers remain usable by name.
 
 TypeScript and 47 Node tests passed, including live HTTP and file-backed restart coverage. Normal signup and demo workflows passed in Chromium, including all seven inspections and an unavailable meal provider. Theme and showcase runs passed at mobile widths. Both native projects were prebuilt. Static permission, orientation and asset checks and Expo web, Android and iOS JavaScript exports passed. The [screenshots](screens) are development examples.

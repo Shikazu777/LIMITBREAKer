@@ -9,30 +9,34 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 430, height: 900 }, reducedMotion: 'reduce' })
   page.setDefaultTimeout(6000)
-  let rank = 'E'
+  let rank = undefined
+  const expected = 'rgb(53, 185, 243)'
   await page.route('**/api/state', async (route) => {
     const response = await route.fetch()
     const state = await response.json()
     assert.ok(state.demo && state.history.length, 'Use a fresh DEMO=1 server')
-    state.history[0].rank = rank
+    if (rank) state.history[0].rank = rank
+    else state.history = []
     await route.fulfill({ response, json: state })
   })
   await page.goto(process.env.BASE ?? 'http://localhost:3410')
-  for (const [letter, accent] of Object.entries(accents)) {
-    rank = letter
-    if (letter !== 'E') await page.reload()
-    const home = page.getByRole('button', { name: 'Home', exact: true })
-    await home.waitFor()
-    const color = await home
+  const home = page.getByRole('button', { name: 'Home', exact: true })
+  const iconColor = () =>
+    home
       .locator('svg')
       .last()
       .evaluate((el) => getComputedStyle(el).stroke)
-    const expected = await page.evaluate((hex) => {
-      const mark = document.createElement('span')
-      mark.style.color = hex
-      return mark.style.color
-    }, accent)
-    assert.equal(color, expected)
+  assert.equal(await iconColor(), expected, 'Unplaced players start in cyan')
+  for (const [letter, accent] of Object.entries(accents)) {
+    rank = letter
+    await page.reload()
+    assert.equal(await iconColor(), expected, letter + ' navigation')
+    const progress = page.getByRole('progressbar').first().locator(':scope > div').first()
+    assert.equal(
+      await progress.evaluate((el) => getComputedStyle(el).backgroundColor),
+      expected,
+      letter + ' progress',
+    )
     await page.getByRole('button', { name: 'Rank tiers' }).click()
     const current = page.getByText('Current', { exact: true })
     await current.waitFor()
@@ -46,7 +50,13 @@ try {
       ).toLowerCase(),
       accent.toLowerCase(),
     )
-    await page.getByRole('button', { name: 'Got it' }).click()
+    const confirm = page.getByRole('button', { name: 'Got it' })
+    assert.equal(
+      await confirm.evaluate((el) => getComputedStyle(el).backgroundColor),
+      expected,
+      letter + ' action',
+    )
+    await confirm.click()
     if (letter === 'SSS') {
       assert.deepEqual(
         await page.evaluate(async () => {
@@ -85,7 +95,7 @@ try {
       )
       await page.screenshot({ path: '.dev/theme-fixture.png' })
     }
-    console.log(letter, accent, 'passed')
+    console.log(letter, 'cyan UI and', accent, 'medal passed')
   }
 } finally {
   await browser.close()

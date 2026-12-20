@@ -260,11 +260,12 @@ test('duplicate or interrupted jobs retry transactionally', () => {
 })
 
 import { companion, readCompanion } from '../services/api/companion.ts'
-import { themeFor } from '../apps/mobile/theme.ts'
-test('themes use official ranks, with a muted default before assessment', () => {
+import { accents, hud } from '../apps/mobile/theme.ts'
+test('one cyan interface palette is separate from the eight rank medal colours', () => {
+  assert.deepEqual(hud, { accent: '#35B9F3', ink: '#35B9F3', tint: '#192C37', edge: '#34586B' })
   assert.deepEqual(
-    [undefined, 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'].map((x) => themeFor(x).accent),
-    ['#479B65', '#479B65', '#39FF88', '#00E5DF', '#2979FF', '#AD46FF', '#FF652F', '#FF204E', '#FFD700'],
+    ['E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS'].map((rank) => accents[rank]),
+    ['#479B65', '#39FF88', '#00E5DF', '#2979FF', '#AD46FF', '#FF652F', '#FF204E', '#FFD700'],
   )
 })
 test('legacy XP survives removal of learning without new credit', () => {
