@@ -1,3 +1,4 @@
+import { checkCamera } from './Camera'
 import { Custom } from './Custom'
 import { Walk } from './Walk'
 import { Capture } from './Plate'
@@ -413,6 +414,7 @@ function Shell() {
     let success = false
     await run(async () => {
       if (action === 'state') await sync()
+      if (action === 'beginRaid') await checkCamera()
       const result = await update(action, data, s?.n)
       if (['logout', 'delete'].includes(action)) {
         await token('')

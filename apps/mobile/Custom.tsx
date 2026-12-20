@@ -81,7 +81,12 @@ function Anatomy({ selected, choose }: { selected: string[]; choose?: (x: string
                   <Path
                     key={slug! + i}
                     d={d}
-                    fill={selected.includes(name) ? 'url(#area)' : '#212127'}
+                    fill={
+                      selected.includes(name) ||
+                      (slug === 'deltoids' && selected.includes('Lateral deltoids'))
+                        ? 'url(#area)'
+                        : '#212127'
+                    }
                     stroke="#43434B"
                     strokeWidth={3}
                     onPress={choose && name ? () => choose(name) : undefined}
@@ -92,7 +97,10 @@ function Anatomy({ selected, choose }: { selected: string[]; choose?: (x: string
         </Svg>
       </View>
       {choose && (
-        <Note>Tap a muscle to toggle it. Use the labels for smaller regions and lateral deltoids.</Note>
+        <Note>
+          Tap a muscle to toggle it. Use the labels for smaller regions. Deltoid selections share the
+          shoulder outline.
+        </Note>
       )}
       {choose && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>

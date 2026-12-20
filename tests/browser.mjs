@@ -46,6 +46,10 @@ try {
     for (const title of ['Your equipment', 'Your schedule', 'Food preferences', 'Your starting plan']) {
       await click('Continue')
       await see(title)
+      if (title === 'Your schedule' && (await p.evaluate(() => new Date().getDay() === 3))) {
+        await click('Thursday')
+        await click('Wednesday')
+      }
     }
     await p.getByRole('switch').click()
     await click('Start observation')
@@ -172,6 +176,15 @@ try {
   await click('Nutrition')
   await button('Log Meal')
   await see('Take photo')
+  if (process.env.SIGNUP) {
+    await button('Take photo')
+    await button('Agree and analyse')
+    await p.getByText(/Uncertain or local model unavailable/).waitFor()
+    await input('Find food', 'Rice')
+    await click('Rice')
+    await input('Estimated grams', '150')
+    await p.getByText(/Estimated · [1-9]/).waitFor()
+  }
   await button('Back to nutrition')
   await button('Daily targets')
   for (const [label, value] of [

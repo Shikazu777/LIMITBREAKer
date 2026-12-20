@@ -42,3 +42,9 @@ export default function Tracker({ receive, marker }: CameraProps) {
     </View>
   )
 }
+
+// Ask before the API consumes the player's only Sunday attempt.
+export async function checkCamera() {
+  if ((await Camera.requestCameraPermission()) !== 'granted')
+    throw Error('Allow camera access in Settings before starting. Your attempt is still available.')
+}

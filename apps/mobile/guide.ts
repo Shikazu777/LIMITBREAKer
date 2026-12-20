@@ -42,7 +42,7 @@ export const guide: Record<Focus['id'], Reference> = {
     series: 'Jujutsu Kaisen',
     source: jjk,
     bio: 'Born into the Zenin family without cursed energy, Toji relies on extraordinary physical ability. A contract involving Riko Amanai brings him into conflict with Gojo and Geto.',
-    areas: ['chest', 'deltoids', 'triceps', 'upper-back'],
+    areas: ['upper-back', 'deltoids', 'chest', 'triceps', 'abs'],
   },
   brace: {
     philosophy: 'Build capability through small, repeatable steps.',

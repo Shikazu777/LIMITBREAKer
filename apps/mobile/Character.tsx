@@ -354,14 +354,21 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
             <T>{ref.bio}</T>
             <Note>{ref.philosophy}</Note>
             <Label>
-              {focus.exercise === 'Plank' ? 'Endurance · stability' : 'Strength · control'} · Adaptive
+              {focus.exercise === 'Plank' ? 'Endurance · stability' : 'Strength · control'} ·{' '}
+              {s.p.profile.experience === 'New' ? 'Foundation' : 'Moderate'}
             </Label>
             <T>{ref.areas.map((x) => regions[x][0]).join(' · ')}</T>
             <Note>
               {focus.voice} · {focus.opening}
             </Note>
           </Card>
-          <Btn ghost on={() => setSection('X-ray')}>
+          <Btn
+            ghost
+            on={() => {
+              go(route)
+              setSection('X-ray')
+            }}
+          >
             Inspect
           </Btn>
         </>
@@ -369,7 +376,9 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
         <>
           <MuscleMap areas={ref.areas}>
             <Card>
-              <Label>Primary · {regions[ref.areas[0]][0]}</Label>
+              <Label>
+                Primary · {focus.id === 'drive' ? 'Upper back & lats' : regions[ref.areas[0]][0]}
+              </Label>
               <Note>
                 Secondary ·{' '}
                 {ref.areas
@@ -382,6 +391,9 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
                 {s.p.profile.experience === 'New' ? 'Foundation' : 'Moderate'}
               </T>
               <Note>
+                {focus.id === 'drive'
+                  ? 'The tracked push-up trains pressing and support. Use the library for separate back exercises. '
+                  : ''}
                 {focus.cue} One reduced rival set on eligible days. Rest and fatigue override this plan.
               </Note>
             </Card>

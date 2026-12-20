@@ -93,3 +93,17 @@ export default function Tracker({
     </>
   )
 }
+
+export async function checkCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user' },
+      audio: false,
+    })
+    stream.getTracks().forEach((track) => track.stop())
+  } catch {
+    throw Error(
+      'Camera unavailable. Check permissions before starting. Your attempt is still available.',
+    )
+  }
+}

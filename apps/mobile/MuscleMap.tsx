@@ -3,10 +3,23 @@ import { View } from 'react-native'
 import type { Slug } from 'react-native-body-highlighter'
 import { bodyBack } from 'react-native-body-highlighter/dist/assets/bodyBack'
 import { bodyFront } from 'react-native-body-highlighter/dist/assets/bodyFront'
-import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg'
+import Svg, { Circle, Defs, G, LinearGradient, Path, Stop, Text as Caption } from 'react-native-svg'
 import { regions, type Region } from './guide'
 
 import { Card, Head, Note, T, Tap, gray, row, useTheme } from './ui'
+// Horizontal offset from the centreline and vertical position in the body asset.
+const anchors: Record<Region, [number, number]> = {
+  chest: [72, 380],
+  deltoids: [142, 355],
+  triceps: [154, 467],
+  abs: [28, 525],
+  obliques: [84, 539],
+  'upper-back': [80, 460],
+  quadriceps: [66, 832],
+  gluteal: [62, 689],
+  hamstring: [67, 845],
+  calves: [75, 1125],
+}
 export function MuscleMap({ areas, children }: { areas: Region[]; children: React.ReactNode }) {
   const upper = areas.includes('deltoids') && areas.includes('upper-back')
   const [selected, select] = useState<Region>(upper ? 'upper-back' : areas[0])
@@ -19,6 +32,11 @@ export function MuscleMap({ areas, children }: { areas: Region[]; children: Reac
     select(a)
     B(appearsBehind(a))
   }
+  const visible = areas.filter((area) => (back ? bodyBack : bodyFront).some((p) => p.slug === area))
+  const callouts = [...new Set([selected, ...visible])]
+    .filter((area) => visible.includes(area))
+    .slice(0, 2)
+  const mid = back ? 1086 : 362
   const [label, movement, tip] = regions[selected]
   const isArea = (slug?: Slug): slug is Region => areas.includes(slug as Region)
   return (
@@ -63,6 +81,48 @@ export function MuscleMap({ areas, children }: { areas: Region[]; children: Reac
               })}
             </React.Fragment>
           ))}
+          {callouts.map((area, i) => {
+            const [offset, y] = anchors[area]
+            const side = i ? 1 : -1
+            const x = mid + offset * side,
+              end = mid + 330 * side,
+              top = y - 85 * side
+            return (
+              <G
+                key={area}
+                onPress={() => {
+                  select(area)
+                  open(true)
+                }}
+              >
+                <Path
+                  d={`M${x} ${y} L${end - side * 64} ${top} H${end}`}
+                  stroke="#888993"
+                  strokeWidth={5}
+                  fill="none"
+                />
+                <Circle cx={x} cy={y} r={14} fill={ink} />
+                <Caption
+                  x={end + side * 22}
+                  y={top - 7}
+                  fontSize={45}
+                  textAnchor={i ? 'start' : 'end'}
+                  fill="#F2F2F7"
+                >
+                  {regions[area][0].toUpperCase()}
+                </Caption>
+                <Caption
+                  x={end + side * 22}
+                  y={top + 51}
+                  fontSize={39}
+                  textAnchor={i ? 'start' : 'end'}
+                  fill="#A5A5AF"
+                >
+                  {area === areas[0] ? 'PRIMARY' : 'SUPPORT'}
+                </Caption>
+              </G>
+            )
+          })}
         </Svg>
       </View>
       <Tap

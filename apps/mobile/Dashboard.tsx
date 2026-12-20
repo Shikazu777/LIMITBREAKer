@@ -402,8 +402,9 @@ export function Story({ s, save, go }: Props) {
             <Title>Six-stage challenge</Title>
             <Note>One attempt · {money(c.amount)} simulated · 500 XP</Note>
             <Note>
-              Warm up gently for at least one minute. Each stage needs a camera-verified set. Rest as
-              long as needed. Stop for pain or poor form.
+              Position your camera side-on with your whole body in view. Fight checks camera access and
+              starts a one-minute warm-up. Each stage needs a camera-verified set. Rest as long as
+              needed. Stop for pain or poor form.
             </Note>
             {(raid?.stages ?? c.stages).map((x, i) => (
               <T key={i} bold={raid?.stage === i}>
