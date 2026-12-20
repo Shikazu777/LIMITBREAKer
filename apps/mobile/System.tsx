@@ -1,11 +1,11 @@
-import { radius } from './theme'
-import React, { useEffect, useRef } from 'react'
-import { Animated, AccessibilityInfo, Platform, View } from 'react-native'
-import { Hexagon, X, ChevronRight } from 'lucide-react-native'
 import * as Haptics from 'expo-haptics'
-import { Tap, T, Label, Note, Card, row, center, useTheme, gray, line } from './ui'
+import { ChevronRight, Hexagon, X } from 'lucide-react-native'
+import React, { useEffect, useRef } from 'react'
+import { AccessibilityInfo, Animated, Platform, View } from 'react-native'
 import type { Signal } from '../../packages/rules'
 import type { Props } from './client'
+import { radius } from './theme'
+import { Card, center, gray, Label, line, Note, row, T, Tap, useTheme } from './ui'
 export function Mark() {
   const { ink } = useTheme()
   return (
@@ -50,7 +50,7 @@ export function Pulse({ notice, close, go }: { notice: Signal; close: () => void
         borderWidth: 1,
         borderLeftWidth: 3,
         borderRadius: radius.card,
-        backgroundColor: '#11161e',
+        backgroundColor: '#15151a',
         transform: [{ translateY: offset }],
       }}
     >

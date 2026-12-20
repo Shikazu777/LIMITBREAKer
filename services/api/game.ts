@@ -13,6 +13,7 @@ import {
   cutoff,
   budget,
   pathways,
+  mealTypes,
   modes,
   type Day,
   type Player,
@@ -171,6 +172,17 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     return
   }
   guard(active && n === b.day, 'This quest day ended. Refresh your plan.')
+  if (action === 'nutritionGoals') {
+    if (b.clear === true) delete p.profile.nutritionGoals
+    else
+      p.profile.nutritionGoals = {
+        kcal: num(b.kcal, 10000, 1),
+        protein: num(b.protein, 500, 1),
+        carbs: num(b.carbs, 1000, 1),
+        fat: num(b.fat, 500, 1),
+      }
+    return
+  }
   if (action === 'lesson') {
     const index = num(b.index, lessons.length - 1)
     guard(b.answer === lessons[index].correct, 'Try again. Think about a safe, sustainable choice.')
@@ -200,7 +212,9 @@ export function play(s: Store, id: string, p: Player, action: string, b: Body, n
     if (d.walkMetres >= walkReferenceMetres) done(4)
   } else if (action === 'meal') {
     guard(Number(b.portion) >= 1 && Number(b.portion) <= 10000, 'Enter grams between 1 and 10000.')
+    guard(b.type === undefined || mealTypes.includes(b.type))
     const meal = {
+      ...(b.type ? { type: b.type } : {}),
       name: str(b.name),
       kcal: num(b.kcal, 10000),
       protein: num(b.protein, 500),

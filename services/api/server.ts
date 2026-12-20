@@ -20,19 +20,15 @@ const adminAssets = new Map([
   ['/admin', root + 'apps/admin/index.html'],
   [
     '/admin/heading.ttf',
-    fileURLToPath(import.meta.resolve('@expo-google-fonts/rajdhani/700Bold/Rajdhani_700Bold.ttf')),
+    fileURLToPath(import.meta.resolve('@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf')),
   ],
   [
     '/admin/body.ttf',
-    fileURLToPath(
-      import.meta.resolve('@expo-google-fonts/rajdhani/600SemiBold/Rajdhani_600SemiBold.ttf'),
-    ),
+    fileURLToPath(import.meta.resolve('@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf')),
   ],
   [
     '/admin/mono.ttf',
-    fileURLToPath(
-      import.meta.resolve('@expo-google-fonts/jetbrains-mono/500Medium/JetBrainsMono_500Medium.ttf'),
-    ),
+    fileURLToPath(import.meta.resolve('@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf')),
   ],
 ])
 const deliver = mailTransport(process.env)

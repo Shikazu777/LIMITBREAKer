@@ -1,37 +1,49 @@
-import { Header, RecoveryStrip, Transmissions, Status } from './Hud'
-import { Grid, Wash } from './Glass'
-import { hud } from './theme'
+import { Header, Navigation, Transmissions } from './Hud'
+
 import { useFonts } from 'expo-font'
-import { Theme, useTheme, radius, body, display, mono, monoBold } from './theme'
-import { Head, Label, Reveal, Sections } from './ui'
-import { Progression } from './Progression'
-import { Pulse } from './System'
-import type { Signal } from '../../packages/rules'
-import { Rivals, Reference, Coaching, MessageBox } from './Character'
-import { Box, Crosshair, Wallet } from 'lucide-react-native'
-import React, { useState, useEffect, useRef } from 'react'
+import { X } from 'lucide-react-native'
+import React, { useEffect, useRef, useState } from 'react'
 import {
-  View,
-  ScrollView,
-  StatusBar,
   ActivityIndicator,
+  AppState,
+  BackHandler,
   KeyboardAvoidingView,
   Platform,
-  BackHandler,
-  AppState,
+  ScrollView,
+  StatusBar,
+  View,
 } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { House, Dumbbell, ChevronLeft, X } from 'lucide-react-native'
-import { T, Title, Note, Btn, Card, Tap, white, gray, black, border, between, row, center } from './ui'
-import { api, sync, update, Offline, type State, type Props } from './client'
-import { token, vault } from './device'
-import { Onboard, Welcome } from './Auth'
-import { Home, Story, Quests } from './Dashboard'
-import { Rankings, Assessment } from './Rankings'
-import { Training } from './Training'
-import { Meals, Progress, Quest, Coach } from './Activities'
-import { Profile, Account, Rewards, Privacy, Reminders, Delete } from './Profile'
+import type { Signal } from '../../packages/rules'
 import { calendar } from '../../packages/rules'
+import { Coach, Meals, Progress, Quest } from './Activities'
+import { Onboard, Welcome } from './Auth'
+import { Coaching, MessageBox, Reference, Rivals } from './Character'
+import { api, Offline, sync, update, type Props, type State } from './client'
+import { Home, Quests, Story } from './Dashboard'
+import { token, vault } from './device'
+import { Account, Delete, Privacy, Profile, Reminders, Rewards } from './Profile'
+import { Progression, StatsOverview } from './Progression'
+import { Assessment, Rankings } from './Rankings'
+import { Pulse } from './System'
+import { body, display, hud, mono, monoBold, radius, Theme, useTheme } from './theme'
+import { Training } from './Training'
+import {
+  between,
+  black,
+  Btn,
+  Card,
+  center,
+  Head,
+  Label,
+  Note,
+  Reveal,
+  Sections,
+  T,
+  Tap,
+  Title,
+  white,
+} from './ui'
 const labels: Record<string, string> = {
   Train: 'Training',
   Rank: 'Rankings',
@@ -44,11 +56,12 @@ const labels: Record<string, string> = {
   Quests: 'Quest log',
   Coaching: 'System coaching',
 }
-const tabs = ['Home', 'Train', 'Progress', 'Rivals', 'Story']
-const names = ['HOME', 'TRAIN', 'STATS', 'RIVALS', 'LEDGER']
+const tabs = ['Home', 'Train', 'Progress', 'Rivals', 'Rewards']
+
 function currentTab(route: string) {
   if (route.startsWith('Train/')) return 'Train'
-  return ({ Rank: 'Progress', Rewards: 'Story' } as Record<string, string>)[route] ?? route
+  if (route.startsWith('Guide/')) return 'Rivals'
+  return ({ Rank: 'Progress' } as Record<string, string>)[route] ?? route
 }
 const screens: Record<string, React.ComponentType<Props>> = {
   Home,
@@ -195,20 +208,13 @@ function Screen(props: Props & { route: string }) {
   if (route === 'Progress' || route === 'Rank')
     return (
       <>
+        <StatsOverview s={s} go={go} />
         <Sections
-          items={['ATTRIBUTES', 'GLOBAL RANK']}
-          value={route === 'Rank' ? 'GLOBAL RANK' : 'ATTRIBUTES'}
-          set={(x) => go(x === 'GLOBAL RANK' ? 'Rank' : 'Progress')}
+          items={['Attributes', 'Leaderboard']}
+          value={route === 'Rank' ? 'Leaderboard' : 'Attributes'}
+          set={(x) => go(x === 'Leaderboard' ? 'Rank' : 'Progress')}
         />
         {route === 'Rank' ? <Rankings {...props} /> : <Progression {...props} />}
-      </>
-    )
-  if (route === 'Story')
-    return (
-      <>
-        <Status s={s} go={go} />
-        <Story {...props} />
-        <Rewards {...props} />
       </>
     )
   const Component = screens[route]
@@ -230,7 +236,7 @@ function Shell() {
     [offline, F] = useState(false)
   const tab = currentTab(route)
   const theme = hud
-  const { accent, ink } = theme
+  const { accent } = theme
   const stack = useRef<string[]>([])
   const lock = useRef(false),
     scroll = useRef<ScrollView>(null)
@@ -242,7 +248,7 @@ function Shell() {
       return
     }
     setDrawer(false)
-    if (tabs.includes(currentTab(x))) stack.current = []
+    if (tabs.includes(x) || x === 'Rank' || x.startsWith('Train/') || x === 'Profile') stack.current = []
     else if (stack.current.includes(x))
       stack.current = stack.current.slice(0, stack.current.lastIndexOf(x))
     else if (route !== x) stack.current.push(route)
@@ -354,6 +360,7 @@ function Shell() {
       Platform.OS === 'web'
         ? null
         : BackHandler.addEventListener('hardwareBackPress', () => {
+            if (capturing) return true
             if (route === 'Home') return false
             back()
             return true
@@ -365,7 +372,7 @@ function Shell() {
       sub?.remove()
       active.remove()
     }
-  }, [route, s])
+  }, [route, s, capturing])
   useEffect(() => {
     if (!s || offline) return
     const start = Date.now(),
@@ -399,34 +406,14 @@ function Shell() {
         style={{ flex: 1, backgroundColor: black, width: '100%', maxWidth: 510, alignSelf: 'center' }}
       >
         <StatusBar barStyle="light-content" />
-        <Grid />
+
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          {s &&
-            !capturing &&
-            (tabs.includes(tab) ? (
-              <Header s={s} go={go} />
-            ) : (
-              <View
-                style={{
-                  ...between,
-                  paddingHorizontal: 10,
-                  borderBottomWidth: 1,
-                  borderColor: border,
-                  minHeight: 56,
-                }}
-              >
-                <Tap label="Back" on={back} style={{ ...center, width: 44 }}>
-                  <ChevronLeft size={23} color={white} />
-                </Tap>
-                <Head size={19} style={{ flex: 1, textAlign: 'center', textTransform: 'uppercase' }}>
-                  {route.startsWith('Guide/') ? 'Inspiration guide' : (labels[route] ?? route)}
-                </Head>
-                <View style={{ width: 44 }} />
-              </View>
-            ))}
+          {s && !capturing && (route !== 'Meals' || !s.active) && (
+            <Header route={route} title={labels[route] ?? route} back={back} s={s} go={go} />
+          )}
           {offline && (
             <Tap on={() => run(refresh)}>
               <T style={{ textAlign: 'center' }} color="#ffd590" size={14}>
@@ -455,7 +442,7 @@ function Shell() {
             ref={scroll}
             style={{ flex: 1 }}
             showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 16, paddingTop: 16, gap: 16 }}
+            contentContainerStyle={{ paddingHorizontal: 17, paddingBottom: 20, paddingTop: 19, gap: 16 }}
             keyboardShouldPersistTaps="handled"
           >
             {loading ? (
@@ -502,56 +489,7 @@ function Shell() {
           {busy && (
             <ActivityIndicator color={accent} style={{ position: 'absolute', top: 5, right: 5 }} />
           )}
-          {s && !capturing && (route === 'Home' || route === 'Rivals') && (
-            <RecoveryStrip s={s} go={go} />
-          )}
-          {s && !capturing && tabs.includes(tab) && (
-            <View
-              style={{
-                borderTopWidth: 1,
-                borderColor: border,
-                paddingTop: 0,
-                paddingBottom: 1,
-                backgroundColor: '#0a141e',
-              }}
-            >
-              <View style={{ ...row, gap: 0 }}>
-                {[House, Dumbbell, Box, Crosshair, Wallet].map((Icon, i) => {
-                  const x = tabs[i],
-                    color = x === tab ? ink : gray
-                  return (
-                    <Tap
-                      key={x}
-                      label={names[i]}
-                      selected={tab === x}
-                      style={{
-                        flex: 1,
-                        ...center,
-                        gap: 4,
-                        minHeight: 59,
-                        borderTopWidth: 2,
-                        borderTopColor: tab === x ? accent : 'transparent',
-                      }}
-                      on={() => go(x)}
-                    >
-                      {tab === x && <Wash from="#153649" to="#0a131d" />}
-                      <View>
-                        <Icon color={x === tab ? accent : gray} size={22} strokeWidth={1.9} />
-                      </View>
-                      <Label color={color} size={10} strong={tab === x}>
-                        {names[i]}
-                      </Label>
-                    </Tap>
-                  )
-                })}
-              </View>
-              {s.demo && (
-                <T color={gray} size={11} style={{ textAlign: 'center' }}>
-                  Sample players · simulated rewards
-                </T>
-              )}
-            </View>
-          )}
+          {s && <Navigation s={s} tab={tab} go={go} capturing={capturing} />}
           {s && drawer && (
             <Transmissions
               s={s}
@@ -573,10 +511,11 @@ async function shareExport() {
 }
 export default function App() {
   const [loaded, error] = useFonts({
-    [display]: require('@expo-google-fonts/rajdhani/700Bold/Rajdhani_700Bold.ttf'),
-    [body]: require('@expo-google-fonts/rajdhani/600SemiBold/Rajdhani_600SemiBold.ttf'),
-    [mono]: require('@expo-google-fonts/jetbrains-mono/500Medium/JetBrainsMono_500Medium.ttf'),
-    [monoBold]: require('@expo-google-fonts/jetbrains-mono/700Bold/JetBrainsMono_700Bold.ttf'),
+    [display]: require('@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf'),
+    [body]: require('@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf'),
+    [mono]: require('@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf'),
+    [monoBold]: require('@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf'),
+    InterItalic: require('@expo-google-fonts/inter/400Regular_Italic/Inter_400Regular_Italic.ttf'),
   })
   if (!loaded && !error)
     return (
@@ -585,7 +524,7 @@ export default function App() {
       </View>
     )
   return (
-    <SafeAreaProvider style={{ backgroundColor: '#050506' }}>
+    <SafeAreaProvider style={{ backgroundColor: '#0B0B0E' }}>
       <Shell />
     </SafeAreaProvider>
   )

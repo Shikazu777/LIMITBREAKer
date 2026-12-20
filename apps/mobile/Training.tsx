@@ -1,34 +1,37 @@
-import { practice, suggestions, sessionsToday, sessionLimit } from '../../packages/practice'
-import { Corners, glow } from './Glass'
-import { monoBold } from './theme'
-import { Brand, Frame, white, center } from './ui'
-import React, { useState, useRef, useEffect } from 'react'
+import { ScanLine, Timer } from 'lucide-react-native'
+import React, { useEffect, useRef, useState } from 'react'
 import { AppState, View } from 'react-native'
 import Svg, { Circle, Path, Rect } from 'react-native-svg'
-import { Counter, measure, exercises, type Exercise, type Sample } from '../../packages/pose'
+import { Counter, exercises, measurePose, type Exercise, type Sample } from '../../packages/pose'
+import { practice, sessionLimit, sessionsToday, suggestions } from '../../packages/practice'
+import Tracker from './Camera'
 import { api, type Props } from './client'
 import {
-  T,
-  Title,
-  Note,
   Btn,
-  Field,
-  Choices,
-  Sections,
   Card,
+  Choices,
+  Dot,
+  Field,
+  Frame,
   Head,
   Label,
-  Tap,
   Metric,
+  Note,
+  Sections,
+  T,
+  Tap,
+  Title,
   Window,
-  useTheme,
-  gray,
   between,
-  row,
+  black,
+  border,
+  center,
+  gray,
   line,
+  row,
+  usePageHeight,
+  useTheme,
 } from './ui'
-import Tracker from './Camera'
-import { Timer, ScanLine } from 'lucide-react-native'
 function RestTimer() {
   const [end, E] = useState(0),
     [left, L] = useState(0),
@@ -78,6 +81,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
     .flatMap((d) => d.sessions)
     .filter((r) => r.exercise === ex)
   const best = Math.max(0, ...history.filter((r) => r.verified).map((r) => r.count))
+  const marker = useRef<{ side: number; joint: number; angle: number } | undefined>(undefined)
   const c = counter.current,
     target = s.plan.targets[ex],
     unit = ex === 'Plank' ? 'seconds' : 'reps',
@@ -103,6 +107,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
       clearInterval(timer)
     }
   }, [ticket])
+  const page = usePageHeight(false, 0)
   if (s.day.recovery || s.plan.rest)
     return (
       <Card>
@@ -116,85 +121,69 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
         </Btn>
       </Card>
     )
+  const movementLabel = ex === 'Plank' ? ex : ex + 's'
   if (ticket)
     return (
       <>
-        <View style={{ ...row, justifyContent: 'space-between' }}>
-          <Brand />
-          <Label size={10} style={{ flex: 1, textAlign: 'right' }}>
-            [ Live CV verification ]
-          </Label>
-        </View>
-        <View style={between}>
-          <Label style={{ flex: 1 }} color={white} size={13}>
-            [ Exercise: {ex} ]
-          </Label>
-          <Label>
-            [ Target: {target} {unit} ]
-          </Label>
-        </View>
-        <Frame style={{ gap: 8 }}>
+        <View style={{ gap: 18, minHeight: page, justifyContent: 'space-evenly' }}>
           <View style={between}>
-            <Label color={ink} style={{ flex: 1 }}>
-              {paused ? 'Paused' : c.hint}
-            </Label>
-            <Label>
-              {ex === 'Squat' ? 'Knee' : ex === 'Push-up' ? 'Elbow' : 'Hip'}{' '}
-              {paused || !c.filtered ? '—' : Math.round(c.filtered) + '°'}
-            </Label>
+            <Label size={13}>Limitbreak</Label>
+            <View style={row}>
+              <Dot />
+              <Label>{paused ? 'Paused' : 'Live camera'}</Label>
+            </View>
           </View>
-          {!paused ? (
-            <View>
+          <View style={{ gap: 6 }}>
+            <Head size={31}>{movementLabel}</Head>
+            <Note>
+              Target: {target} {unit} • {paused ? 'Paused' : c.hint}
+            </Note>
+          </View>
+          {paused ? (
+            <RestTimer />
+          ) : (
+            <View style={{ borderWidth: 1, borderColor: border, borderRadius: 15, overflow: 'hidden' }}>
               <Tracker
+                marker={marker.current}
                 receive={(points, aspect) => {
                   const t = Date.now() - started.current
                   if (t - c.last < 85 || t > 1500000 || frames.current.length >= 18000) return
-                  const frame = measure(points, ex, t, aspect)
+                  const { sample: frame, side, joint } = measurePose(points, ex, t, aspect)
                   frames.current.push(frame)
                   c.feed(frame)
+                  marker.current =
+                    frame[3] >= 65 && c.filtered > 0
+                      ? { side, joint, angle: Math.round(c.filtered) }
+                      : undefined
                   L(t)
                 }}
               />
-              <Corners inset={4} />
             </View>
-          ) : (
-            <RestTimer />
           )}
-          <View style={{ ...center, gap: 3 }}>
-            <T size={40} style={{ fontFamily: monoBold, ...glow }} color={ink}>
-              {c.count} / {target}{' '}
-              <Label color={ink} size={17}>
-                {unit}
-              </Label>
+          <View style={{ ...center, gap: 6, marginVertical: 9 }}>
+            <Head size={64}>
+              {c.count} / {target}
+            </Head>
+            <T color={gray}>
+              {movementLabel} •{' '}
+              {c.count > target ? (
+                <T color={ink}>+{c.count - target} extra</T>
+              ) : (
+                Math.floor(clock / 1000) + 's'
+              )}
+              {c.invalid ? '  •  ' + c.invalid + ' partial' : ''}
             </T>
-            {c.count > target && (
-              <Label size={15} color={ink}>
-                [ +{c.count - target} EXTRA ]
-              </Label>
-            )}
-            <Label size={10}>
-              {Math.floor(clock / 1000)} s • {c.invalid} partial •{' '}
-              {paused ? 'Paused' : 'Continuous counting'}
-            </Label>
           </View>
-        </Frame>
-        <Choices
-          items={['Easy', 'Steady', 'Hard', 'Pain']}
-          value={effort}
-          set={(v) => {
-            E(v)
-            if (v === 'Pain') P(true)
-          }}
-        />
-        <View style={row}>
-          <View style={{ flex: 1 }}>
-            <Btn ghost disabled={expired || effort === 'Pain'} on={() => P(!paused)}>
-              {paused ? 'Resume' : 'Pause'}
-            </Btn>
-          </View>
-          <View style={{ flex: 1.45 }}>
-            <Btn
+          <View style={{ ...center, gap: 4 }}>
+            <Tap
               disabled={!clock}
+              style={{
+                ...center,
+                minHeight: 49,
+                borderRadius: 30,
+                backgroundColor: accent,
+                paddingHorizontal: 26,
+              }}
               on={() => {
                 P(true)
                 save(
@@ -204,10 +193,23 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
                 )
               }}
             >
-              Finish session
-            </Btn>
+              <T bold color={black}>
+                Finish Session
+              </T>
+            </Tap>
+            <Tap style={center} disabled={expired || effort === 'Pain'} on={() => P(!paused)}>
+              <T color={gray}>{paused ? 'Resume' : 'Pause'}</T>
+            </Tap>
           </View>
         </View>
+        <Choices
+          items={['Easy', 'Steady', 'Hard', 'Pain']}
+          value={effort}
+          set={(v) => {
+            E(v)
+            if (v === 'Pain') P(true)
+          }}
+        />
         {expired && <Note>25-minute capture limit reached. Finish to save your set.</Note>}
         {effort === 'Pain' && <Note>Stop training now and seek appropriate care.</Note>}
         <Tap style={center} on={() => K('')}>
@@ -218,9 +220,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
   return (
     <>
       <View style={between}>
-        <Label color={white} size={16} strong>
-          [ TRAINING ]
-        </Label>
+        <Head size={27}>Training</Head>
         <Label color={ink}>
           Day {s.n} · {s.p.profile.path}
         </Label>
@@ -317,6 +317,7 @@ export function Training({ s, save, run, go, initial, onCapture }: Props & { ini
                 const r = await api('ticket', { exercise: ex })
                 counter.current = new Counter(ex)
                 frames.current = []
+                marker.current = undefined
                 started.current = Date.now()
                 L(0)
                 P(false)

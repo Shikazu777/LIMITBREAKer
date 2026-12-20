@@ -9,14 +9,14 @@ export const accents: Record<string, string> = {
   SS: '#FF204E',
   SSS: '#FFD700',
 }
-export const black = '#050A10',
-  white = '#F3F4F9',
-  gray = '#99B3C3',
-  border = '#29475B',
-  surface = '#0E1A25',
-  track = '#223949'
-export const cyan = '#47C9FB'
-export const hud = { accent: cyan, ink: cyan, tint: '#17374B', edge: '#336D8B' }
+export const black = '#0B0B0E',
+  white = '#FAFAFC',
+  gray = '#9B9BA4',
+  border = '#2B2B32',
+  surface = '#15151A',
+  track = '#26262C'
+export const cyan = '#35B9F3'
+export const hud = { accent: cyan, ink: cyan, tint: '#192C37', edge: '#34586B' }
 export const semantic = [
   '#FDAE56',
   '#4BD8A2',
@@ -50,16 +50,16 @@ export function themeFor(rank?: string) {
 export const Theme = createContext(themeFor())
 export const useTheme = () => useContext(Theme)
 // Each weight is registered separately so native clients never synthesize bold.
-export const display = 'RajdhaniBold',
-  body = 'RajdhaniSemiBold',
-  mono = 'JetBrainsMedium',
-  monoBold = 'JetBrainsBold'
+export const display = 'InterBold',
+  body = 'InterRegular',
+  mono = 'InterMedium',
+  monoBold = 'InterSemiBold'
 
 export const radius = {
-  window: 6,
-  card: 6,
-  control: 6,
-  chip: 6,
+  window: 13,
+  card: 12,
+  control: 10,
+  chip: 22,
   badge: 4,
   pill: 999,
 } as const

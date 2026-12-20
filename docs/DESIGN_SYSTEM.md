@@ -1,12 +1,14 @@
 # LIMITBREAK interface
 
-Home prioritizes class, XP and the next daily quest. The circular gauge tracks server-calculated weekly readiness. The victory label requires at least 75% in both readiness and goal completion. Tap the daily quest heading for all eight activities. Movement rows show verified best sets and self-reported distance. The clock follows the native reminder schedule. Weekly preparation and cashback link into Ledger.
+The app opens on a compact rank pill, weekly readiness, three daily quest rows and shortcuts to Weekly Boss and Ledger. The progress marker shows 75%. Victory requires both goal completion and readiness, and the server controls opening time. Threat labels advance from E every three weeks and stop at SSS. They describe campaign progression only.
 
-The five tabs are Home, Train, Stats, Rivals and Ledger. Live capture hides the navigation until the session ends. Stats separates attributes from global assessment. Ledger stacks the boss comparison above the simulated cashback balances. The header opens the System alert summary and profile. View all opens the private inbox and schedule. A short alert can be dismissed or opened. Technical controls live in Profile → Account.
+Tap Daily quests for the complete activity log. Expand the four movement rows below the shortcuts. Best verified sets include extra reps. Walking is self-reported. The bell opens Alerts and the player icon opens Profile. Nutrition is accessible from Home, the quest log and Profile.
+
+The default tabs are Home, Train, Stats, Rivals and Ledger. Profile and Nutrition show their own contextual tabs. Live sessions keep the text tab rail locked while a ticket is open. Finish or cancel the session to leave. Stats opens on the leaderboard with a six-axis summary and all eight skills under Attributes. Public profiles follow the player's sharing choices. The boss comparison and the simulated cashback ledger have separate pages.
 
 ## Palette
 
-The shared HUD uses cyan #47C9FB. The eight tier shields retain class colors. A player without an official result sees an estimated score and no current shield. Changing the leaderboard filter or earning a level leaves the theme unchanged. The API publishes at the 13th UTC boundary. Connected clients refresh on foreground and after the server's maintenance window.
+Use #0B0B0E for the canvas, #15151A for surfaces, #2B2B32 for dividers, #FAFAFC for primary text and #9B9BA4 for supporting text. Cyan #35B9F3 marks progress, actions and selection. The rank sheet uses a two-column grid with a cyan outline on the player's published class. Class colors stay on the shields. New players see an estimate until the 13th UTC assessment.
 
 | Class | Accent |
 | --- | --- |
@@ -19,14 +21,10 @@ The shared HUD uses cyan #47C9FB. The eight tier shields retain class colors. A 
 | SS | #FF204E |
 | SSS | #FFD700 |
 
-Use #050A10 for the canvas, #0E1A25 for surfaces, #29475B for separators and #F3F4F9 for primary text. Low-opacity accents mark selected states. Reserve semantic colors for small skill marks, bars and medals. The radar radius scales to the highest displayed level with a floor of ten. Numerical labels carry the same information without color.
-
 ## Components
 
-The app bundles [Rajdhani and JetBrains Mono](FONT_LICENSES.txt) locally. Use JetBrains Mono Bold for the wordmark next to the LB mark and Rajdhani Bold for actions. Use Rajdhani SemiBold for descriptions and JetBrains Mono Medium or Bold for labels, counters, time and inputs. Each weight has its own native font alias. The founder console serves the same families from local files.
+The app and console use locally bundled [Inter](FONT_LICENSES.txt). Use bold titles, small uppercase section labels and tabular digits. Italic text marks the companion preview. Screen margins are 17 points. Rounded grouped cards use a 12-point radius, thin dividers and 14-point default padding. Primary controls use a 10-point radius or pill shape. Shared components live in `apps/mobile/ui.tsx` and colors in `apps/mobile/theme.ts`.
 
-Shared components live in `apps/mobile/ui.tsx`. Corner sizes come from `radius` in `apps/mobile/theme.ts`. Use 6 points for windows, rows and controls. Glass.tsx draws the grid, light gradients and four clipped corner strokes. The master logo is assets/limitbreak.svg in the mobile app. Keep status indicators and avatar masks circular.
-
-Cards normally use 14 points of padding. Buttons have at least 44 points of height. The eight rank filters stay in one row. Screen transitions use a short fade, with reduced motion respected. Native selections use light haptics. Keep roughly 80% of each view near black. Reserve the cyan accent for focus, progress and feedback. Windows use translucent surfaces, bracketed headings and tabular labels. The training guide uses an interactive vector front and back view. Optional avatar artwork is confined to identity controls and profiles. Financial views label simulation, amounts, balance categories and transaction status.
+The radar scales to the highest displayed level with a floor of ten and numeric labels on each axis. Figures show relative training levels. The interactive muscle guide and avatar selector live in Rivals. The readiness, cashback, meal and macro bars use live values. Recent Activity groups withdrawal stages by request while the audit ledger keeps each transfer.
 
 Review large text sizes, VoiceOver, TalkBack, haptics, motion settings and camera permission transitions on devices before release.

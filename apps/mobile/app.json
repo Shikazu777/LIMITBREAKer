@@ -19,7 +19,7 @@
       "package": "app.limitbreak.dev",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive.png",
-        "backgroundColor": "#060e17"
+        "backgroundColor": "#0B0B0E"
       }
     },
     "plugins": [
@@ -49,7 +49,7 @@
     },
     "splash": {
       "image": "./assets/mark.png",
-      "backgroundColor": "#060e17",
+      "backgroundColor": "#0B0B0E",
       "resizeMode": "contain"
     }
   }

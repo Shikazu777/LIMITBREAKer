@@ -1,25 +1,25 @@
-import { rankText, standing } from './Hud'
 import React, { useEffect, useState } from 'react'
 import { View, useWindowDimensions } from 'react-native'
-import { Crown, Info } from 'lucide-react-native'
-import { classes, cutoff } from '../../packages/rules'
 import { definitions } from '../../packages/progression'
+import { classes, cutoff } from '../../packages/rules'
 import { api, type Props } from './client'
+import { radius, surface } from './theme'
 import {
   Avatar,
   Bar,
   Btn,
   Card,
   Choices,
+  Dot,
   Field,
   Head,
   Label,
   Note,
-  Window,
   Reveal,
   T,
   Tap,
   Title,
+  Window,
   between,
   border,
   center,
@@ -29,7 +29,6 @@ import {
   useTheme,
   white,
 } from './ui'
-import { surface, radius } from './theme'
 type Entry = {
   name: string
   avatar: number
@@ -48,13 +47,11 @@ const stamp = (t: number) =>
   new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 function Leader({
   r,
-  rank,
   open,
   toggle,
   run,
 }: {
   r: Entry
-  rank: string
   open: boolean
   toggle: () => void
   run: Props['run']
@@ -69,35 +66,25 @@ function Leader({
         padding: 0,
         gap: 0,
         borderColor: open || r.me ? accent : border,
-        backgroundColor: r.me ? tint : '#152838',
+        backgroundColor: r.me ? tint : surface,
       }}
     >
       <Tap
         on={toggle}
         label={'Player ' + r.name}
         expanded={open}
-        style={{ ...row, gap: 6, paddingHorizontal: 9, minHeight: 55, paddingVertical: 6 }}
+        style={{ ...row, gap: 6, paddingHorizontal: 9, minHeight: 43, paddingVertical: 6 }}
       >
-        <Label size={small ? 11 : 13} color={crown ?? (r.me ? ink : gray)} strong>
-          [ #{r.position} ]
-        </Label>
-        {!!crown && !small && <Crown size={14} color={crown} fill={crown} />}
-        <View style={{ flex: 1 }}>
-          <Label strong size={small ? 11 : 13} color={white}>
-            {r.name}
-          </Label>
-          {!!r.move && (
-            <Label size={10}>
-              {r.move > 0 ? '↑' : '↓'} {Math.abs(r.move)}
-            </Label>
-          )}
-        </View>
-        <View style={{ alignItems: 'flex-end', gap: 2 }}>
-          <Label strong size={12} color={white}>
-            {r.score} / 1000
-          </Label>
-          <Label size={9}>Consistency: {r.consistency}%</Label>
-        </View>
+        <T size={13} bold color={r.me ? ink : (crown ?? gray)} style={{ minWidth: 29 }}>
+          #{r.position}
+        </T>
+        {r.position === 1 && <Dot color={crown} size={7} />}
+        <T size={small ? 12 : 14} bold style={{ flex: 1, textTransform: 'uppercase' }}>
+          {r.me ? 'You (' + r.name + ')' : r.name}
+        </T>
+        <T size={14} bold>
+          {r.score} pts
+        </T>
       </Tap>
       {open && (
         <Reveal>
@@ -107,6 +94,10 @@ function Leader({
               <View style={{ flex: 1 }}>
                 <Label color={ink}>Public player profile</Label>
                 <Title>{r.name}</Title>
+                <Note>
+                  Consistency {r.consistency}%
+                  {r.move ? '  •  ' + (r.move > 0 ? '↑' : '↓') + Math.abs(r.move) : ''}
+                </Note>
               </View>
             </View>
             {r.skills && r.method ? (
@@ -153,6 +144,7 @@ export function Rankings({ s, go, run }: Props) {
 
   const own = s.history[0],
     placed = own?.listed === 1 && own.position
+  const [more, expand] = useState(false)
   const [rank, R] = useState<string>(own?.rank ?? 'E'),
     [search, Q] = useState(''),
     [page, P] = useState(0),
@@ -190,81 +182,19 @@ export function Rankings({ s, go, run }: Props) {
   const period = at ?? data?.runs[0] ?? cutoff(s.now)
   return (
     <>
-      <Window title={'My ranking • ' + (s.p.profile.public ? 'Public' : 'Private') + ' profile'}>
-        <View style={between}>
-          <Head size={20} style={{ flex: 1, textTransform: 'uppercase' }}>
-            {s.p.profile.name}
-          </Head>
-          <View
-            style={{
-              ...center,
-              padding: 6,
-              borderWidth: 1,
-              borderRadius: 6,
-              borderColor: accent,
-              backgroundColor: tint,
-              gap: 2,
-            }}
-          >
-            <Label color={ink} size={12} strong>
-              {rankText(s)}
-            </Label>
-            <Label size={10}>{standing(s)}</Label>
-          </View>
-        </View>
-        <View style={{ ...between, ...line, paddingTop: 8, flexWrap: 'wrap' }}>
-          <Label size={10}>Score: {own?.score ?? '—'} / 1000</Label>
-          <Label size={10}>
-            Consistency: {own ? own.consistency + '%' : '—'} • CP {s.stats.combatPower}
-          </Label>
-        </View>
-        <Bar value={(own?.score ?? 0) / 10} />
-        <Tap label="Assessment rules" on={() => go('Assessment')} style={{ ...between, minHeight: 32 }}>
-          <Label size={10}>Reassessment: {stamp(s.next)} • Verified training</Label>
-          <Info size={16} color={gray} />
-        </Tap>
-      </Window>
-      <View style={{ ...row, flexWrap: 'wrap', gap: 4 }}>
-        {classes.map((x) => (
-          <Tap
-            key={x}
-            selected={x === rank}
-            on={() => {
-              R(x)
-              P(0)
-            }}
-            style={{
-              ...center,
-              flex: 1,
-              borderWidth: 1,
-              borderRadius: radius.chip,
-              borderColor: rank === x ? accent : border,
-              backgroundColor: rank === x ? tint : surface,
-            }}
-          >
-            <Head size={x.length > 2 ? 13 : 16} color={rank === x ? ink : gray}>
-              {x}
-            </Head>
-          </Tap>
-        ))}
-      </View>
-      <Window
-        title={
-          rank +
-          '-class leaderboard – ' +
-          (data ? data.total.toLocaleString() + (search ? ' matches' : ' players') : '…')
-        }
-      >
-        {data?.rows.map((r) => (
-          <Leader
-            key={r.name}
-            r={r}
-            rank={rank}
-            run={run}
-            open={profile === r.name}
-            toggle={() => F(r.name === profile ? '' : r.name)}
-          />
-        ))}
+      <View style={{ gap: 7, marginTop: -4 }}>
+        {data?.rows
+          .filter((r, i) => more || i < 3 || r.me)
+          .map((r) => (
+            <Leader
+              key={r.name}
+              r={r}
+
+              run={run}
+              open={profile === r.name}
+              toggle={() => F(r.name === profile ? '' : r.name)}
+            />
+          ))}
         {!data?.rows.length && (
           <Card>
             <Title>
@@ -286,54 +216,94 @@ export function Rankings({ s, go, run }: Props) {
           !search &&
           !data.rows.some((r) => r.me) && (
             <Tap
-              on={() => P(Math.floor((own.position - 1) / 20))}
+              on={() => {
+                expand(true)
+                P(Math.floor((own.position - 1) / 20))
+              }}
               style={{
                 ...between,
                 borderColor: accent,
                 borderWidth: 1,
                 backgroundColor: tint,
                 padding: 9,
-                borderRadius: 6,
+                borderRadius: 10,
               }}
             >
-              <Label color={ink}>#{own.position}</Label>
-              <Label color={white} style={{ flex: 1 }}>
-                {s.p.profile.name} (you)
-              </Label>
-              <Label color={white}>{own.score} / 1000</Label>
+              <T bold size={13} color={ink}>
+                #{own.position}
+              </T>
+              <T bold size={13} color={white} style={{ flex: 1, textTransform: 'uppercase' }}>
+                You ({s.p.profile.name})
+              </T>
+              <T bold size={14}>
+                {own.score} pts
+              </T>
             </Tap>
           )}
-        <Label size={10}>
-          {stamp(cutoff(period, -1))} – {stamp(period)} UTC
-        </Label>
-      </Window>
-      <Field
-        title="Search public players"
-        value={search}
-        set={(x) => {
-          Q(x)
-          P(0)
-        }}
-      />
-      {data && data.runs.length > 1 && (
-        <Choices
-          items={data.runs.map((x) => new Date(x).toLocaleDateString())}
-          value={new Date(period).toLocaleDateString()}
-          set={(x) => {
-            A(data.runs.find((t) => new Date(t).toLocaleDateString() === x))
-            P(0)
-          }}
-        />
-      )}
-      {page > 0 && (
-        <Btn ghost on={() => P(page - 1)}>
-          Previous page
-        </Btn>
-      )}
-      {data && data.total > (page + 1) * 20 && (
-        <Btn ghost on={() => P(page + 1)}>
-          Next page
-        </Btn>
+      </View>
+      <Btn ghost on={() => expand(!more)}>
+        {more ? 'Hide filters' : 'Full leaderboard'}
+      </Btn>
+      {more && (
+        <>
+          {' '}
+          <View style={{ ...row, flexWrap: 'wrap', gap: 4 }}>
+            {classes.map((x) => (
+              <Tap
+                key={x}
+                selected={x === rank}
+                on={() => {
+                  R(x)
+                  P(0)
+                }}
+                style={{
+                  ...center,
+                  flex: 1,
+                  borderWidth: 1,
+                  borderRadius: radius.chip,
+                  borderColor: rank === x ? accent : border,
+                  backgroundColor: rank === x ? tint : surface,
+                }}
+              >
+                <Head size={x.length > 2 ? 13 : 16} color={rank === x ? ink : gray}>
+                  {x}
+                </Head>
+              </Tap>
+            ))}
+          </View>
+          <Note>
+            {rank}-Class • {data?.total ?? 0} {search ? 'matches' : 'players'} •{' '}
+            {stamp(cutoff(period, -1))} – {stamp(period)} UTC
+          </Note>
+          <Field
+            title="Search public players"
+            value={search}
+            set={(x) => {
+              Q(x)
+              P(0)
+            }}
+          />
+          {data && data.runs.length > 1 && (
+            <Choices
+              items={data.runs.map((x) => new Date(x).toLocaleDateString())}
+              value={new Date(period).toLocaleDateString()}
+              set={(x) => {
+                A(data.runs.find((t) => new Date(t).toLocaleDateString() === x))
+                P(0)
+              }}
+            />
+          )}
+          {page > 0 && (
+            <Btn ghost on={() => P(page - 1)}>
+              Previous page
+            </Btn>
+          )}
+          {data && data.total > (page + 1) * 20 && (
+            <Btn ghost on={() => P(page + 1)}>
+              Next page
+            </Btn>
+          )}
+        </>
       )}
       <Window title="Monthly score" aside={<Label>Provisional</Label>}>
         <Head size={26} color={ink}>

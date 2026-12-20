@@ -20,7 +20,7 @@ try {
   for (const [letter, accent] of Object.entries(accents)) {
     rank = letter
     if (letter !== 'E') await page.reload()
-    const home = page.getByRole('button', { name: 'HOME', exact: true })
+    const home = page.getByRole('button', { name: 'Home', exact: true })
     await home.waitFor()
     const color = await home
       .locator('svg')
@@ -33,9 +33,9 @@ try {
     }, cyan)
     assert.equal(color, expected)
     await page.getByRole('button', { name: 'Rank tiers' }).click()
-    const current = page.getByText('CURRENT', { exact: true })
+    const current = page.getByText('Current', { exact: true })
     await current.waitFor()
-    assert.ok((await current.locator('..').innerText()).includes(letter + '-CLASS'))
+    assert.ok((await current.locator('../..').innerText()).includes(letter + '-Class'))
     assert.equal(
       (
         await page
@@ -45,7 +45,7 @@ try {
       ).toLowerCase(),
       accent.toLowerCase(),
     )
-    await page.getByRole('button', { name: '[ CLOSE // CONFIRM ]' }).click()
+    await page.getByRole('button', { name: 'Got it' }).click()
     if (letter === 'SSS') {
       assert.deepEqual(
         await page.evaluate(async () => {
@@ -55,13 +55,13 @@ try {
             .map((f) => f.family)
             .sort()
         }),
-        ['JetBrainsBold', 'JetBrainsMedium', 'RajdhaniBold', 'RajdhaniSemiBold'],
+        ['InterBold', 'InterItalic', 'InterMedium', 'InterRegular', 'InterSemiBold'],
       )
       const quest = page.getByRole('button', { name: 'Train Push-up', exact: true })
-      assert.equal(await quest.evaluate((el) => getComputedStyle(el).borderRadius), '6px')
+      assert.equal(await quest.locator('..').evaluate((el) => getComputedStyle(el).borderRadius), '12px')
       await page.setViewportSize({ width: 320, height: 844 })
-      await page.getByRole('button', { name: 'LEDGER', exact: true }).click()
-      const title = page.getByText(/Boss raid:/i)
+      await page.getByRole('button', { name: 'Weekly boss', exact: true }).click()
+      const title = page.getByText('Weekly Boss', { exact: true })
       await title.waitFor()
       assert.ok(
         await title.evaluate((el) => el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1),
@@ -69,10 +69,11 @@ try {
       )
     }
     if (letter === 'A') {
-      const rankings = page.getByRole('button', { name: 'STATS', exact: true })
+      const rankings = page.getByRole('button', { name: 'Stats', exact: true })
       await rankings.click()
-      await page.getByRole('button', { name: 'GLOBAL RANK', exact: true }).click()
+      await page.getByRole('button', { name: 'Leaderboard', exact: true }).click()
       await page.getByText('No ranked players yet', { exact: true }).waitFor()
+      await page.getByRole('button', { name: 'Full leaderboard' }).click()
       await page.getByRole('button', { name: 'E', exact: true }).click()
       await page.getByRole('button', { name: 'Player VoidHunter', exact: true }).click()
       await page.getByText('Knowledge', { exact: true }).waitFor()

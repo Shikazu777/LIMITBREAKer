@@ -1,53 +1,51 @@
-import { Status } from './Hud'
-import { glow } from './Glass'
-import { cyan } from './theme'
-import { Frame } from './ui'
-import { useWindowDimensions } from 'react-native'
-import React, { useState, useEffect, useRef } from 'react'
-import { View, Animated, AccessibilityInfo } from 'react-native'
 import {
-  Medal,
   Check,
   ChevronRight,
   Dumbbell,
-  Utensils,
-  GlassWater,
-  PersonStanding,
   Footprints,
+  GlassWater,
   Leaf,
+  Medal,
   Moon,
   NotebookPen,
+  PersonStanding,
   Timer,
+  Utensils,
 } from 'lucide-react-native'
-import {
-  T,
-  Note,
-  Label,
-  Head,
-  Card,
-  Tap,
-  Bar,
-  Item,
-  Btn,
-  Window,
-  Title,
-  row,
-  between,
-  center,
-  line,
-  white,
-  border,
-  gray,
-  useTheme,
-} from './ui'
-import { tasks } from '../../packages/rules'
+import React, { useEffect, useRef, useState } from 'react'
+import { AccessibilityInfo, Animated, View, useWindowDimensions } from 'react-native'
+import { classes, tasks } from '../../packages/rules'
 import { walkReferenceMetres } from '../../packages/scoring'
-import { monoBold } from './theme'
+import { NextSlot, Status, eta, money } from './Hud'
+import { cyan } from './theme'
+import {
+  Bar,
+  Btn,
+  Card,
+  Dot,
+  Head,
+  Item,
+  Label,
+  Note,
+  T,
+  Tap,
+  Title,
+  between,
+  black,
+  center,
+  gray,
+  line,
+  row,
+  usePageHeight,
+  useTheme,
+  white,
+} from './ui'
+// Three weeks per threat tier, with SSS held through the final encounter.
+const threat = (week: number) => classes[Math.min(classes.length - 1, Math.floor(week / 3))]
 
-import Svg, { Circle } from 'react-native-svg'
 import { MessageBox } from './Character'
-import { hours } from './device'
 import type { Props, State } from './client'
+import { hours } from './device'
 function Countdown({ s }: { s: State }) {
   const [elapsed, E] = useState(0)
   useEffect(() => {
@@ -91,238 +89,199 @@ function details({ day, plan }: State) {
     'Reflect on your day',
   ]
 }
-function Gauge({ value }: { value: number }) {
-  const size = useWindowDimensions().width < 370 ? 96 : 134
-  return (
-    <View style={{ ...center, width: size, height: size }}>
-      <Svg viewBox="0 0 140 140" width={size} height={size} style={{ position: 'absolute' }}>
-        {[68, 59, 49].map((r, i) => {
-          const dash = 2 * Math.PI * r
-          return (
-            <React.Fragment key={r}>
-              <Circle cx={70} cy={70} r={r} fill="none" stroke="#223b4d" strokeWidth={i === 1 ? 9 : 2} />
-              {value > 0 && (
-                <Circle
-                  cx={70}
-                  cy={70}
-                  r={r}
-                  fill="none"
-                  stroke={i === 2 ? '#2e85b0' : cyan}
-                  strokeWidth={i === 1 ? 9 : 2}
-                  strokeDasharray={[(dash * value) / 100, dash]}
-                  transform="rotate(-90 70 70)"
-                />
-              )}
-            </React.Fragment>
-          )
-        })}
-      </Svg>
-      <T size={size * 0.235} color={cyan} style={{ fontFamily: monoBold, ...glow }}>
-        {value}%
-      </T>
-    </View>
-  )
-}
-function QuestRow({
-  name,
-  count,
-  target,
-  verified = false,
-  rest = false,
-  walk = false,
-  done,
-  on,
-  label,
-  today = false,
-}: {
-  name: string
-  count: number
-  target: number
-  verified?: boolean
-  rest?: boolean
-  walk?: boolean
-  done: boolean
-  on: () => void
-  label: string
-  today?: boolean
-}) {
-  const small = useWindowDimensions().width < 370,
-    hold = name === 'Plank'
-  const extra = count - target,
-    pct = Math.min(100, Math.floor((100 * count) / target))
-  const value = walk
-    ? (count / 1000).toFixed(1) + ' / ' + (target / 1000).toFixed(1) + ' km'
-    : hold
-      ? count + 's / ' + target + 's'
-      : count + ' / ' + target + ' REPS'
-  return (
-    <Tap
-      label={label}
-      on={on}
-      style={{
-        ...row,
-        minHeight: 44,
-        gap: 8,
-        paddingHorizontal: 9,
-        paddingVertical: 6,
-        borderWidth: 1.3,
-        borderRadius: 6,
-        borderColor: done ? '#346d8c' : border,
-        backgroundColor: done ? '#173448' : '#132431',
-      }}
-    >
-      <View
-        style={{
-          ...center,
-          width: 16,
-          height: 16,
-          borderWidth: 1.4,
-          borderRadius: 3,
-          borderColor: done ? cyan : '#577585',
-        }}
-      >
-        {done && <Check color={cyan} size={13} strokeWidth={3} />}
-      </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <View style={{ ...between, gap: 3 }}>
-          <View style={{ ...row, flex: 1, gap: 5, flexWrap: 'wrap' }}>
-            <Head size={15} style={{ textTransform: 'uppercase' }}>
-              {name}
-            </Head>
-            {((verified && name === 'Push-ups') || (today && !rest && !verified)) && (
-              <Label size={10}>{verified ? (small ? '[CV]' : '[CV VERIFIED]') : '[TODAY]'}</Label>
-            )}
-          </View>
-          <Label size={small ? 10 : 12} color={white} style={{ textTransform: 'none' }}>
-            {rest && !count ? 'REST' : value}
-          </Label>
-        </View>
-        {(walk || extra > 0 || (count > 0 && !done)) && (
-          <View style={row}>
-            <View style={{ flex: 1 }}>
-              <Bar value={pct} height={5} />
-            </View>
-            <Label size={9}>
-              {walk ? pct + '%' : extra > 0 ? '+' + extra + (hold ? 's' : '') + ' EXTRA' : pct + '%'}
-            </Label>
-          </View>
-        )}
-      </View>
-    </Tap>
-  )
-}
 export function Home({ s, go }: Props) {
-  const { day, plan } = s,
+  const { day, plan, wallet } = s,
     v = s.battles[s.week],
-    rest = plan.rest || day.recovery
+    rest = plan.rest || day.recovery,
+    cap = s.p.paid === null ? 34200 : 300000
   const small = useWindowDimensions().width < 370
+  const page = usePageHeight(s.demo)
+  const [expanded, expand] = useState(false)
+  const rows = (['Push-up', 'Squat', 'Plank'] as const).map((ex) => {
+    const valid = day.sessions.filter((x) => x.verified && x.exercise === ex),
+      count = Math.max(0, ...valid.map((x) => x.count)),
+      target = plan.targets[ex],
+      xp = valid.reduce((sum, x) => sum + (x.receipt?.xp ?? 0), 0)
+    return {
+      name: ex === 'Plank' ? ex : ex + 's',
+      label: 'Train ' + ex,
+      route: rest ? 'Train' : 'Train/' + ex,
+      done: count >= target,
+      sub: rest
+        ? 'Recovery day'
+        : count +
+          ' / ' +
+          target +
+          (ex === 'Plank' ? ' sec' : ' reps') +
+          (count > target ? '  •  +' + (count - target) + ' extra' : ''),
+      info: valid.length
+        ? (xp ? '+' + xp + ' XP  •  ' : '') + 'Verified'
+        : rest
+          ? 'Rest'
+          : plan.exercise === ex
+            ? 'Today’s set'
+            : 'Optional',
+    }
+  })
+  rows.push({
+    name: 'Walking',
+    label: 'Take a Walk',
+    route: 'Take a Walk',
+    done: day.done.includes(4),
+    sub:
+      ((day.walkMetres ?? 0) / 1000).toFixed(1) +
+      ' / ' +
+      (walkReferenceMetres / 1000).toFixed(1) +
+      ' km',
+    info: day.done.includes(4) ? 'Logged' : 'Log walk',
+  })
   return (
     <>
-      <Status s={s} go={go} />
-      <Frame style={{ ...row, gap: small ? 11 : 16, paddingVertical: 16 }}>
-        <Gauge value={v.progress} />
-        <View style={{ flex: 1, gap: 3 }}>
-          <Head size={small ? 16 : 19}>SYSTEM READINESS</Head>
-          <Label size={small ? 9 : 10}>[ Victory threshold: {v.threshold}% ]</Label>
-          <Label size={small ? 9 : 10}>
-            [{' '}
-            {v.won
-              ? 'Raid cleared'
-              : v.ready
-                ? 'Deterministic ready'
-                : 'Preparation ' + v.completion + '% complete'}{' '}
-            ]
-          </Label>
-          <Tap
-            on={() => go('Reminders')}
-            label="Quest reminders"
-            style={{ alignItems: 'flex-start', marginTop: 6 }}
+      <View style={{ minHeight: page, justifyContent: 'space-between', gap: 17 }}>
+        <Status s={s} go={go} />
+        <Tap label="Quest reminders" on={() => go('Reminders')}>
+          <Card
+            style={{
+              gap: 6,
+              paddingVertical: 15,
+              minHeight: page * 0.211,
+              justifyContent: 'space-between',
+            }}
           >
-            <View
-              style={{
-                ...row,
-                gap: 4,
-                padding: 5,
-                borderWidth: 1,
-                borderColor: border,
-                borderRadius: 5,
-                backgroundColor: '#152633',
-                flexWrap: 'wrap',
-              }}
-            >
-              <Label size={small ? 9 : 10}>Next quest in</Label>
-              <Countdown s={s} />
+            <Label strong>System readiness</Label>
+            <Head size={27}>
+              {v.progress}% {v.won ? 'Cleared' : v.ready ? 'Ready' : 'Prepared'}
+            </Head>
+            <T size={small ? 11 : 10} style={{ letterSpacing: -0.13 }} color={gray}>
+              Threshold: {v.threshold}% required •{' '}
+              {v.won
+                ? 'Boss defeated'
+                : v.available
+                  ? 'Battle open'
+                  : v.ready
+                    ? 'Boss battle eligible'
+                    : 'In progress'}{' '}
+              • <NextSlot s={s} />
+            </T>
+            <View style={{ marginTop: 8 }}>
+              <Bar large threshold={v.threshold} value={v.progress} />
+            </View>
+          </Card>
+        </Tap>
+        <View style={{ gap: 10 }}>
+          <Tap label="All quests" on={() => go('Quests')} style={{ ...between }}>
+            <View style={{ gap: 5 }}>
+              <Label strong>Daily quests</Label>
+              <T color={gray} size={12}>
+                {rows.filter((x) => x.done).length} of {rows.length} complete
+              </T>
             </View>
           </Tap>
+          <Card style={{ padding: 0, gap: 0 }}>
+            {rows
+              .filter((_, i) => expanded || i !== (plan.exercise === 'Plank' ? 1 : 2))
+              .map((r, i) => (
+                <Tap
+                  key={r.label}
+                  label={r.label}
+                  on={() => go(r.route)}
+                  style={{
+                    ...row,
+                    ...(i ? line : {}),
+                    minHeight: Math.max(57, page * 0.105),
+                    paddingVertical: 10,
+                    paddingHorizontal: 13,
+                    gap: 11,
+                  }}
+                >
+                  <View
+                    style={{
+                      ...center,
+                      width: 18,
+                      height: 18,
+                      borderRadius: 9,
+                      borderWidth: 1.5,
+                      borderColor: r.done ? cyan : gray,
+                      backgroundColor: r.done ? cyan : 'transparent',
+                    }}
+                  >
+                    {r.done && <Check size={13} strokeWidth={3} color={black} />}
+                  </View>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <T bold size={14}>
+                      {r.name}
+                    </T>
+                    <T color={gray} size={12}>
+                      {r.sub}
+                    </T>
+                  </View>
+                  <T size={11.5} color={gray} style={{ maxWidth: '42%', textAlign: 'right' }}>
+                    {r.info}
+                  </T>
+                </Tap>
+              ))}
+          </Card>
         </View>
-      </Frame>
-      <Frame style={{ gap: 6 }}>
-        <Tap
-          label="All quests"
-          on={() => go('Quests')}
-          style={{ ...between, minHeight: 32, marginTop: -6 }}
-        >
-          <Label size={14} strong color={white}>
-            [ DAILY QUESTS – {rest ? 'REST' : 'ACTIVE'} ]
-          </Label>
-          <ChevronRight size={16} color={gray} />
-        </Tap>
-        {(['Push-up', 'Squat', 'Plank'] as const).map((ex) => {
-          const valid = day.sessions.filter((x) => x.verified && x.exercise === ex)
-          const count = Math.max(0, ...valid.map((x) => x.count)),
-            target = plan.targets[ex]
-          return (
-            <QuestRow
-              key={ex}
-              label={'Train ' + ex}
-              name={ex === 'Plank' ? ex : ex + 's'}
-              rest={rest}
-              count={count}
-              target={target}
-              done={count >= target}
-              verified={valid.length > 0}
-              today={plan.exercise === ex}
-              on={() => go(rest ? 'Train' : 'Train/' + ex)}
-            />
-          )
-        })}
-        <QuestRow
-          walk
-          name="Walking"
-          count={day.walkMetres ?? 0}
-          target={walkReferenceMetres}
-          done={day.done.includes(4)}
-          on={() => go('Take a Walk')}
-          label="Take a Walk"
-          rest={day.recovery}
-        />
-      </Frame>
-      <Tap on={() => go('Story')} label="Weekly boss">
-        <Window title="! System alert: Weekly boss">
-          <View style={between}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Label strong color={white} size={12}>
-                {v.name} [ WK {s.week + 1} ]
-              </Label>
-              <Label size={10}>
-                {v.won
-                  ? 'Cleared'
+        <View style={{ ...row, alignItems: 'stretch', gap: 12 }}>
+          {[
+            [
+              'Boss',
+              v.name +
+                (v.won
+                  ? ' cleared'
                   : v.available
-                    ? 'Engage now'
-                    : v.remainingHours > 0
-                      ? Math.floor(v.remainingHours / 24) +
-                        'D ' +
-                        (v.remainingHours % 24) +
-                        'H remaining'
-                      : 'Encounter closed'}
-              </Label>
-            </View>
-            <View style={{ gap: 5 }}>
-              <Label size={10}>Preparation: {v.progress}%</Label>
-              <Bar value={v.progress} />
-            </View>
-          </View>
-        </Window>
+                    ? ' ready'
+                    : v.remainingHours
+                      ? ' in ' +
+                        (v.remainingHours >= 24
+                          ? Math.floor(v.remainingHours / 24) + 'd'
+                          : eta(v.remainingHours))
+                      : ''),
+              'Threat Tier ' + threat(s.week) + ' • ' + v.progress + '% prepped',
+              'Story',
+              'Weekly boss',
+            ],
+            [
+              'Cashback',
+              money(wallet.earned),
+              'Goal: ' + money(cap) + ' (' + Math.floor((100 * wallet.earned) / cap) + '%)',
+              'Rewards',
+              'Cashback',
+            ],
+          ].map(([title, value, sub, route, label]) => (
+            <Tap key={title} label={label} on={() => go(route)} style={{ flex: 1 }}>
+              <Card style={{ flex: 1, gap: 6, padding: small ? 10 : 13 }}>
+                <Label strong>{title}</Label>
+                <Head size={small ? 15 : 17}>{value}</Head>
+                <T color={gray} size={10} style={{ letterSpacing: -0.12 }}>
+                  {sub}
+                </T>
+              </Card>
+            </Tap>
+          ))}
+        </View>
+      </View>
+      <Tap style={between} on={() => expand(!expanded)} expanded={expanded}>
+        <T color={cyan} size={14}>
+          {expanded ? 'Show summary' : 'Show all four quests'}
+        </T>
+        <ChevronRight
+          size={16}
+          color={cyan}
+          style={{ transform: [{ rotate: expanded ? '-90deg' : '90deg' }] }}
+        />
+      </Tap>
+      <Tap label="Nutrition" style={{ ...between, ...line }} on={() => go('Meals')}>
+        <View style={row}>
+          <Utensils color={cyan} size={17} />
+          <T bold size={14}>
+            Nutrition
+          </T>
+        </View>
+        <View style={row}>
+          <Note>{day.meals.length} meals</Note>
+          <ChevronRight color={gray} size={16} />
+        </View>
       </Tap>
     </>
   )
@@ -387,94 +346,77 @@ function Victory() {
 export function Story({ s, save }: Props) {
   const [index, set] = useState(s.week),
     [expanded, expand] = useState(false)
+  const page = usePageHeight(s.demo)
   const v = s.battles[index],
-    limit = Math.max(...s.stats.attributes, ...v.enemy, 1)
+    margins = s.stats.attributes.map((n, i) => n - v.enemy[i]),
+    best = margins.indexOf(Math.max(...margins))
   return (
-    <Window title={'Boss raid: ' + v.name}>
-      <View style={{ gap: 4 }}>
-        <Label>
-          Week {index + 1} // {v.length}D encounter • {v.arc}
-        </Label>
-        <Label>
-          Battle time:{' '}
-          {v.won
-            ? 'Cleared'
-            : v.available
-              ? 'Ready'
-              : v.remainingHours
-                ? v.remainingHours + 'h remaining'
-                : 'Closed'}
-        </Label>
-      </View>
-      <View
-        style={{ ...row, ...line, paddingVertical: 12, borderBottomColor: border, borderBottomWidth: 1 }}
-      >
-        {[s.stats.attributes, v.enemy].map((values, i) => (
-          <View
-            key={i}
-            style={{
-              flex: 1,
-              gap: 7,
-              ...(i ? { paddingLeft: 9, borderLeftWidth: 1, borderLeftColor: border } : {}),
-            }}
-          >
-            <Label>[ {i ? 'Boss' : 'Player'} stats ]</Label>
-            {values.map((n, j) => (
-              <View key={j} style={{ ...row, gap: 5 }}>
-                <Label size={10}>{['STR', 'END', 'MOB', 'DIS', 'REC'][j]}</Label>
-                <View style={{ ...row, gap: 2, flex: 1 }}>
-                  {Array.from({ length: 10 }, (_, k) => (
-                    <View
-                      key={k}
-                      style={{
-                        flex: 1,
-                        borderColor: k < Math.round((n * 10) / limit) ? cyan : '#385060',
-                        borderTopWidth: 2,
-                        borderBottomWidth: 2,
-                        height: 6,
-                      }}
-                    />
-                  ))}
-                </View>
-                <Label color={white} size={12} strong>
-                  {n}
-                </Label>
-              </View>
-            ))}
-          </View>
-        ))}
-      </View>
-      <View style={{ gap: 4 }}>
-        <Label color={white}>
-          Outcome:{' '}
-          {v.won
-            ? 'Victory'
-            : v.ready
-              ? 'Deterministic win'
+    <>
+      <View style={{ minHeight: page, gap: 17, justifyContent: 'space-between' }}>
+        <Head size={29}>Weekly Boss</Head>
+        <Card style={{ gap: 6, paddingVertical: 17 }}>
+          <Head size={19}>{v.name}</Head>
+          <Note>
+            Threat Tier {threat(index)} •{' '}
+            {v.won
+              ? 'Defeated'
               : v.available
-                ? 'Rematch available'
-                : 'Preparing'}
-        </Label>
-        <Label size={10}>
-          {v.progress}% readiness • {v.completion}% goals // {v.threshold}% required
-        </Label>
+                ? 'Battle open'
+                : v.remainingHours
+                  ? 'Arrives in ' + eta(v.remainingHours)
+                  : 'Closed'}
+          </Note>
+          <Head size={16} style={{ marginTop: 15 }}>
+            {v.progress}% Readiness
+          </Head>
+          <Note>
+            ({v.threshold}% required) • {v.won ? 'Victory' : v.ready ? 'Ready' : 'Preparing'}
+          </Note>
+          <View style={{ marginTop: 7 }}>
+            <Bar large value={v.progress} threshold={v.threshold} />
+          </View>
+        </Card>
+        <Label strong>You vs Boss</Label>
+        <Card style={{ gap: 0, paddingVertical: 5, marginTop: -6 }}>
+          {['Stat', 'Strength', 'Endurance', 'Mobility', 'Discipline', 'Recovery'].map((name, i) => (
+            <View
+              key={name}
+              style={{ ...row, ...(i ? line : {}), minHeight: Math.max(32, page * 0.061) }}
+            >
+              <T size={14} bold={!i} color={i ? white : gray} style={{ flex: 1 }}>
+                {name}
+              </T>
+              <View style={{ ...row, width: '22%', justifyContent: 'flex-end' }}>
+                {i - 1 === best && margins[best] > 0 && <Dot size={7} />}
+                <T bold size={14}>
+                  {i ? s.stats.attributes[i - 1] : 'You'}
+                </T>
+              </View>
+              <T size={14} bold={!i} color={gray} style={{ width: '23%', textAlign: 'right' }}>
+                {i ? v.enemy[i - 1] : 'Boss'}
+              </T>
+            </View>
+          ))}
+        </Card>
+        {v.won ? (
+          <>
+            <Victory />
+            {s.companion.recent[0]?.key.startsWith('win') && <MessageBox s={s} />}
+          </>
+        ) : (
+          <Btn lightText disabled={!v.available} on={() => save('battle', { week: index })}>
+            {v.available && !v.ready ? 'Rematch' : 'Start Battle'}
+          </Btn>
+        )}
       </View>
-      {v.won ? (
-        <>
-          <Victory />
-          {s.companion.recent[0]?.key.startsWith('win') && <MessageBox s={s} />}
-        </>
-      ) : (
-        <Btn disabled={!v.available} on={() => save('battle', { week: index })}>
-          {v.available && !v.ready ? '[ REMATCH ]' : '[ ENGAGE BOSS RAID ]'}
-        </Btn>
-      )}
       <View style={{ ...between, marginVertical: -9 }}>
         <Tap on={() => set(index - 1)} disabled={!index}>
           <Label>‹ Prev</Label>
         </Tap>
         <Tap label="Weekly goals" on={() => expand(!expanded)} expanded={expanded}>
-          <Label color={cyan}>Weekly goals {expanded ? '−' : '+'}</Label>
+          <Label color={cyan}>
+            Week {index + 1} goals {expanded ? '−' : '+'}
+          </Label>
         </Tap>
         <Tap on={() => set(index + 1)} disabled={index === s.week}>
           <Label>Next ›</Label>
@@ -482,6 +424,9 @@ export function Story({ s, save }: Props) {
       </View>
       {expanded && (
         <>
+          <Note>
+            {v.arc} • {v.length} days • {v.completion}% goals complete
+          </Note>
           {v.breakdown.map((f) => (
             <View key={f.name} style={between}>
               <T size={14}>{f.name}</T>
@@ -505,6 +450,6 @@ export function Story({ s, save }: Props) {
           <Note>Victory earns a medal, 500 XP and ₹30 simulated credit.</Note>
         </>
       )}
-    </Window>
+    </>
   )
 }

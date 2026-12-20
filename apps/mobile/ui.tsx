@@ -1,36 +1,42 @@
-import { Corners, Wash, glow } from './Glass'
-import { cyan } from './theme'
-import React, { useState, useEffect, useRef } from 'react'
+import * as Haptics from 'expo-haptics'
+import { Check, ChevronRight } from 'lucide-react-native'
+import React, { useEffect, useRef, useState } from 'react'
 import {
+  AccessibilityInfo,
+  Animated,
   Image,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
   useWindowDimensions,
   View,
-  Text,
-  Pressable,
-  TextInput,
-  Platform,
-  Animated,
-  AccessibilityInfo,
-  type ViewStyle,
   type TextStyle,
+  type ViewStyle,
 } from 'react-native'
-import { ChevronRight, Check } from 'lucide-react-native'
-import * as Haptics from 'expo-haptics'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   black,
-  white,
-  gray,
-  border,
-  surface,
-  track,
-  useTheme,
-  display,
   body,
+  border,
+  cyan,
+  display,
+  gray,
   mono,
   monoBold,
   radius,
+  surface,
+  track,
+  useTheme,
+  white,
 } from './theme'
-export { black, white, gray, border, useTheme } from './theme'
+export { black, border, gray, useTheme, white } from './theme'
+// Reserve space for the header, bottom bar, scroll padding and optional sample notice.
+export function usePageHeight(demo: boolean, header = 58) {
+  const { height } = useWindowDimensions(),
+    { top, bottom } = useSafeAreaInsets()
+  return Math.min(805, height - top - bottom - header - 60 - (demo ? 16 : 0) - 39)
+}
 export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 9 },
   between: ViewStyle = { ...row, justifyContent: 'space-between' },
   center: ViewStyle = { alignItems: 'center', justifyContent: 'center' },
@@ -38,7 +44,7 @@ export const row: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap:
 type Kids = { children?: React.ReactNode }
 export function T({
   children,
-  size = 16,
+  size = 15,
   color = white,
   bold,
   style,
@@ -62,7 +68,7 @@ export function T({
 }
 export function Note({ children }: Kids) {
   return (
-    <T size={14} color={gray}>
+    <T size={13} color={gray}>
       {children}
     </T>
   )
@@ -80,7 +86,7 @@ export function Label({
       size={size}
       style={{
         fontFamily: strong ? monoBold : mono,
-        letterSpacing: 0.24,
+        letterSpacing: 0.62,
         textTransform: 'uppercase',
         ...style,
       }}
@@ -101,7 +107,7 @@ export function Head({
       color={color}
       style={{
         fontFamily: display,
-        letterSpacing: size * 0.025,
+        letterSpacing: -size * 0.025,
         lineHeight: Math.ceil(size * 1.2),
         ...style,
       }}
@@ -115,14 +121,28 @@ export function Title({ children }: Kids) {
 }
 export function Brand() {
   return (
-    <View style={{ ...row, gap: 4 }}>
-      <Image source={require('./assets/mark.png')} style={{ width: 33, height: 33 }} />
-      <View style={{ paddingHorizontal: 9, paddingVertical: 2 }}>
-        <T size={18} color={cyan} style={{ fontFamily: monoBold, ...glow }}>
-          LIMITBREAK
-        </T>
-        <Corners small />
-      </View>
+    <T bold size={18} style={{ letterSpacing: 1.45 }}>
+      LIMITBREAK
+    </T>
+  )
+}
+export function Dot({ size = 8, color = cyan }: { size?: number; color?: string }) {
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
+}
+export function Metrics({ items }: { items: [string, string | number][] }) {
+  return (
+    <View style={{ ...row, gap: 0, paddingVertical: 15 }}>
+      {items.map(([name, value], i) => (
+        <View
+          key={name}
+          style={{ ...center, flex: 1, gap: 4, borderLeftWidth: i ? 1 : 0, borderColor: border }}
+        >
+          <T size={12} color={gray}>
+            {name}
+          </T>
+          <Head size={19}>{value}</Head>
+        </View>
+      ))}
     </View>
   )
 }
@@ -136,7 +156,7 @@ export function Card({ children, style }: Kids & { style?: ViewStyle }) {
           borderColor: border,
           borderWidth: 1,
           borderRadius: radius.card,
-          backgroundColor: surface + 'F5',
+          backgroundColor: surface,
           overflow: 'hidden',
         },
         style,
@@ -179,7 +199,7 @@ export function Tap({
       style={({ pressed }) => [
         { minHeight: 44, justifyContent: 'center' },
         style,
-        { opacity: disabled ? 0.45 : pressed ? 0.65 : 1 },
+        { opacity: disabled && !selected ? 0.45 : pressed ? 0.65 : 1 },
         focus && Platform.OS !== 'web' ? { outlineColor: accent, outlineWidth: 1 } : {},
       ]}
     >
@@ -202,15 +222,16 @@ export function Reveal({ children }: Kids) {
       opacity.stopAnimation()
     }
   }, [])
-  return <Animated.View style={{ opacity, gap: 16 }}>{children}</Animated.View>
+  return <Animated.View style={{ opacity, gap: 19 }}>{children}</Animated.View>
 }
 export function Btn({
   children,
   on,
   ghost,
   disabled,
-}: Kids & { on: () => void; ghost?: boolean; disabled?: boolean }) {
-  const { accent, tint } = useTheme()
+  lightText,
+}: Kids & { on: () => void; ghost?: boolean; disabled?: boolean; lightText?: boolean }) {
+  const { accent } = useTheme()
   return (
     <Tap
       on={on}
@@ -218,8 +239,7 @@ export function Btn({
       disabled={disabled}
       style={{
         ...center,
-        backgroundColor: ghost ? surface : tint,
-        boxShadow: ghost ? undefined : '0 0 12px #35bdff2e',
+        backgroundColor: ghost ? surface : accent,
         minHeight: 46,
         borderWidth: 1,
         borderColor: ghost ? border : accent,
@@ -227,11 +247,7 @@ export function Btn({
         paddingHorizontal: 12,
       }}
     >
-      <Head
-        size={16}
-        style={{ textTransform: 'uppercase', letterSpacing: 0.65, textAlign: 'center' }}
-        color={white}
-      >
+      <Head size={16} style={{ textAlign: 'center' }} color={ghost || lightText ? white : black}>
         {children}
       </Head>
     </Tap>
@@ -311,7 +327,7 @@ export function Choices({
             backgroundColor: x === value ? tint : surface,
           }}
         >
-          <T bold size={15} color={x === value ? ink : white}>
+          <T bold size={13} color={x === value ? ink : white}>
             {x}
           </T>
         </Tap>
@@ -324,36 +340,46 @@ export function Bar({
   large,
   color,
   height,
+  threshold,
 }: {
   value: number
   large?: boolean
   color?: string
   height?: number
+  threshold?: number
 }) {
-  const { accent } = useTheme()
+  const pct = Math.min(100, Math.max(0, value)),
+    h = height ?? (large ? 7 : 5)
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(value) }}
-      style={{
-        height: height ?? (large ? 8 : 5),
-        backgroundColor: track,
-        boxShadow: value > 0 ? '0 0 10px #2ad1ff26' : undefined,
-        borderRadius: radius.pill,
-        overflow: 'hidden',
-      }}
+      accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
+      style={{ backgroundColor: track, height: h, borderRadius: 10 }}
     >
       <View
         style={{
-          backgroundColor: color ?? accent,
-          overflow: 'hidden',
-          height: '100%',
-          width: `${Math.min(100, Math.max(0, value))}%`,
-          borderRadius: radius.pill,
+          height: h,
+          width: (pct + '%') as `${number}%`,
+          borderRadius: 10,
+          backgroundColor: color ?? cyan,
         }}
-      >
-        {!color && <Wash horizontal from="#2882BC" to="#56DEFF" />}
-      </View>
+      />
+      {threshold != null && (
+        <View
+          style={{
+            position: 'absolute',
+            left: `${threshold}%`,
+            marginLeft: -3,
+            top: -3,
+            width: 6,
+            height: h + 6,
+            backgroundColor: cyan,
+            borderLeftWidth: 2,
+            borderRightWidth: 2,
+            borderColor: surface,
+          }}
+        />
+      )}
     </View>
   )
 }
@@ -393,7 +419,7 @@ export function Item({
         icon
       )}
       <View style={{ flex: 1, gap: 1 }}>
-        <T bold size={16} style={{ letterSpacing: 0.35 }}>
+        <T bold size={14}>
           {name}
         </T>
         {!!sub && <Note>{sub}</Note>}
@@ -454,107 +480,73 @@ export function Sections({
   items,
   value,
   set,
+  tone,
 }: {
   items: string[]
+  tone?: 'rail' | 'pill'
   value: string
   set: (value: string) => void
 }) {
-  const { accent, ink, tint } = useTheme()
+  const compact = useWindowDimensions().width < 365
   return (
     <View
       style={{
         ...row,
-        gap: 4,
+        backgroundColor: tone === 'pill' ? surface : track,
+        gap: 2,
         padding: 3,
+        borderWidth: tone === 'pill' ? 1 : 0,
         borderColor: border,
-        borderWidth: 1,
-        borderRadius: radius.card,
-        backgroundColor: surface,
+        borderRadius: tone === 'pill' ? 30 : 10,
       }}
     >
       {items.map((x) => (
         <Tap
           key={x}
           label={x}
-          selected={value === x}
+          selected={x === value}
           on={() => set(x)}
           style={{
             ...center,
             flex: 1,
-            borderWidth: 1,
-            borderRadius: radius.control,
-            borderColor: value === x ? accent : 'transparent',
-            backgroundColor: value === x ? tint : 'transparent',
+            minHeight: tone === 'rail' ? 32 : 36,
+            borderRadius: tone === 'pill' ? 28 : 8,
+            backgroundColor: value === x ? (tone ? '#1F4B61' : surface) : 'transparent',
+            borderWidth: tone === 'pill' ? 1 : 0,
+            borderColor: value === x ? cyan : 'transparent',
+            ...(!tone && { borderBottomWidth: 2 }),
           }}
         >
-          <Head
-            size={15}
-            style={{ letterSpacing: 0.55, textTransform: 'uppercase', textAlign: 'center' }}
-            color={value === x ? ink : gray}
+          <T
+            size={compact ? 12 : 14}
+            style={{ textAlign: 'center', fontFamily: value === x ? monoBold : body }}
+            color={value === x ? white : gray}
           >
             {x}
-          </Head>
+          </T>
         </Tap>
       ))}
     </View>
   )
 }
-
 export function Window({
   children,
   title,
   aside,
   style,
 }: Kids & { title: string; aside?: React.ReactNode; style?: ViewStyle }) {
-  const small = useWindowDimensions().width < 370
   return (
-    <Frame style={style}>
+    <Card style={style}>
       {!!title && (
-        <View style={{ ...between, flexWrap: 'wrap', rowGap: 1 }}>
-          <Label
-            strong
-            size={small && title.length > 23 ? 12 : title.length > 31 ? 13 : 14}
-            color={white}
-            style={{ flexShrink: 1, letterSpacing: 0 }}
-          >
-            {'[ ' + title + ' ]'}
-          </Label>
+        <View style={{ ...between, flexWrap: 'wrap' }}>
+          <Head size={17} style={{ flexShrink: 1 }}>
+            {title}
+          </Head>
           {aside}
         </View>
       )}
       {children}
-    </Frame>
+    </Card>
   )
 }
-export function Frame({ children, style }: Kids & { style?: ViewStyle }) {
-  return (
-    <View
-      style={{
-        borderColor: border,
-        borderWidth: 1.25,
-        borderRadius: radius.window,
-        padding: 13,
-        gap: 10,
-        backgroundColor: surface,
-        ...style,
-      }}
-    >
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          borderRadius: 5,
-          overflow: 'hidden',
-        }}
-      >
-        <Wash from="#101a24" to="#0e1822" />
-      </View>
-      {children}
-      <Corners inset={-1.25} />
-    </View>
-  )
-}
+export const Frame = Card

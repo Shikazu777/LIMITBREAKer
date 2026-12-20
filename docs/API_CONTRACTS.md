@@ -12,7 +12,8 @@ Send POST /api/{action} with Content-Type application/json. Authenticated calls 
 | state | Returns profile, programme, day, assignments, stats, battles, score estimate, history and simulated wallet, or onboarding state. |
 | ticket | exercise. Returns single-use ticket. |
 | finish, manual | exercise and effort. Finish takes ticket and frames of elapsed ms, angle, alignment, visibility percent. Manual takes count. |
-| water, meal, rest, quest | 250 ml increment, meal fields name/portion/kcal/protein, optional carbs/fat and edit ID, adapted rest, or task index and review. |
+| water, meal, rest, quest | 250 ml increment, meal fields name/portion/kcal/protein, optional carbs/fat, meal type and edit ID, adapted rest, or task index and review. |
+| nutritionGoals | Private daily targets. Send integer kcal (1–10000), protein and fat (1–500 g), and carbs (1–1000 g), or clear set to true. Uses the usual day and request fields. |
 | battle, subscribe, withdraw | Zero-based week, activate simulation in grace, or reserve available simulated balance. |
 | board | rank, zero-based page, optional at timestamp and username search. Returns 20 public rows at most. |
 | privacy, report | public, share, research and avatar, or public name and reason. |

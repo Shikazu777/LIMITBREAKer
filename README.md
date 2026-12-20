@@ -6,7 +6,9 @@ A native iOS and Android fitness RPG in development. Build a routine, face your 
 
 <p><img src="docs/screens/training.png" width="31%" alt="Training and camera setup"><img src="docs/screens/progression.png" width="31%" alt="Expandable attributes"><img src="docs/screens/character.png" width="31%" alt="Front and back muscle focus"></p>
 
-**Home** shows your next quest. **Train** counts three camera movements and logs six guided exercises. **Stats** holds your attributes, records and global rank. **Rivals** opens the [training guide](docs/CHARACTER_KNOWLEDGE.md) and compares your last two verified practice days. **Ledger** tracks the weekly boss and simulated cashback. Open **[ ! ]** for system alerts and reminders. Optional coaching starts off.
+<p><img src="docs/screens/rivals.png" width="31%" alt="Rival selection"><img src="docs/screens/nutrition.png" width="31%" alt="Nutrition targets"><img src="docs/screens/profile.png" width="31%" alt="Player profile"></p>
+
+**Home** shows your next quest. **Train** counts three camera movements and logs six guided exercises. **Stats** holds your attributes, records and global rank. **Rivals** opens the [training guide](docs/CHARACTER_KNOWLEDGE.md) and compares your last two verified practice days. **Ledger** tracks simulated cashback. Open the bell for alerts and reminders. Tap the boss card on Home to compare stats and see when the battle opens. Nutrition supports optional daily targets and meal categories. Optional coaching starts off.
 
 The [SSS Home](docs/screens/sss-home.png) and A-class examples use [illustrative test data](tests/showcase.mjs). The default demo starts at E. New accounts start unplaced until they qualify for an assessment. Tap the class badge for the [tier guide](docs/screens/tiers.png). Class colors identify the eight shields inside the cyan interface.
 
@@ -25,7 +27,7 @@ npm run web
 DEMO=1 npm run api
 ```
 
-Open [the local demo](http://localhost:3000). It signs in to one shared sample hunter in a separate SQLite database. Try Ledger → Weekly Boss, switch rank classes in Stats → Global Rank, inspect a public profile and record a meal. Never expose demo mode publicly. The model installer verifies a pinned Google Pose Landmarker Lite artifact and copies MediaPipe's local web runtime. No camera stream leaves the device.
+Open [the local demo](http://localhost:3000). It signs in to one shared sample hunter in a separate SQLite database. Try Home → Weekly Boss, switch rank classes in Stats → Full leaderboard, inspect a public profile and record a meal. Never expose demo mode publicly. The model installer verifies a pinned Google Pose Landmarker Lite artifact and copies MediaPipe's local web runtime. No camera stream leaves the device.
 
 ## Accounts and founder console
 

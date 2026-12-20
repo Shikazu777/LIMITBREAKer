@@ -1,35 +1,47 @@
+import { Plus, Settings } from 'lucide-react-native'
 import React, { useState } from 'react'
 import { View } from 'react-native'
-import { tasks, sessions, type Session } from '../../packages/rules'
-import { exercises } from '../../packages/pose'
+import { advice, classify } from '../../packages/coach'
 import {
-  foods,
   foodCategories,
-  scaleFood,
+  foods,
   mealInsights,
+  scaleFood,
   type FoodCategory,
 } from '../../packages/nutrition'
-import {
-  T,
-  Title,
-  Note,
-  Btn,
-  Field,
-  Choices,
-  Card,
-  Bar,
-  Item,
-  Tap,
-  Reveal,
-  useTheme,
-  Label,
-  line,
-  between,
-  row,
-} from './ui'
+import { exercises } from '../../packages/pose'
+import { mealTypes, sessions, tasks, type Session } from '../../packages/rules'
 import { api, type Props } from './client'
-import { advice, classify } from '../../packages/coach'
-export function Meals({ s, save }: Props) {
+import { border, gray, surface } from './theme'
+import {
+  Bar,
+  Btn,
+  Card,
+  Choices,
+  Dot,
+  Field,
+  Head,
+  Label,
+  Note,
+  Reveal,
+  T,
+  Tap,
+  Title,
+  between,
+  center,
+  line,
+  row,
+  usePageHeight,
+  useTheme,
+} from './ui'
+export function Meals({ s, save, go }: Props) {
+  const page = usePageHeight(s.demo, 0)
+  const goals = s.p.profile.nutritionGoals
+  const [fields, setFields] = useState(
+    [goals?.kcal, goals?.protein, goals?.carbs, goals?.fat].map((x) => (x ? String(x) : '')),
+  )
+  const [mode, show] = useState('overview'),
+    [type, setType] = useState('Breakfast')
   const { ink } = useTheme()
   const [cat, setCat] = useState<FoodCategory | 'All'>('All')
   const [name, N] = useState('Dal'),
@@ -70,45 +82,339 @@ export function Meals({ s, save }: Props) {
   const totalCarbs = s.day.meals.reduce((a, m) => a + (m.carbs ?? 0), 0)
   const totalFat = s.day.meals.reduce((a, m) => a + (m.fat ?? 0), 0)
   const insights = mealInsights([...s.p.trialDays, ...s.p.days], s.n, s.p.paid)
-  return (
-    <>
-      <Card>
-        <View style={between}>
-          <Title>
-            {s.day.meals.length} meals · ~{totalKcal} kcal
-          </Title>
-          <Label color={ink}>{totalProtein} g protein</Label>
-        </View>
-        {(totalCarbs > 0 || totalFat > 0) && (
-          <Note>
-            Carbs ~{totalCarbs} g · Fat ~{totalFat} g
-          </Note>
-        )}
-        {s.day.meals.map((m) => (
-          <Item
-            key={m.id}
-            name={m.name}
-            sub={
-              m.portion +
-              ' g · ' +
-              m.kcal +
-              ' kcal · ' +
-              m.protein +
-              ' g protein' +
-              (m.carbs !== undefined ? ' · ' + m.carbs + 'g C · ' + (m.fat ?? 0) + 'g F' : '')
-            }
-            on={() => {
-              N(m.name)
-              K(String(m.kcal))
-              P(m.portion)
-              G(String(m.protein))
-              setCarbs(m.carbs !== undefined ? String(m.carbs) : '')
-              setFat(m.fat !== undefined ? String(m.fat) : '')
-              E(m.id)
+  const format = (n: number) => n.toLocaleString('en-IN')
+  const pct = goals ? Math.round((totalKcal * 100) / goals.kcal) : 0
+  if (mode === 'settings')
+    return (
+      <>
+        <Head size={25}>Daily targets</Head>
+        <Card>
+          <Note>Optional personal targets for your overview. These do not affect rewards or rank.</Note>
+          {['Calories (kcal)', 'Protein (g)', 'Carbs (g)', 'Fat (g)'].map((label, i) => (
+            <Field
+              key={label}
+              title={label}
+              number
+              value={fields[i]}
+              set={(v) => setFields(fields.map((x, j) => (i === j ? v : x)))}
+            />
+          ))}
+          <Btn
+            disabled={fields.some(
+              (x, i) => !Number.isInteger(+x) || +x <= 0 || +x > [10000, 500, 1000, 500][i],
+            )}
+            on={async () => {
+              const [kcal, protein, carbs, fat] = fields.map(Number)
+              if (await save('nutritionGoals', { kcal, protein, carbs, fat })) show('overview')
+            }}
+          >
+            Save targets
+          </Btn>
+          {goals && (
+            <Btn
+              ghost
+              on={async () => {
+                if (await save('nutritionGoals', { clear: true })) {
+                  show('overview')
+                  setFields(['', '', '', ''])
+                }
+              }}
+            >
+              Clear targets
+            </Btn>
+          )}
+          <Btn ghost on={() => show('overview')}>
+            Cancel
+          </Btn>
+        </Card>
+      </>
+    )
+  if (mode === 'editor')
+    return (
+      <>
+        <Card>
+          <Tap style={between} on={() => show('overview')}>
+            <Note>‹ Nutrition</Note>
+          </Tap>
+          <Title>{edit ? 'Correct this meal' : 'Log a meal'}</Title>
+          <Choices items={mealTypes} value={type} set={setType} />
+          {!edit && !!recent.length && (
+            <>
+              <Label>Repeat a recent meal</Label>
+              <Choices
+                items={recent.map((m) => m.name)}
+                value=""
+                set={(v) => {
+                  const m = recent.find((x) => x.name === v)!
+                  N(m.name)
+                  P(m.portion)
+                  K(String(m.kcal))
+                  G(String(m.protein))
+                  setCarbs(String(m.carbs ?? ''))
+                  setFat(String(m.fat ?? ''))
+                }}
+              />
+            </>
+          )}
+          <Field title="Search foods" value={query} set={search} />
+          <Choices
+            items={['All', ...foodCategories]}
+            value={cat}
+            set={(x) => setCat(x as FoodCategory | 'All')}
+          />
+          <Choices
+            items={[...visibleFoods, 'Other']}
+            value={selectedFood && visibleFoods.includes(name) ? name : 'Other'}
+            set={(x) => {
+              if (x === 'Other') {
+                N('')
+                K('')
+                G('')
+                setCarbs('')
+                setFat('')
+              } else {
+                const item = foods.find((f) => f.name === x)!
+                estimate(x, String(item.servingGrams))
+              }
             }}
           />
-        ))}
-      </Card>
+          {selectedFood && (
+            <View style={{ ...row, flexWrap: 'wrap', gap: 6 }}>
+              <Note>Quick portion ({selectedFood.servingLabel}):</Note>
+              {[0.5, 1, 1.5, 2].map((mult) => {
+                const grams = String(Math.round(selectedFood.servingGrams * mult))
+                return (
+                  <Tap
+                    key={mult}
+                    on={() => estimate(selectedFood.name, grams)}
+                    style={{ paddingHorizontal: 8 }}
+                  >
+                    <Label color={portion === grams ? ink : undefined}>{mult}×</Label>
+                  </Tap>
+                )
+              })}
+            </View>
+          )}
+          <Field
+            title="Food"
+            value={name}
+            set={(x) => {
+              N(x)
+              K('')
+              G('')
+              setCarbs('')
+              setFat('')
+            }}
+          />
+          <Field title="Portion in grams" value={portion} set={(v) => estimate(name, v)} number />
+          <Note>
+            Rough estimates for common Indian home-cooked foods. Recipes vary. Adjust values before
+            saving.
+          </Note>
+          <Field title="Calories (kcal)" value={kcal} set={K} number />
+          <Field title="Protein (g)" value={protein} set={G} number />
+          <Field title="Carbs (g) · optional" value={carbs} set={setCarbs} number />
+          <Field title="Fat (g) · optional" value={fat} set={setFat} number />
+          <Btn
+            disabled={!name || !(+portion > 0) || !kcal || !protein}
+            on={async () => {
+              if (
+                await save('meal', {
+                  type,
+                  name,
+                  portion,
+                  kcal: +kcal,
+                  protein: +protein,
+                  ...(carbs !== '' ? { carbs: +carbs } : {}),
+                  ...(fat !== '' ? { fat: +fat } : {}),
+                  edit,
+                })
+              ) {
+                show('overview')
+                E('')
+                estimate('Dal', '100')
+              }
+            }}
+          >
+            {edit ? 'Save correction' : 'Confirm meal'}
+          </Btn>
+        </Card>
+        <Note>Participation earns credit. You never need to eat less to win.</Note>
+      </>
+    )
+
+  return (
+    <>
+      <View
+        style={{
+          minHeight: goals && s.day.meals.length >= 3 ? page : undefined,
+          justifyContent: 'space-between',
+          gap: 17,
+        }}
+      >
+        <View
+          style={{ ...between, borderBottomWidth: 1, borderColor: border, paddingBottom: 15, gap: 6 }}
+        >
+          <View style={{ flex: 1, gap: 6 }}>
+            <Head size={26}>Nutrition</Head>
+            <T size={11} color={gray}>
+              Day {s.n} • Daily Overview
+            </T>
+          </View>
+          <Tap
+            label="Log Meal"
+            on={() => {
+              E('')
+              estimate('Dal', '100')
+              search('')
+              setCat('All')
+              setType('Breakfast')
+              show('editor')
+            }}
+            style={{
+              ...row,
+              gap: 5,
+              paddingHorizontal: 11,
+              backgroundColor: surface,
+              borderRadius: 24,
+              borderWidth: 1,
+              borderColor: border,
+              minHeight: 36,
+            }}
+          >
+            <Plus size={16} color={ink} />
+            <T bold size={12} color={ink}>
+              Log Meal
+            </T>
+          </Tap>
+          <Tap label="Daily targets" on={() => show('settings')} style={{ ...center, width: 40 }}>
+            <Settings color={gray} size={20} />
+          </Tap>
+        </View>
+        <Card style={{ gap: 12 }}>
+          <Label strong>Daily calories</Label>
+          <Head size={25}>
+            {format(totalKcal)}
+            {goals ? ' / ' + format(goals.kcal) : ''} kcal
+          </Head>
+          {goals ? (
+            <>
+              <T size={12} color={gray}>
+                {format(Math.abs(goals.kcal - totalKcal))} kcal{' '}
+                {totalKcal > goals.kcal ? 'above target' : 'remaining'} • {pct}% of daily target
+              </T>
+              <Bar large value={pct} />
+            </>
+          ) : (
+            <Tap on={() => show('settings')}>
+              <T size={13} color={ink}>
+                Set personal targets
+              </T>
+            </Tap>
+          )}
+          <View style={{ ...line, ...row, paddingTop: 14, marginTop: 5 }}>
+            {['Protein', 'Carbs', 'Fats'].map((name, i) => {
+              const v = [totalProtein, totalCarbs, totalFat][i],
+                goal = goals && [goals.protein, goals.carbs, goals.fat][i]
+              return (
+                <View key={name} style={{ flex: 1, gap: 7 }}>
+                  <Note>{name}</Note>
+                  <T bold size={14}>
+                    {v}g
+                    {goal && (
+                      <T size={11} color={gray}>
+                        {' '}
+                        / {goal}g
+                      </T>
+                    )}
+                  </T>
+                  {goal && <Bar large value={(100 * v) / goal} />}
+                </View>
+              )
+            })}
+          </View>
+        </Card>
+        <View style={{ gap: 5 }}>
+          <Label strong>Meals</Label>
+          <Note>{s.day.meals.length} recorded</Note>
+        </View>
+        {!!s.day.meals.length && (
+          <Card style={{ padding: 0, gap: 0 }}>
+            {s.day.meals.map((m, i) => (
+              <Tap
+                key={m.id}
+                label={'Edit ' + m.name}
+                style={{ ...row, ...(i ? line : {}), padding: 14, minHeight: 63 }}
+                on={() => {
+                  setType(m.type ?? 'Breakfast')
+                  show('editor')
+                  N(m.name)
+                  K(String(m.kcal))
+                  P(m.portion)
+                  G(String(m.protein))
+                  setCarbs(m.carbs !== undefined ? String(m.carbs) : '')
+                  setFat(m.fat !== undefined ? String(m.fat) : '')
+
+                  E(m.id)
+                  search('')
+                  setCat('All')
+                }}
+              >
+                <View
+                  style={{
+                    ...center,
+                    width: 19,
+                    height: 19,
+                    borderRadius: 10,
+                    backgroundColor: '#192C37',
+                  }}
+                >
+                  <Dot size={8} />
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <T bold size={14}>
+                    {m.type ?? 'Meal'}
+                  </T>
+                  <T size={12} color={gray}>
+                    {m.name} •{' '}
+                    {new Date(m.at).toLocaleTimeString('en-US', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      timeZone: s.p.profile.zone,
+                    })}
+                  </T>
+                </View>
+                <T bold size={14}>
+                  {format(m.kcal)} kcal
+                </T>
+              </Tap>
+            ))}
+          </Card>
+        )}
+        {goals && (
+          <View
+            style={{
+              ...center,
+              alignSelf: 'center',
+              borderRadius: 26,
+              borderWidth: 1,
+              borderColor: border,
+              backgroundColor: surface,
+              padding: 12,
+            }}
+          >
+            <T size={12} color={gray}>
+              Goal: {format(goals.kcal)} kcal •{' '}
+              <T bold size={12}>
+                {format(totalKcal)} kcal logged ({pct}%)
+              </T>
+            </T>
+          </View>
+        )}
+      </View>
+      <Tap label="Back" on={() => go('Quests')} style={center}>
+        <Note>All quests</Note>
+      </Tap>
       <Card>
         <View style={between}>
           <Label color={ink}>Weekly nutrition</Label>
@@ -123,107 +429,6 @@ export function Meals({ s, save }: Props) {
         )}
         <T size={14}>{insights.suggestion}</T>
       </Card>
-      <Card>
-        <Title>{edit ? 'Correct this meal' : 'Log a meal'}</Title>
-        {!edit && !!recent.length && (
-          <>
-            <Label>Repeat a recent meal</Label>
-            <Choices
-              items={recent.map((m) => m.name)}
-              value=""
-              set={(v) => {
-                const m = recent.find((x) => x.name === v)!
-                N(m.name)
-                P(m.portion)
-                K(String(m.kcal))
-                G(String(m.protein))
-                setCarbs(String(m.carbs ?? ''))
-                setFat(String(m.fat ?? ''))
-              }}
-            />
-          </>
-        )}
-        <Field title="Search foods" value={query} set={search} />
-        <Choices
-          items={['All', ...foodCategories]}
-          value={cat}
-          set={(x) => setCat(x as FoodCategory | 'All')}
-        />
-        <Choices
-          items={[...visibleFoods, 'Other']}
-          value={selectedFood && visibleFoods.includes(name) ? name : 'Other'}
-          set={(x) => {
-            if (x === 'Other') {
-              N('')
-              K('')
-              G('')
-              setCarbs('')
-              setFat('')
-            } else {
-              const item = foods.find((f) => f.name === x)!
-              estimate(x, String(item.servingGrams))
-            }
-          }}
-        />
-        {selectedFood && (
-          <View style={{ ...row, flexWrap: 'wrap', gap: 6 }}>
-            <Note>Quick portion ({selectedFood.servingLabel}):</Note>
-            {[0.5, 1, 1.5, 2].map((mult) => {
-              const grams = String(Math.round(selectedFood.servingGrams * mult))
-              return (
-                <Tap
-                  key={mult}
-                  on={() => estimate(selectedFood.name, grams)}
-                  style={{ paddingHorizontal: 8 }}
-                >
-                  <Label color={portion === grams ? ink : undefined}>{mult}×</Label>
-                </Tap>
-              )
-            })}
-          </View>
-        )}
-        <Field
-          title="Food"
-          value={name}
-          set={(x) => {
-            N(x)
-            K('')
-            G('')
-            setCarbs('')
-            setFat('')
-          }}
-        />
-        <Field title="Portion in grams" value={portion} set={(v) => estimate(name, v)} number />
-        <Note>
-          Rough estimates for common Indian home-cooked foods. Recipes vary. Adjust values before saving.
-        </Note>
-        <Field title="Calories (kcal)" value={kcal} set={K} number />
-        <Field title="Protein (g)" value={protein} set={G} number />
-        <Field title="Carbs (g) · optional" value={carbs} set={setCarbs} number />
-        <Field title="Fat (g) · optional" value={fat} set={setFat} number />
-        <Btn
-          disabled={!name || !(+portion > 0) || !kcal || !protein}
-          on={async () => {
-            if (
-              await save('meal', {
-                name,
-                portion,
-                kcal: +kcal,
-                protein: +protein,
-                ...(carbs !== '' ? { carbs: +carbs } : {}),
-                ...(fat !== '' ? { fat: +fat } : {}),
-                edit,
-              })
-            ) {
-              E('')
-              estimate('Dal', '100')
-            }
-          }}
-        >
-          {edit ? 'Save correction' : 'Confirm meal'}
-        </Btn>
-      </Card>
-      <Note>Participation earns credit. You never need to eat less to win.</Note>
     </>
   )
 }

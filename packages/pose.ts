@@ -8,6 +8,9 @@ function angle(a: Point, b: Point, c: Point) {
 }
 // Convert normalized coordinates to isotropic coordinates before measuring.
 export function measure(points: Point[], exercise: Exercise, t: number, aspect: number): Sample {
+  return measurePose(points, exercise, t, aspect).sample
+}
+export function measurePose(points: Point[], exercise: Exercise, t: number, aspect: number) {
   const sides = [0, 1].map((side) => {
     const keys =
       exercise === 'Squat'
@@ -27,7 +30,9 @@ export function measure(points: Point[], exercise: Exercise, t: number, aspect: 
       upright ? Math.round(q * 100) : 0,
     ] as Sample
   })
-  return sides[0][3] >= sides[1][3] ? sides[0] : sides[1]
+  const side = sides[0][3] >= sides[1][3] ? 0 : 1
+  const joint = exercise === 'Squat' ? 25 : exercise === 'Push-up' ? 13 : 23
+  return { sample: sides[side], side, joint: joint + side }
 }
 export class Counter {
   exercise: Exercise

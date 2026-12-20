@@ -52,7 +52,9 @@ const foes = [
   'Infinity',
   'Self (Day 180)',
 ]
+export const mealTypes = ['Breakfast', 'Lunch', 'Snack', 'Dinner']
 export type Profile = {
+  nutritionGoals?: { kcal: number; protein: number; carbs: number; fat: number }
   name: string
   age: number
   path: string
@@ -72,6 +74,7 @@ export type Profile = {
   avatar: number
 }
 export type Meal = {
+  type?: string
   id: string
   name: string
   kcal: number

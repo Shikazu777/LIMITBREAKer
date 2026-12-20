@@ -1,13 +1,13 @@
-import { radius } from './theme'
-import { Wireframe } from './Wireframe'
-import { View } from 'react-native'
 import React, { useEffect, useState } from 'react'
-import { Camera } from 'react-native-vision-camera'
+import { View } from 'react-native'
 import { MediapipeCamera, RunningMode, usePoseDetection } from 'react-native-mediapipe'
+import { Camera } from 'react-native-vision-camera'
 import type { Point } from '../../packages/pose'
+import { radius } from './theme'
 import { Note } from './ui'
-export type CameraProps = { receive: (points: Point[], aspect: number) => void }
-export default function Tracker({ receive }: CameraProps) {
+import { Wireframe, type Marker } from './Wireframe'
+export type CameraProps = { marker?: Marker; receive: (points: Point[], aspect: number) => void }
+export default function Tracker({ receive, marker }: CameraProps) {
   const [pose, draw] = useState<Point[]>([])
   const [status, set] = useState('Requesting camera…')
   useEffect(() => {
@@ -36,9 +36,9 @@ export default function Tracker({ receive }: CameraProps) {
   return status ? (
     <Note>{status}</Note>
   ) : (
-    <View style={{ width: '100%', height: 300, borderRadius: radius.window, overflow: 'hidden' }}>
-      <MediapipeCamera style={{ width: '100%', height: 300 }} solution={solution} />
-      <Wireframe points={pose} />
+    <View style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.window, overflow: 'hidden' }}>
+      <MediapipeCamera style={{ width: '100%', height: '100%' }} solution={solution} />
+      <Wireframe points={pose} marker={marker} />
     </View>
   )
 }

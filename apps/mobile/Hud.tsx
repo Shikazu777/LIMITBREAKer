@@ -1,13 +1,48 @@
+import {
+  Bell,
+  ChartColumnIncreasing,
+  ChevronLeft,
+  CircleUserRound,
+  Dumbbell,
+  House,
+  IndianRupee,
+  CreditCard,
+  UserRound,
+  ChartNoAxesCombined,
+  MessageSquare,
+  NotepadText,
+  Settings,
+  Target,
+  TriangleAlert,
+  Users,
+  Utensils,
+} from 'lucide-react-native'
 import React, { useState } from 'react'
-import { View, Modal, ScrollView, Pressable, useWindowDimensions } from 'react-native'
-import Svg, { Defs, LinearGradient, Stop, Path, Text as Glyph } from 'react-native-svg'
-import { UserRound } from 'lucide-react-native'
-import { classes, tierBounds, tasks, calendar } from '../../packages/rules'
-import { Frame, Label, Brand, Bar, Tap, Btn, between, row, center, line, white, border, T } from './ui'
-import { cyan, accents, monoBold, surface } from './theme'
-import { Wash, glow } from './Glass'
+import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Svg, { Defs, Text as Glyph, LinearGradient, Path, Stop } from 'react-native-svg'
+import { calendar, classes, tasks, tierBounds } from '../../packages/rules'
 import { Reminders } from './Profile'
-import type { State, Props } from './client'
+import type { Props, State } from './client'
+import { hours } from './device'
+import { guide } from './guide'
+import { accents, black, cyan, mono, monoBold, surface, track } from './theme'
+import {
+  between,
+  border,
+  Brand,
+  Btn,
+  center,
+  Dot,
+  gray,
+  Head,
+  Label,
+  line,
+  row,
+  T,
+  Tap,
+  white,
+} from './ui'
 
 export const money = (x: number) => '₹' + (x / 100).toLocaleString('en-IN')
 export function rankText(s: State) {
@@ -22,156 +57,253 @@ export function standing(s: State) {
       ? 'PRIVATE'
       : 'ASSESSMENT 13TH'
 }
-export function Header({ s, go }: Pick<Props, 's' | 'go'>) {
-  const count = s.p.signals?.filter((m) => !m.read).length ?? 0
-  const key = {
-    ...center,
-    backgroundColor: surface,
-    borderWidth: 1,
-    borderColor: border,
-    borderRadius: 6,
-    height: 32,
-  }
+type Nav = Pick<Props, 's' | 'go'>
+export function Header({
+  s,
+  go,
+  route,
+  title,
+  back,
+}: Nav & { route: string; title: string; back: () => void }) {
+  const count = s.p.signals?.filter((x) => !x.read).length,
+    profile = route === 'Profile',
+    boss = route === 'Story',
+    ledger = route === 'Rewards',
+    detail = route.startsWith('Guide/'),
+    main = ['Home', 'Rivals', 'Progress', 'Rank', 'Train'].includes(route) || route.startsWith('Train/')
   return (
     <View
       style={{
         ...between,
-        backgroundColor: '#060e16',
-        paddingHorizontal: 14,
-        borderBottomWidth: 1,
+        minHeight: ledger ? 77 : 58,
+        paddingLeft: 17,
+        paddingRight: 7,
+        borderBottomWidth: boss || ledger ? 0 : 1,
         borderColor: border,
-        minHeight: 58,
       }}
     >
-      <Tap label="Dashboard" on={() => go('Home')}>
-        <Brand />
-      </Tap>
-      <View style={{ ...row, gap: 3 }}>
-        <Tap label="Notifications" on={() => go('Reminders')}>
-          <View style={{ ...key, ...row, gap: 4, paddingHorizontal: 7 }}>
-            <Label strong size={14} color="#96ddff">
-              [!]
+      {detail ? (
+        <>
+          <Brand />
+          <Tap label="Back" on={back} style={{ ...row, paddingRight: 10 }}>
+            <ChevronLeft size={22} color={gray} />
+            <Label strong size={13}>
+              Rivals
             </Label>
-            <Label size={13}>{String(count).padStart(2, '0')}</Label>
+          </Tap>
+        </>
+      ) : route === 'Rivals' ? (
+        <>
+          <Tap label="Back" on={back} style={{ ...row, gap: 5 }}>
+            <ChevronLeft size={20} color={gray} />
+            <Label size={14}>Rivals</Label>
+          </Tap>
+          <View style={{ paddingRight: 10 }}>
+            <Brand />
           </View>
-        </Tap>
-        <Tap label="Player profile" style={{ ...center, width: 44 }} on={() => go('Profile')}>
-          <View style={{ ...key, width: 32 }}>
-            <UserRound color="#abd6e9" size={18} />
-          </View>
-        </Tap>
-      </View>
-    </View>
-  )
-}
-export function Status({ s, go, compact = false }: { s: State; go: Props['go']; compact?: boolean }) {
-  const [tiers, set] = useState(false)
-  const xp = s.stats.xp % 250
-  const small = useWindowDimensions().width < 370
-  return (
-    <View
-      style={{
-        ...between,
-        marginHorizontal: -16,
-        marginTop: -16,
-        paddingHorizontal: 16,
-        paddingVertical: compact ? 6 : 14,
-        borderBottomWidth: 1,
-        borderColor: border,
-      }}
-    >
-      <Wash from="#121d28" to="#0b141e" />
-      <Tap label="Open progression" on={() => go('Progress')} style={{ flex: 1, gap: 5 }}>
-        <Label color={white} size={small ? 11 : 13} strong style={{ flexShrink: 1 }}>
-          [ PLAYER: {s.p.profile.name} ]
-        </Label>
-        {!compact && (
-          <>
-            <View style={{ ...between, gap: 3 }}>
-              <Label size={10}>LV. {s.stats.level}</Label>
-              <Label color={white} size={10}>
-                XP {xp} / 250
-              </Label>
-              {!small && <Label size={10}>[{+(xp / 2.5).toFixed(1)}%]</Label>}
-            </View>
-            <Bar height={6} value={xp / 2.5} />
-          </>
-        )}
-      </Tap>
-      <Tap label="Rank tiers" on={() => set(true)} style={{ ...center }}>
-        <View
-          style={{
-            ...center,
-            paddingHorizontal: small ? 6 : 11,
-            paddingVertical: 6,
-            gap: 2,
-            borderColor: cyan,
-            borderWidth: 1.3,
-            backgroundColor: '#163447',
-            boxShadow: '0 0 15px #38c5ff45',
-            borderRadius: 6,
-          }}
-        >
-          <Label size={small ? 11 : 13} color={cyan} strong>
-            {rankText(s)}
+        </>
+      ) : profile ? (
+        <>
+          <Head size={19}>Profile</Head>
+          <Tap label="Settings" style={{ ...center, width: 44 }} on={() => go('Account')}>
+            <Settings size={22} color={gray} />
+          </Tap>
+        </>
+      ) : boss ? (
+        <>
+          <Tap label="Back" on={back} style={{ ...row, gap: 4 }}>
+            <ChevronLeft color={gray} size={20} />
+            <T color={gray}>Home</T>
+          </Tap>
+          <Label style={{ marginRight: 10 }} strong size={13}>
+            Limitbreak
           </Label>
-          {!compact && <Label size={small ? 9 : 10}>[ {standing(s)} ]</Label>}
-        </View>
-      </Tap>
-      {compact && <Label>LV. {s.stats.level}</Label>}
-      {tiers && (
-        <Overlay close={() => set(false)}>
-          <Tiers s={s} close={() => set(false)} go={go} />
-        </Overlay>
+        </>
+      ) : main || ledger ? (
+        <>
+          <View style={{ gap: 3 }}>
+            <Brand />
+            {ledger && <Label>Ledger // Account recovery</Label>}
+          </View>
+          <View style={{ ...row, gap: 0 }}>
+            {!ledger && (
+              <Tap label="Notifications" style={{ ...center, width: 44 }} on={() => go('Reminders')}>
+                <Bell color={gray} size={21} />
+                {!!count && (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      right: 10,
+                      top: 9,
+                      backgroundColor: black,
+                      padding: 1,
+                      borderRadius: 10,
+                    }}
+                  >
+                    <Dot />
+                  </View>
+                )}
+              </Tap>
+            )}
+            <Tap label="Player profile" style={{ ...center, width: 44 }} on={() => go('Profile')}>
+              <CircleUserRound size={22} color={gray} />
+            </Tap>
+          </View>
+        </>
+      ) : (
+        <>
+          <Tap label="Back" on={back} style={{ ...center, width: 35, marginLeft: -8 }}>
+            <ChevronLeft color={white} />
+          </Tap>
+          <Head size={17} style={{ flex: 1, textAlign: 'center' }}>
+            {title}
+          </Head>
+          <View style={{ width: 37 }} />
+        </>
       )}
     </View>
   )
 }
-export function RecoveryStrip({ s, go }: Pick<Props, 's' | 'go'>) {
-  const cap = s.p.paid ? 300000 : 34200
+export function Navigation({ tab, go, capturing, s }: Nav & { tab: string; capturing: boolean }) {
+  const entries = [
+    ['Home', 'Home', House],
+    ['Train', 'Train', Dumbbell],
+    ['Progress', 'Stats', tab === 'Progress' ? ChartNoAxesCombined : ChartColumnIncreasing],
+    ['Rivals', 'Rivals', Users],
+    ['Rewards', 'Ledger', tab === 'Rewards' ? CreditCard : NotepadText],
+  ] as const
+  const list =
+    tab === 'Meals'
+      ? [entries[0], entries[1], ['Meals', 'Nutrition', Utensils] as const, entries[2], entries[4]]
+      : tab === 'Profile'
+        ? [...entries.slice(0, -1), ['Profile', 'Profile', UserRound] as const]
+        : entries
   return (
-    <Tap
-      on={() => go('Rewards')}
-      label="CASHBACK"
-      style={{ ...line, ...center, minHeight: 33, backgroundColor: surface }}
-    >
-      <Label size={10}>
-        {s.p.paid ? 'Cashback recovered' : 'Trial credits'}:{' '}
-        <T size={10} style={{ fontFamily: monoBold }}>
-          {money(s.wallet.earned)} / {money(cap)}
-        </T>{' '}
-        [ {Math.floor((100 * s.wallet.earned) / cap)}% ] · SIM
-      </Label>
-    </Tap>
+    <View style={{ ...line, backgroundColor: capturing ? black : surface }}>
+      <View style={{ ...row, gap: 0 }}>
+        {list.map(([key, label, Icon], i) => {
+          const active = key === tab,
+            color = active ? cyan : gray
+          return (
+            <React.Fragment key={key}>
+              {capturing && i !== 0 && <Dot color={gray} size={3} />}
+              <Tap
+                label={label}
+                selected={active}
+                disabled={capturing}
+                on={() => go(key === 'Progress' ? 'Rank' : key)}
+                style={{ ...center, flex: 1, gap: 4, minHeight: 59 }}
+              >
+                {!capturing && (
+                  <Icon
+                    size={21}
+                    color={color}
+                    fill={active && key === 'Rivals' ? cyan : 'none'}
+                    strokeWidth={2}
+                  />
+                )}
+                <T
+                  style={{ fontFamily: mono }}
+                  color={capturing && active ? white : color}
+                  size={capturing ? 12 : 10.5}
+                >
+                  {label}
+                </T>
+                {active && (capturing || tab === 'Rivals' || tab === 'Rewards') && <Dot size={4} />}
+              </Tap>
+            </React.Fragment>
+          )
+        })}
+      </View>
+      {s.demo && !capturing && (
+        <T color={gray} size={10} style={{ textAlign: 'center', paddingBottom: 3 }}>
+          Sample players · simulated rewards
+        </T>
+      )}
+    </View>
+  )
+}
+export function Status({ s, go }: Nav) {
+  const [show, set] = useState(false)
+  return (
+    <>
+      <Tap
+        label="Rank tiers"
+        on={() => set(true)}
+        style={{
+          ...between,
+          borderRadius: 30,
+          minHeight: 39,
+          backgroundColor: surface,
+          borderColor: border,
+          borderWidth: 1,
+          paddingHorizontal: 13,
+        }}
+      >
+        <View style={{ ...row, gap: 7 }}>
+          <Dot />
+          <T bold size={13}>
+            {rankText(s)}
+          </T>
+        </View>
+        <Label strong size={10.5} style={{ flexShrink: 1, textAlign: 'right' }}>
+          {standing(s).replace(' IN CLASS', '')} • Lv. {s.stats.level}
+        </Label>
+      </Tap>
+      {show && (
+        <Overlay close={() => set(false)}>
+          <Tiers s={s} go={go} close={() => set(false)} />
+        </Overlay>
+      )}
+    </>
   )
 }
 function Overlay({
   children,
   close,
-  narrow = false,
+  sheet = false,
 }: {
   children: React.ReactNode
   close: () => void
-  narrow?: boolean
+  sheet?: boolean
 }) {
+  const insets = useSafeAreaInsets()
   return (
     <Modal transparent animationType="fade" onRequestClose={close}>
-      <View style={{ ...center, flex: 1, backgroundColor: '#01050a99' }}>
+      <View
+        style={{
+          ...center,
+          flex: 1,
+          justifyContent: sheet ? 'flex-end' : 'center',
+          paddingTop: insets.top + 12,
+          paddingBottom: insets.bottom + (sheet ? 87 : 12),
+          backgroundColor: '#00000070',
+        }}
+      >
         <Pressable
-          aria-label="Dismiss"
-          style={{ position: 'absolute', width: '100%', height: '100%' }}
+          accessibilityLabel="Dismiss"
+          style={{ position: 'absolute', inset: 0 }}
           onPress={close}
         />
-        <View style={{ width: narrow ? '85%' : '93%', maxWidth: 460, maxHeight: '88%' }}>
-          <Frame style={{ padding: 0, boxShadow: '0 0 26px #33c5ff40' }}>
-            <ScrollView
-              keyboardShouldPersistTaps="handled"
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ padding: 14, gap: 14 }}
-            >
-              {children}
-            </ScrollView>
-          </Frame>
+        <View
+          style={{
+            width: sheet ? '91%' : '85%',
+            maxWidth: sheet ? 476 : 395,
+            maxHeight: '100%',
+            borderRadius: 15,
+            borderWidth: 1,
+            borderColor: border,
+            backgroundColor: surface,
+            overflow: 'hidden',
+          }}
+        >
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={sheet ? {} : { padding: 18, gap: 15 }}
+          >
+            {children}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -192,14 +324,7 @@ export function Shield({ rank }: { rank: string }) {
           <Stop offset="100%" stopColor="#0b1322" />
         </LinearGradient>
       </Defs>
-      {n > 4 && (
-        <Path
-          d="M20 35L17 9L35 19L32 3L50 18L68 3L65 19L83 9L80 35Z"
-          fill={'url(#' + id + ')'}
-          stroke={c}
-        />
-      )}
-      {Array.from({ length: 1 + Math.ceil(n / 2) }, (_, i) => (
+      {Array.from({ length: n < 3 ? 0 : n === 3 ? 2 : 3 }, (_, i) => (
         <Path
           key={i}
           d="M4 24L28 37V53L9 42ZM96 24L72 37V53L91 42Z"
@@ -210,20 +335,20 @@ export function Shield({ rank }: { rank: string }) {
         />
       ))}
       <Path
-        d="M50 10L83 29V69L50 91L17 69V29Z"
+        d="M50 8L87 28L82 72L50 93L18 72L13 28Z"
         fill={'url(#' + id + ')'}
         stroke="#07121a"
         strokeWidth={2}
       />
-      <Path d="M50 18L76 33V65L50 82L24 65V33Z" fill="#05091c" stroke={c} strokeWidth={2} />
-      <Path d="M50 20L74 34V64L50 80L26 64V34Z" fill={c} opacity={0.35} />
-      <Path d="M18 29L50 11V18L24 33Z" fill="white" opacity={0.6} />
+      <Path d="M50 16L79 32L75 68L50 84L25 68L21 32Z" fill="#05091c" stroke={c} strokeWidth={2} />
+      <Path d="M50 19L76 34L72 66L50 81L28 66L24 34Z" fill={c} opacity={0.82} />
+      <Path d="M14 28L50 9V16L21 32Z" fill="white" opacity={0.6} />
       <Glyph
         x="50"
         y={rank.length === 1 ? 63 : 58}
         fontFamily={monoBold}
         fontSize={rank.length === 1 ? 37 : rank.length === 2 ? 29 : 22}
-        fill={'url(#' + id + ')'}
+        fill="#fff"
         textAnchor="middle"
       >
         {rank}
@@ -233,184 +358,217 @@ export function Shield({ rank }: { rank: string }) {
 }
 function Tiers({ s, close, go }: { s: State; close: () => void; go: Props['go'] }) {
   const own = s.history[0],
-    small = useWindowDimensions().width < 370
+    { height, width } = useWindowDimensions()
   return (
     <>
-      <Label
-        size={small ? 14 : 17}
-        strong
-        color={cyan}
-        style={{ ...glow, textAlign: 'center', marginVertical: 7 }}
-      >
-        [ GLOBAL RANK TIER SYSTEM ]
-      </Label>
-      <View
-        style={{
-          ...line,
-          ...center,
-          paddingVertical: 11,
-          borderBottomWidth: 1,
-          borderColor: border,
-          gap: 4,
-        }}
-      >
-        <Label size={10}>Monthly reassessment • 13th UTC</Label>
-        <Label size={10}>Based on verified fitness performance</Label>
+      <View style={{ ...center, gap: 6, borderBottomWidth: 1, borderColor: border, paddingBottom: 15 }}>
+        <Head size={19}>Rank Tiers</Head>
+        <T size={13} color={gray}>
+          Reassessed on the 13th monthly
+        </T>
       </View>
-      <View style={{ ...row, flexWrap: 'wrap', justifyContent: 'space-between', gap: 0, rowGap: 9 }}>
+      <View style={{ ...row, flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
         {classes.map((rank, i) => {
-          const c = accents[rank],
-            active = own?.rank === rank
+          const active = own?.rank === rank
           return (
             <View
               key={rank}
               style={{
                 ...center,
-                width: '23.6%',
-                paddingVertical: 8,
-                gap: 3,
-                backgroundColor: c + '22',
-                borderRadius: 7,
-                borderWidth: 1.5,
-                borderColor: active ? cyan : c + '99',
-                boxShadow: active ? '0 0 15px #36bdff80' : undefined,
+                width: '48%',
+                height: Math.min(100, Math.max(74, (height - 285) / 4)),
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: active ? cyan : border,
+                backgroundColor: active ? '#192933' : surface,
               }}
             >
-              <Label color={cyan} size={8}>
-                {active ? 'CURRENT' : ' '}
-              </Label>
-              <View style={{ width: '94%', aspectRatio: 1 }}>
+              {active && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: -9,
+                    borderWidth: 1,
+                    borderRadius: 16,
+                    backgroundColor: '#192933',
+                    borderColor: cyan,
+                    paddingHorizontal: 7,
+                    paddingVertical: 1,
+                  }}
+                >
+                  <T size={10} bold color={cyan}>
+                    Current
+                  </T>
+                </View>
+              )}
+              <View style={{ height: '63%', aspectRatio: 1 }}>
                 <Shield rank={rank} />
               </View>
-              <Label size={10} color={white}>
-                {rank}-CLASS
-              </Label>
-              <Label size={9}>
-                {tierBounds[i - 1] ?? 0}–{tierBounds[i] - 1}
-              </Label>
+              <T size={width < 375 ? 9 : 11} bold={active} color={active ? white : gray}>
+                {rank}-Class • {tierBounds[i - 1] ?? 0} – {(tierBounds[i] - 1).toLocaleString('en-IN')}
+              </T>
             </View>
           )
         })}
       </View>
       <Tap
         label="Global rank"
-        style={{
-          ...center,
-          gap: 6,
-          borderColor: border,
-          borderWidth: 1,
-          paddingVertical: 12,
-          backgroundColor: '#163044',
-          borderRadius: 6,
-        }}
         on={() => {
           close()
           go('Rank')
         }}
+        style={{ ...center, backgroundColor: track, borderRadius: 8, padding: 6 }}
       >
-        <Label color={white} strong size={13}>
-          [ {own ? 'CURRENT' : 'ESTIMATED'} SCORE: {own?.score ?? s.estimate.score} / 1000 ]
-        </Label>
-        <Label size={10}>
-          {rankText(s)} • {standing(s)}
-        </Label>
-        <Label size={10}>
-          Next assessment •{' '}
-          {new Date(s.next).toLocaleDateString('en-GB', {
-            month: 'short',
-            day: 'numeric',
-            timeZone: 'UTC',
-          })}{' '}
-          UTC
-        </Label>
-        <Label color={cyan}>View global rankings ›</Label>
+        <T size={12} color={gray} style={{ textAlign: 'center' }}>
+          {own ? 'Your current' : 'Estimated'} score: {own?.score ?? s.estimate.score} / 1000 •{' '}
+          {standing(s).toLowerCase()}
+        </T>
       </Tap>
-      <Btn on={close}>[ CLOSE // CONFIRM ]</Btn>
+      <Btn lightText on={close}>
+        Got it
+      </Btn>
     </>
   )
 }
+export function NextSlot({ s, prompt = 'Next quest' }: { s: State; prompt?: string }) {
+  const [elapsed, E] = useState(0)
+  React.useEffect(() => {
+    E(0)
+    const start = Date.now(),
+      timer = setInterval(() => E(Date.now() - start), 15000)
+    return () => clearInterval(timer)
+  }, [s.now])
+  const slots = hours(s.p.profile),
+    now = new Date(s.now + elapsed),
+    next = new Date(now)
+  if (!slots.length) return <>Reminders off</>
+  next.setHours(slots.find((h) => h > now.getHours()) ?? slots[0] + 24, 0, 0, 0)
+  const m = Math.max(1, Math.floor((+next - +now) / 60000))
+  return (
+    <>
+      {prompt} in {m >= 60 ? Math.floor(m / 60) + 'h ' : ''}
+      {m % 60}m
+    </>
+  )
+}
+export function eta(h: number) {
+  return h >= 24 ? Math.floor(h / 24) + 'd ' + (h % 24) + 'h' : h + 'h'
+}
 export function Transmissions({ close, error, ...props }: Props & { close: () => void; error: string }) {
   const { s, go } = props,
-    [all, set] = useState(false)
-  const v = s.battles[s.week],
-    next = tasks.find((_, i) => !s.day.done.includes(i))
+    [all, set] = useState(false),
+    v = s.battles[s.week],
+    m = s.companion.recent[0],
+    focus = s.companion.rival
   const earned = s.wallet.entries
     .filter(
       (x) =>
         x.source === 'Budget' && calendar(x.at, s.p.profile.zone) === calendar(s.now, s.p.profile.zone),
     )
     .reduce((a, x) => a + x.amount, 0)
+  const earnedXP = s.day.sessions.reduce(
+    (total, set) =>
+      total + (set.verified && set.exercise === s.plan.exercise ? (set.receipt?.xp ?? 0) : 0),
+    0,
+  )
   const items = [
     [
-      'Quest',
-      s.active ? (next ? 'Next objective · ' + next : 'Daily quests cleared') : 'Programme ended',
+      'Hourly Quest',
+      s.active ? (
+        <NextSlot
+          s={s}
+          prompt={
+            s.day.recovery || s.plan.rest
+              ? 'Recovery'
+              : s.plan.targets[s.plan.exercise] +
+                (s.plan.exercise === 'Plank' ? 's Plank' : ' ' + s.plan.exercise + 's')
+          }
+        />
+      ) : (
+        'Programme ended'
+      ),
       'Quests',
+      earnedXP ? '+' + earnedXP + ' XP' : s.day.done.includes(0) ? 'Complete' : tasks[0],
+      Target,
     ],
     [
-      'Rival',
-      s.companion.recent[0]?.text ??
-        (s.companion.rival ? 'View your training focus' : 'Select your training focus'),
+      focus ? guide[focus].name : 'Companion',
+      m?.text ?? (focus ? 'View your training focus' : 'Choose a rival'),
       'Rivals',
+      m ? Math.max(0, Math.floor((s.now - m.at) / 60000)) + 'm ago' : 'Rivals',
+      MessageSquare,
     ],
-    ['Boss', v.name + ' • ' + (v.won ? 'Cleared' : v.progress + '% preparation'), 'Story'],
-    ['Reward', 'Today · +' + money(earned) + ' / ' + money(s.wallet.earned) + ' total (sim)', 'Rewards'],
-  ]
+    [
+      'Weekly Boss',
+      v.name + (v.won ? ' cleared' : v.available ? ' ready' : ' in ' + eta(v.remainingHours)),
+      'Story',
+      'Boss Raid',
+      TriangleAlert,
+    ],
+    [
+      'Cashback',
+      '+' + '₹' + (earned / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 }) + ' credited',
+      'Rewards',
+      'Simulated',
+      IndianRupee,
+    ],
+  ] as const
   return (
-    <Overlay close={close} narrow={!all}>
-      <View style={{ ...center, gap: 5 }}>
-        <Label strong color={cyan} size={17} style={glow}>
-          [ ! SYSTEM ALERT ]
-        </Label>
-        <Label size={10}>[ Incoming transmissions ]</Label>
+    <Overlay sheet close={close}>
+      <View style={{ ...between, paddingHorizontal: 14, minHeight: 46 }}>
+        <Head size={18}>Alerts</Head>
+        <Tap label="Close alerts" on={close}>
+          <T color={gray} size={14}>
+            Close
+          </T>
+        </Tap>
       </View>
       {!!error && <T>{error}</T>}
       {all ? (
-        <Reminders {...props} />
+        <View style={{ padding: 14, gap: 14 }}>
+          <Reminders {...props} />
+        </View>
       ) : (
-        <View style={{ gap: 8 }}>
-          {items.map(([title, text, route]) => (
+        items.map(([title, text, route, info, Icon], i) => {
+          const hue = i === 0 || i === 3 ? cyan : gray
+          return (
             <Tap
-              key={title}
+              key={route}
+              label={title}
               on={() => go(route)}
-              style={{
-                gap: 4,
-                padding: 10,
-                borderWidth: 1,
-                borderColor: '#305b73',
-                borderLeftWidth: 3,
-                borderLeftColor: cyan,
-                borderRadius: 5,
-                backgroundColor: '#163044',
-              }}
+              style={{ ...row, ...line, paddingHorizontal: 13, paddingVertical: 12, minHeight: 59 }}
             >
-              <Label color={cyan}>[ {title} ]</Label>
-              <Label
-                color={white}
-                size={12}
-                style={{ textTransform: title === 'Rival' ? 'none' : 'uppercase' }}
+              <View
+                style={{
+                  ...center,
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: hue + '20',
+                }}
               >
-                {text}
-              </Label>
+                <Icon size={17} color={hue} />
+              </View>
+              <View style={{ flex: 1, gap: 3 }}>
+                <T size={14} bold>
+                  {title}
+                </T>
+                <T size={12} color={gray}>
+                  {text}
+                </T>
+              </View>
+              <T size={11} color={hue} style={{ maxWidth: '32%', textAlign: 'right' }}>
+                {info}
+              </T>
             </Tap>
-          ))}
-        </View>
+          )
+        })
       )}
-      <View style={row}>
-        <View style={{ flex: 1 }}>
-          <Btn ghost on={() => set(!all)}>
-            {all ? 'Summary' : 'View all'}
-          </Btn>
-        </View>
-        <Tap
-          label="Close alerts"
-          on={close}
-          style={{ ...center, flex: 1, borderRadius: 6, borderWidth: 1, borderColor: border }}
-        >
-          <Label strong color={white} size={13}>
-            [ Close ]
-          </Label>
-        </Tap>
-      </View>
+      <Tap style={{ ...center, ...line, minHeight: 48 }} on={() => set(!all)}>
+        <T color={gray} bold size={14}>
+          {all ? 'Summary' : 'View All Alerts'}
+        </T>
+      </Tap>
     </Overlay>
   )
 }

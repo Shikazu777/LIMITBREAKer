@@ -1,11 +1,17 @@
-import { radius } from './theme'
-import { Wireframe } from './Wireframe'
-import { View } from 'react-native'
-import React, { useEffect, useRef, useState } from 'react'
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
+import React, { useEffect, useRef, useState } from 'react'
+import { View } from 'react-native'
 import type { Point } from '../../packages/pose'
+import { radius } from './theme'
 import { Note } from './ui'
-export default function Tracker({ receive }: { receive: (p: Point[], aspect: number) => void }) {
+import { Wireframe, type Marker } from './Wireframe'
+export default function Tracker({
+  receive,
+  marker,
+}: {
+  marker?: Marker
+  receive: (p: Point[], aspect: number) => void
+}) {
   const ref = useRef<HTMLVideoElement>(null),
     send = useRef(receive)
   send.current = receive
@@ -80,9 +86,9 @@ export default function Tracker({ receive }: { receive: (p: Point[], aspect: num
           muted
           playsInline
           ref={ref}
-          style={{ width: '100%', height: 300, objectFit: 'contain', transform: 'scaleX(-1)' }}
+          style={{ width: '100%', aspectRatio: '4/3', objectFit: 'contain', transform: 'scaleX(-1)' }}
         />
-        <Wireframe points={pose} />
+        <Wireframe points={pose} marker={marker} />
       </View>
     </>
   )

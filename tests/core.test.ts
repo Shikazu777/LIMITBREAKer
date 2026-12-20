@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { database } from '../services/api/store.ts'
 import { create, play, view } from '../services/api/game.ts'
 import { DAY, assess, life, plan, budget, tier, battle, cutoff, stats } from '../packages/rules.ts'
-import { Counter, measure, type Sample } from '../packages/pose.ts'
+import { Counter, measure, measurePose, type Sample } from '../packages/pose.ts'
 const now = Date.UTC(2026, 1, 1)
 const player = () =>
   create(
@@ -46,6 +46,24 @@ test('counter calibrates, ignores duplicates, counts extra reps and rejects gaps
   c.feed([15100, 180, 180, 90])
   assert.equal(c.count, 15)
   assert.equal(measure([], 'Squat', 1, 1)[3], 0)
+})
+test('camera marker uses the joint on the same visible side as the counter', () => {
+  const points = Array.from({ length: 33 }, () => ({ x: 0, y: 0, visibility: 0 }))
+  for (const index of [12, 14, 16, 24, 26, 28])
+    points[index] = { x: index / 33, y: 0.5, visibility: 0.95 }
+  points[12].x = 0.1
+  for (const [ex, joint] of [
+    ['Push-up', 14],
+    ['Plank', 24],
+    ['Squat', 26],
+  ] as const) {
+    points[26].y = ex === 'Squat' ? 0.8 : 0.5
+    const result = measurePose(points, ex, 100, 1)
+    assert.equal(result.joint, joint)
+    assert.equal(result.side, 1)
+    assert.equal(result.sample[3], 95)
+    assert.deepEqual(result.sample, measure(points, ex, 100, 1))
+  }
 })
 test('hold pauses on poor tracking', () => {
   const c = new Counter('Plank')
@@ -549,6 +567,13 @@ test('nutrition catalog scales household portions and separates observation from
     now,
   )
   assert.equal(p.days[0].meals[0].carbs, 46)
+  const goals = { kcal: 2200, protein: 140, carbs: 260, fat: 75 }
+  const setGoals = (values: object) => play(s, 'a', p, 'nutritionGoals', { day: 1, ...values }, now)
+  setGoals(goals)
+  assert.deepEqual(p.profile.nutritionGoals, goals)
+  assert.throws(() => setGoals({ ...goals, carbs: 0 }))
+  setGoals({ clear: true })
+  assert.equal(p.profile.nutritionGoals, undefined)
   assert.equal(mealInsights(p.days, 1, null).observing, true)
   assert.match(mealInsights(p.days, 1, null).suggestion, /Observation week/)
   assert.equal(mealInsights(p.days, 8, null).observing, false)

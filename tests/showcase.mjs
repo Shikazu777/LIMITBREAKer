@@ -12,6 +12,8 @@ try {
     reducedMotion: 'reduce',
   })
   page.setDefaultTimeout(10000)
+  let sample
+  await page.route('**/api/read', (route) => route.fulfill({ json: sample }))
   let gold = false
   await page.route('**/api/state', async (route) => {
     const response = await route.fetch()
@@ -21,12 +23,16 @@ try {
     Object.assign(history[0], {
       rank: gold ? 'SSS' : 'A',
       position: 247,
-      population: 12480,
+      population: 12000,
       score: gold ? 972 : 832,
     })
     // Next reminder falls at 17:00 IST.
     state.now = Date.UTC(2026, 11, 16, 11, 5, 42)
     state.next = Date.UTC(2027, 0, 13)
+    state.p.profile.zone = 'Asia/Kolkata'
+    state.p.profile.name = 'ShadowMonarch'
+    state.p.profile.nutritionGoals = { kcal: 2200, protein: 140, carbs: 260, fat: 75 }
+    Object.assign(state.companion, { rival: 'drive', intensity: 'Strict' })
     Object.assign(stats, { level: 24, xp: 5952 })
     Object.assign(history[0], { consistency: 98 })
     stats.skills.forEach((skill, i) => {
@@ -40,12 +46,32 @@ try {
     stats.attributes = [42, 38, 35, 44, 32]
     Object.assign(estimate, { score: 832, rank: 'A' })
     estimate.breakdown.forEach((f, i) => (f.points = [270, 225, 117, 150, 70][i]))
+    plan.exercise = 'Push-up'
+    history[0].at = Date.UTC(2026, 11, 13)
+    state.p.signals = [{ key: 'sample', read: false }]
+    state.companion.recent = [{ text: 'Still weak. Show up.', at: state.now - 60000 }]
     plan.targets = { 'Push-up': 10, Squat: 20, Plank: 60 }
     Object.assign(day, {
+      meals: [
+        ['Breakfast', 'Idli & Sambar', 420, 20, 55, 12],
+        ['Lunch', 'Dal, Rice & Chicken', 680, 36, 80, 24],
+        ['Snack', 'Banana & Peanuts', 250, 9, 25, 10],
+        ['Dinner', 'Paneer & Roti', 500, 30, 50, 16],
+      ].map(([type, name, kcal, protein, carbs, fat], i) => ({
+        type,
+        name,
+        kcal,
+        protein,
+        carbs,
+        fat,
+        at: state.now - (3 - i) * 7200000,
+        id: String(i),
+      })),
       walkMetres: 4200,
       done: [0, 1, 2, 3, 5, 7],
       sessions: Object.entries(plan.targets).map(([exercise, count]) => ({
         verified: true,
+        receipt: { xp: exercise === 'Push-up' ? 45 : 30 },
         exercise,
         count: exercise === 'Push-up' ? count + 2 : count,
         target: count,
@@ -80,7 +106,7 @@ try {
         },
         {
           id: 'pending',
-          ref: 'Withdrawal',
+          ref: 'pending',
           at: state.now - 86400000,
           source: 'Available',
           destination: 'Reserved',
@@ -88,7 +114,7 @@ try {
         },
         {
           id: 'paid',
-          ref: 'Withdrawal paid',
+          ref: 'WithdrawalPaid',
           at: state.now - 2 * 86400000,
           source: 'Reserved',
           destination: 'Paid',
@@ -112,6 +138,8 @@ try {
         },
       ],
     })
+    sample = structuredClone(state)
+    sample.p.signals[0].read = true
     await route.fulfill({ response, json: state })
   })
   await page.route('**/api/board', async (route) => {
@@ -136,42 +164,60 @@ try {
   const see = (x) => page.getByText(x, { exact: true }).first().waitFor()
   const btn = (name) => page.getByRole('button', { name, exact: true }).click()
   const shot = async (name) => {
+    await page.waitForTimeout(400)
     await page.evaluate(() => document.fonts.ready)
     await page.screenshot({ path: '.dev/example-' + name + '.png', animations: 'disabled' })
   }
-  await see('78%')
-  await see('+2 EXTRA')
+  await see('78% Ready')
+  await page.getByText(/12 \/ 10 reps.*\+2 extra/).waitFor()
   await see('4.2 / 5.0 km')
   await shot('home')
+  await btn('Notifications')
+  await see('Alerts')
+  await shot('alerts')
+  await btn('Close alerts')
+  await btn('Player profile')
+  await see('ShadowMonarch')
+  await shot('profile')
+  await btn('Home')
+  await btn('Weekly boss')
+  await shot('boss')
+  await btn('Back')
+  await btn('Nutrition')
+  await see('1,850 / 2,200 kcal')
+  await shot('nutrition')
+  await btn('Home')
   await btn('Rank tiers')
-  await see('CURRENT')
+  await see('Current')
   await shot('tiers')
-  await btn('[ CLOSE // CONFIRM ]')
-  await btn('STATS')
+  await btn('Got it')
+  await btn('Stats')
+  await btn('Attributes')
   await see('Horizontal push')
   await shot('stats')
-  await btn('RIVALS')
+  await btn('Rivals')
+  await shot('rivals')
   await btn('Toji Fushiguro')
-  await see('Chest · Push-up')
+  await see('Shoulders')
   await shot('xray')
   await btn('Back')
-  await btn('STATS')
-  await btn('GLOBAL RANK')
+  await btn('Stats')
+  await btn('Leaderboard')
   await see('832 / 1,000')
-  await see('A-CLASS • #247')
+  await see('A-Class • #247')
   await see('VoidHunter')
   await shot('rank')
-  await btn('LEDGER')
+  await btn('Ledger')
   await see('Withdrawn')
-  for (const label of ['₹1,440 / ₹3,000', '₹540', '₹60', '₹840']) await see(label)
+  for (const label of ['of ₹3,000 recovered (48%)', '₹540', '₹60', '₹840']) await see(label)
   await shot('ledger')
-  await btn('[ WITHDRAW ₹540 ]')
+  await btn('Withdraw ₹540')
   await see('Reserve ₹540 for review in the simulation?')
   await btn('Cancel')
   gold = true
   await page.reload()
   await see('SSS-CLASS • #247')
-  await see('78%')
+  await see('78% Ready')
   await shot('sss-home')
   console.log('Populated Home, score breakdown and simulated withdrawal preview passed')
 } finally {

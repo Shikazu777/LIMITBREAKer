@@ -1,61 +1,63 @@
-import { white } from './ui'
-import { cyan } from './theme'
 import React, { useState } from 'react'
 import { View } from 'react-native'
-import Svg, { Circle, Polygon, Line, Text as SvgText } from 'react-native-svg'
-import { definitions, attributeStep, lessons } from '../../packages/progression'
-import { mono } from './theme'
+import Svg, { Line, Polygon, Text as SvgText } from 'react-native-svg'
+import { attributeStep, definitions, lessons } from '../../packages/progression'
+import { classes, tierBounds } from '../../packages/rules'
+import type { Props, State } from './client'
+import { rankText, standing } from './Hud'
+import { cyan, mono } from './theme'
 import {
-  T,
-  Head,
-  Title,
-  Note,
-  Label,
-  Tap,
   Bar,
-  Card,
-  Window,
-  Sections,
-  Metric,
   Btn,
+  Card,
+  Head,
+  Label,
+  Metric,
+  Note,
+  T,
+  Tap,
+  Title,
+  Window,
   between,
-  row,
   border,
   gray,
+  row,
+  usePageHeight,
   useTheme,
+  white,
 } from './ui'
-import type { State, Props } from './client'
 function Radar({ s }: { s: State }) {
-  const levels = s.stats.skills.map((x) => x.level),
-    max = Math.max(...levels, 10) * 1.12
+  const page = usePageHeight(s.demo)
+  const axes = [0, 2, 3, 4, 5, 6],
+    levels = axes.map((i) => s.stats.skills[i].level),
+    max = Math.max(...levels, 10) * 1.45
   function point(i: number, r: number) {
-    const a = (i * Math.PI) / 4
+    const a = (i * Math.PI) / 3
     return [140 + r * Math.sin(a), 121 - r * Math.cos(a)]
   }
   function points(values: number[]) {
     return values.map((r, i) => point(i, r).join(',')).join(' ')
   }
-  const low = Math.min(...levels) / max < 0.43
   return (
-    <View style={{ height: 244 }}>
+    <View style={{ height: Math.max(166, Math.min(232, page - 482)) }}>
       <Svg
         viewBox="0 0 280 242"
         width="100%"
         height="100%"
         accessibilityLabel="Relative attribute levels"
       >
-        {[18, 36, 54, 72, 90].map((r) => (
+        {[22.5, 45, 67.5, 90].map((r) => (
           <Polygon
             key={r}
             points={points(levels.map(() => r))}
-            stroke="#2c5269"
+            stroke="#303037"
             strokeWidth={1}
             fill="none"
           />
         ))}
         {levels.map((_, i) => {
           const [x, y] = point(i, 90)
-          return <Line key={i} x1={140} y1={121} x2={x} y2={y} stroke="#315164" />
+          return <Line key={i} x1={140} y1={121} x2={x} y2={y} stroke="#303037" />
         })}
         <Polygon
           points={points(levels.map((l) => (l * 90) / max))}
@@ -65,40 +67,60 @@ function Radar({ s }: { s: State }) {
           strokeWidth={2}
         />
         {levels.map((l, i) => {
-          const [x, y] = point(i, (l * 90) / max),
-            [a, b] = point(i, 108)
+          const [a, b] = point(i, 107)
           return (
             <React.Fragment key={i}>
-              <Circle cx={x} cy={y} r={8} fill={cyan} opacity={0.13} />
-              <Circle cx={x} cy={y} r={4} fill={cyan} />
-              <SvgText x={a} y={b - 2} textAnchor="middle" fill={gray} fontFamily={mono} fontSize={11}>
-                {definitions[i].short}
+              <SvgText x={a} y={b - 2} textAnchor="middle" fill={gray} fontFamily={mono} fontSize={12}>
+                {definitions[axes[i]].short}
               </SvgText>
-              <SvgText x={a} y={b + 11} textAnchor="middle" fill={cyan} fontFamily={mono} fontSize={12}>
+              <SvgText x={a} y={b + 13} textAnchor="middle" fill={white} fontFamily={mono} fontSize={14}>
                 {l}
               </SvgText>
             </React.Fragment>
           )
         })}
       </Svg>
-      <View
-        pointerEvents="none"
-        style={{
-          position: 'absolute',
-          ...(low ? { right: 0, bottom: 0 } : { alignSelf: 'center', top: 105 }),
-          alignItems: 'center',
-          borderRadius: 5,
-          backgroundColor: '#0d2131e6',
-          paddingHorizontal: 5,
-          paddingVertical: 3,
-        }}
-      >
-        <Label size={9}>Combat power</Label>
-        <Label color={white} size={11}>
-          {s.stats.combatPower.toLocaleString()}
-        </Label>
-      </View>
     </View>
+  )
+}
+export function StatsOverview({ s, go }: Pick<Props, 's' | 'go'>) {
+  const own = s.history[0],
+    score = own?.score ?? s.estimate.score,
+    index = classes.indexOf(own?.rank ?? s.estimate.rank)
+  return (
+    <>
+      <Tap on={() => go('Assessment')} label="Assessment rules">
+        <Card style={{ gap: 4, padding: 14 }}>
+          <Head size={20}>{own ? rankText(s).replace('CLASS', 'Class') : 'Unplaced'}</Head>
+          <Note>
+            {standing(s)
+              .replace('TOP', 'Top')
+              .replace(' IN CLASS', ' in class')
+              .replace('ASSESSMENT 13TH', 'Assessment on the 13th')
+              .replace('PRIVATE', 'Private')}{' '}
+            • Level {s.stats.level}
+          </Note>
+          <T bold size={15} style={{ marginTop: 7 }}>
+            {score} / 1000
+          </T>
+          <Bar value={score / 10} height={6} />
+          <View style={between}>
+            <T size={11} color={gray}>
+              {own ? 'Score' : 'Estimate'}: {score} / 1000
+            </T>
+            <T size={11} color={gray}>
+              {index < 7
+                ? '+' + (tierBounds[index] - score) + ' to ' + classes[index + 1] + '-Class'
+                : 'Highest tier'}
+            </T>
+          </View>
+        </Card>
+      </Tap>
+      <Card style={{ gap: 6, paddingVertical: 11, marginVertical: -4 }}>
+        <Head size={15}>Performance Radar</Head>
+        <Radar s={s} />
+      </Card>
+    </>
   )
 }
 function Skill({ s, i }: { s: State; i: number }) {
@@ -110,11 +132,11 @@ function Skill({ s, i }: { s: State; i: number }) {
     <View style={{ gap: 4 }}>
       <Tap label={def.name + ' details'} expanded={open} on={() => O(!open)} style={{ gap: 5 }}>
         <View style={between}>
-          <Head size={15} style={{ flex: 1, textTransform: 'uppercase' }}>
-            {v.name} — LV. {v.level}
+          <Head size={15} style={{ flex: 1 }}>
+            {v.name} · Lv. {v.level}
           </Head>
           <Label size={10}>
-            [ {v.xp} / {next} XP ] {open ? '−' : '+'}
+            {v.xp} / {next} XP {open ? '−' : '+'}
           </Label>
         </View>
         <Bar height={6} value={(100 * v.xp) / next} />
@@ -157,38 +179,23 @@ export function Progression({ s, go, save }: Props) {
     { stats } = s
   return (
     <>
-      <Tap
-        label="Assessment rules"
-        on={() => go('Assessment')}
-        style={{
-          ...between,
-          borderColor: border,
-          borderWidth: 1,
-          borderRadius: 6,
-          backgroundColor: '#101e2a',
-          paddingHorizontal: 10,
-        }}
-      >
-        <Label size={10} style={{ flex: 1 }}>
-          [ Reassessment •{' '}
-          {new Date(s.next).toLocaleDateString('en-GB', {
-            day: 'numeric',
-            month: 'short',
-            timeZone: 'UTC',
-          })}{' '}
-          • {Math.ceil((s.next - s.now) / 86400000)}d ]
-        </Label>
-        <Label color={white}>{s.estimate.score} / 1000</Label>
-      </Tap>
-      {tab === 'Overview' && (
-        <Window title="Attribute telemetry – Octagon radar">
-          <Radar s={s} />
-        </Window>
-      )}
-      <Sections items={['Overview', 'History', 'Learning']} value={tab} set={S} />
+      <View style={between}>
+        {['Overview', 'History', 'Learning'].map((name) => (
+          <Tap
+            key={name}
+            on={() => S(name)}
+            selected={tab === name}
+            style={{ flex: 1, alignItems: 'center' }}
+          >
+            <T size={14} bold={tab === name} color={tab === name ? ink : gray}>
+              {name}
+            </T>
+          </Tap>
+        ))}
+      </View>
       {tab === 'Overview' ? (
         <>
-          <Window title="Attribute experience breakdown">
+          <Window title="Attribute experience" aside={<Label>Power {stats.combatPower}</Label>}>
             {definitions.map((a, i) => (
               <Skill key={a.name} i={i} s={s} />
             ))}
