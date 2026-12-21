@@ -1,3 +1,4 @@
+import { ExerciseMuscles } from './ExerciseMuscles'
 import React, { useState, useEffect } from 'react'
 import { AccessibilityInfo, View } from 'react-native'
 import Svg, { Circle, Polyline, Path } from 'react-native-svg'
@@ -199,6 +200,7 @@ export function Library({ go, s }: Props) {
       <Card>
         <Title>{x.name}</Title>
         <Demo name={name} />
+        <ExerciseMuscles key={name} name={name} />
         <Label>
           {x.method} · {x.gear}
         </Label>

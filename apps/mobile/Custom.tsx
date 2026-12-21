@@ -1,8 +1,6 @@
 import React, { useState } from 'react'
 import { Image, View } from 'react-native'
-import Svg, { Path, Defs, LinearGradient, Stop } from 'react-native-svg'
-import { bodyFront } from 'react-native-body-highlighter/dist/assets/bodyFront'
-import { bodyBack } from 'react-native-body-highlighter/dist/assets/bodyBack'
+import { AnatomyFigure } from './Anatomy'
 import { muscles, levels, compatible } from '../../packages/rivalry'
 import { methods } from '../../packages/programme'
 import { library } from '../../packages/library'
@@ -43,63 +41,17 @@ export function Activate({ s, save, go, id }: Pick<Props, 's' | 'save' | 'go'> &
     <Btn on={() => (ids.length ? W(true) : save('activate', { id }, 'Rivals'))}>Activate rival</Btn>
   )
 }
-const mapping: Record<string, number> = {
-  chest: 0,
-  biceps: 4,
-  triceps: 5,
-  forearm: 6,
-  abs: 7,
-  obliques: 8,
-  trapezius: 9,
-  'upper-back': 10,
-  'lower-back': 11,
-  gluteal: 12,
-  quadriceps: 13,
-  hamstring: 14,
-  calves: 15,
-}
 function Anatomy({ selected, choose }: { selected: string[]; choose?: (x: string) => void }) {
   const [side, S] = useState('Front'),
     back = side === 'Back'
   return (
     <>
       <Sections value={side} set={S} items={['Front', 'Back']} />
-      <View style={{ height: 365 }}>
-        <Svg width="100%" height="100%" viewBox={back ? '722 0 734 1448' : '0 0 734 1448'}>
-          <Defs>
-            <LinearGradient id="area" x2="0%" y2="100%">
-              <Stop offset="0%" stopColor="#35B9F3" />
-              <Stop offset="100%" stopColor="#193348" />
-            </LinearGradient>
-          </Defs>
-          {(back ? bodyBack : bodyFront).flatMap(({ path, slug }) =>
-            Object.values(path ?? {})
-              .flat()
-              .map((d, i) => {
-                const name = muscles[slug === 'deltoids' ? (back ? 3 : 1) : mapping[slug!]]
-                return (
-                  <Path
-                    key={slug! + i}
-                    d={d}
-                    fill={
-                      selected.includes(name) ||
-                      (slug === 'deltoids' && selected.includes('Lateral deltoids'))
-                        ? 'url(#area)'
-                        : '#212127'
-                    }
-                    stroke="#43434B"
-                    strokeWidth={3}
-                    onPress={choose && name ? () => choose(name) : undefined}
-                  />
-                )
-              }),
-          )}
-        </Svg>
-      </View>
+      <AnatomyFigure full back={back} selected={selected} choose={choose} />
       {choose && (
         <Note>
-          Tap a muscle to toggle it. Use the labels for smaller regions. Deltoid selections share the
-          shoulder outline.
+          Tap a muscle to toggle it. Use the labels for smaller regions. The outer shoulder selects the
+          lateral deltoid.
         </Note>
       )}
       {choose && (

@@ -1,7 +1,7 @@
 import { FilesetResolver, PoseLandmarker } from '@mediapipe/tasks-vision'
 import React, { useEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
-import type { Point } from '../../packages/pose'
+import type { Point, WorldPoint } from '../../packages/pose'
 import { radius } from './theme'
 import { Note } from './ui'
 import { Wireframe, type Marker } from './Wireframe'
@@ -10,7 +10,7 @@ export default function Tracker({
   marker,
 }: {
   marker?: Marker
-  receive: (p: Point[], aspect: number) => void
+  receive: (p: Point[], aspect: number, world?: WorldPoint[]) => void
 }) {
   const ref = useRef<HTMLVideoElement>(null),
     send = useRef(receive)
@@ -59,7 +59,7 @@ export default function Tracker({
                 y: video.clientHeight / 2 + (p.y - 0.5) * video.videoHeight * scale,
               })),
             )
-            send.current(raw, video.videoWidth / video.videoHeight)
+            send.current(raw, video.videoWidth / video.videoHeight, result.worldLandmarks[0])
           }
           timer = setTimeout(frame, 100)
         } catch {

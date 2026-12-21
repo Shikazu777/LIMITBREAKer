@@ -2,11 +2,14 @@ import React, { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { MediapipeCamera, RunningMode, usePoseDetection } from 'react-native-mediapipe'
 import { Camera } from 'react-native-vision-camera'
-import type { Point } from '../../packages/pose'
+import { orientWorld, type Point, type WorldPoint } from '../../packages/pose'
 import { radius } from './theme'
 import { Note } from './ui'
 import { Wireframe, type Marker } from './Wireframe'
-export type CameraProps = { marker?: Marker; receive: (points: Point[], aspect: number) => void }
+export type CameraProps = {
+  marker?: Marker
+  receive: (points: Point[], aspect: number, world?: WorldPoint[]) => void
+}
 export default function Tracker({ receive, marker }: CameraProps) {
   const [pose, draw] = useState<Point[]>([])
   const [status, set] = useState('Requesting camera…')
@@ -20,12 +23,17 @@ export default function Tracker({ receive, marker }: CameraProps) {
       onResults: (r, vc) => {
         const { width, height } = vc.getFrameDims(r)
         const raw = r.results[0]?.landmarks[0] ?? []
-        // Measure in the same portrait pixel space as the preview. The coordinator
+        // Draw in the same portrait pixel space as the preview. The coordinator
         // has already applied aspect correction, rotation and mirroring.
         const pixels = raw.map((p) => ({ ...p, ...vc.convertPoint({ width, height }, p) }))
         const visible = pixels.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)) ? pixels : []
         draw(visible)
-        receive(visible, 1)
+        const world = r.results[0]?.worldLandmarks?.[0]
+        receive(
+          visible,
+          1,
+          world?.length ? orientWorld(world, (p) => vc.convertPoint({ width, height }, p)) : undefined,
+        )
       },
       onError: (e) => set(e.message),
     },

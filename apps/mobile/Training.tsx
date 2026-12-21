@@ -1,3 +1,4 @@
+import { ExerciseMuscles } from './ExerciseMuscles'
 import { Demo } from './Library'
 import { ScanLine, Timer } from 'lucide-react-native'
 import React, { useEffect, useRef, useState } from 'react'
@@ -22,7 +23,6 @@ import {
   Tap,
   Title,
   between,
-  black,
   border,
   center,
   gray,
@@ -129,7 +129,9 @@ export function Training({
     if (!ok) sending.current = false
   }
   useEffect(() => {
-    if (ticket && !paused && c.count >= target && c.good / c.frames >= 0.65) void submit()
+    // Quests and raids still submit on target. Free sets can continue until Finish Session.
+    if (scope !== 'Training' && ticket && !paused && c.count >= target && c.good / c.frames >= 0.65)
+      void submit()
   }, [clock])
   const page = usePageHeight(false, 0)
   if (s.day.recovery || s.plan.rest)
@@ -169,10 +171,10 @@ export function Training({
             <View style={{ borderWidth: 1, borderColor: border, borderRadius: 15, overflow: 'hidden' }}>
               <Tracker
                 marker={marker.current}
-                receive={(points, aspect) => {
+                receive={(points, aspect, world) => {
                   const t = Date.now() - started.current
                   if (t - c.last < 85 || t > 1500000 || frames.current.length >= 18000) return
-                  const { sample: frame, side, joint } = measurePose(points, ex, t, aspect)
+                  const { sample: frame, side, joint } = measurePose(points, ex, t, aspect, world)
                   frames.current.push(frame)
                   c.feed(frame)
                   marker.current =
@@ -184,11 +186,6 @@ export function Training({
               />
             </View>
           )}
-          <Note>
-            {Math.round(clock / 1000)}s · {Math.max(0, target - c.count)} remaining ·{' '}
-            {Math.min(100, Math.floor((100 * c.count) / target))}% · visibility{' '}
-            {frames.current.at(-1)?.[3] ?? 0}%
-          </Note>
           <View style={{ ...center, gap: 6, marginVertical: 9 }}>
             <Head size={64}>
               {c.count} / {target}
@@ -198,10 +195,13 @@ export function Training({
               {c.count > target ? (
                 <T color={ink}>+{c.count - target} extra</T>
               ) : (
-                Math.floor(clock / 1000) + 's'
+                Math.max(0, target - c.count) + ' remaining'
               )}
               {c.invalid ? '  •  ' + c.invalid + ' partial' : ''}
             </T>
+            <Note>
+              {Math.floor(clock / 1000)}s · visibility {frames.current.at(-1)?.[3] ?? 0}%
+            </Note>
           </View>
           <View style={{ ...center, gap: 4 }}>
             <Tap
@@ -215,8 +215,8 @@ export function Training({
               on={submit}
               disabled={!frames.current.length || effort === 'Pain'}
             >
-              <T bold color={black}>
-                End and verify
+              <T bold size={16}>
+                Finish Session
               </T>
             </Tap>
             <Tap style={center} disabled={expired || effort === 'Pain'} on={() => P(!paused)}>
@@ -244,6 +244,7 @@ export function Training({
         >
           <T>Stop immediately</T>
         </Tap>
+        <ExerciseMuscles key={ex} name={ex} />
       </>
     )
   return (
@@ -301,6 +302,7 @@ export function Training({
             <Head size={17}>Camera verification</Head>
           </View>
           <Demo name={ex} />
+          <ExerciseMuscles key={ex} name={ex} />
           <Tap on={() => showSetup(!setup)} expanded={setup} style={{ ...between, ...line }}>
             <T size={14}>Camera positioning</T>
             <T color={ink}>{setup ? '−' : '+'}</T>
@@ -343,8 +345,8 @@ export function Training({
                 : 'Begin in a high plank. Bend the elbows and lower comfortably, then press back up.'}
           </T>
           <Note>
-            Stand side-on, 2–3 m from an upright phone. Show your whole body and hold still for three
-            seconds.
+            Keep the phone upright, 2–3 m away. Face any direction and hold still for three seconds. Keep
+            your whole body in frame. If joints overlap, turn slightly.
           </Note>
           <Note>
             Stop for pain. Video stays on device. Angles and timing go to the server. Auto-pause at 25

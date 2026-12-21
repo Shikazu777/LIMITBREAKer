@@ -2,33 +2,84 @@ export const exercises = ['Squat', 'Push-up', 'Plank'] as const
 export type Exercise = (typeof exercises)[number]
 export type Point = { x: number; y: number; visibility?: number }
 export type Sample = [time: number, angle: number, alignment: number, quality: number]
-function angle(a: Point, b: Point, c: Point) {
-  const x = Math.atan2(a.y - b.y, a.x - b.x) - Math.atan2(c.y - b.y, c.x - b.x)
-  return Math.round((Math.acos(Math.cos(x)) * 180) / Math.PI)
+export type WorldPoint = { x: number; y: number; z: number }
+
+// World landmarks use metres. Rotate their axes with the preview, without applying
+// its pixel scale, aspect ratio, cropping or translation to the 3D skeleton.
+export function orientWorld(world: WorldPoint[], project: (p: Point) => Point) {
+  const origin = project({ x: 0, y: 0 })
+  function axis(p: Point) {
+    const end = project(p)
+    const x = end.x - origin.x,
+      y = end.y - origin.y
+    const length = Math.hypot(x, y)
+    return { x: x / length, y: y / length }
+  }
+  const u = axis({ x: 1, y: 0 }),
+    v = axis({ x: 0, y: 1 })
+  return world.map(({ x, y, z }) => ({ x: x * u.x + y * v.x, y: x * u.y + y * v.y, z }))
 }
-// Convert normalized coordinates to isotropic coordinates before measuring.
-export function measure(points: Point[], exercise: Exercise, t: number, aspect: number): Sample {
-  return measurePose(points, exercise, t, aspect).sample
+function angle(a: WorldPoint, b: WorldPoint, c: WorldPoint) {
+  const x = a.x - b.x,
+    y = a.y - b.y,
+    z = a.z - b.z
+  const u = c.x - b.x,
+    v = c.y - b.y,
+    w = c.z - b.z
+  const magnitude = Math.hypot(x, y, z) * Math.hypot(u, v, w)
+  if (magnitude < 1e-6) return NaN
+  const cosine = (x * u + y * v + z * w) / magnitude
+  return Math.round((Math.acos(Math.min(1, Math.max(-1, cosine))) * 180) / Math.PI)
 }
-export function measurePose(points: Point[], exercise: Exercise, t: number, aspect: number) {
-  const sides = [0, 1].map((side) => {
-    const keys =
-      exercise === 'Squat'
-        ? [11, 23, 25, 27]
-        : exercise === 'Plank'
-          ? [11, 23, 27, 13]
-          : [11, 23, 27, 13, 15]
-    const joints = keys.map((i) => points[i + side])
-    const q = Math.min(...joints.map((p) => p?.visibility ?? 0))
-    if (!q) return [t, 0, 0, 0] as Sample
-    const [s, h, a, e, w] = joints.map((p) => ({ ...p, x: p.x * aspect }))
-    const upright = exercise === 'Squat' ? a.y > s.y : Math.abs(a.x - s.x) > Math.abs(a.y - s.y)
-    return [
-      t,
-      exercise === 'Squat' ? angle(h, a, e) : w ? angle(s, e, w) : angle(s, h, a),
-      exercise === 'Squat' ? 180 : angle(s, h, a),
-      upright ? Math.round(q * 100) : 0,
-    ] as Sample
+const required = {
+  Squat: [11, 23, 25, 27],
+  Plank: [11, 23, 27, 13],
+  'Push-up': [11, 23, 27, 13, 15],
+}
+export function measure(
+  points: Point[],
+  exercise: Exercise,
+  t: number,
+  aspect: number,
+  world?: WorldPoint[],
+): Sample {
+  return measurePose(points, exercise, t, aspect, world).sample
+}
+export function measurePose(
+  points: Point[],
+  exercise: Exercise,
+  t: number,
+  aspect: number,
+  world?: WorldPoint[],
+) {
+  const missing: Sample = [t, 0, 0, 0]
+  const sides = [0, 1].map((side): Sample => {
+    const keys = required[exercise].map((i) => i + side)
+    // Android exposes confidence on image landmarks only. Never infer visibility from depth.
+    const q = Math.min(
+      ...keys.map((i) => {
+        const p = points[i]
+        return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? (p.visibility ?? 0) : 0
+      }),
+    )
+    if (!Number.isFinite(q) || q <= 0 || q > 1) return missing
+    const joints = keys.map((i) =>
+      world?.length ? world[i] : { x: points[i].x * aspect, y: points[i].y, z: 0 },
+    )
+    if (joints.some((p) => !p || ![p.x, p.y, p.z].every(Number.isFinite))) return missing
+    const [shoulder, hip, leg, limb, wrist] = joints
+    const squat = exercise === 'Squat'
+    const ankle = squat ? limb : leg
+    // Yaw changes x and z together. Use the whole ground plane for floor exercises.
+    const span = Math.hypot(ankle.x - shoulder.x, ankle.z - shoulder.z)
+    const rise = ankle.y - shoulder.y
+    if (squat ? leg.y <= shoulder.y || (world?.length && rise <= span) : span <= Math.abs(rise))
+      return missing
+    if (world?.length && !squat && (wrist ?? limb).y <= shoulder.y) return missing
+    const alignment = squat ? 180 : angle(shoulder, hip, ankle)
+    const bend = squat ? angle(hip, leg, ankle) : wrist ? angle(shoulder, limb, wrist) : alignment
+    if (!Number.isFinite(bend + alignment)) return missing
+    return [t, bend, alignment, Math.round(q * 100)]
   })
   const side = sides[0][3] >= sides[1][3] ? 0 : 1
   const joint = exercise === 'Squat' ? 25 : exercise === 'Push-up' ? 13 : 23

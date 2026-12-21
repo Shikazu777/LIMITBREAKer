@@ -81,7 +81,23 @@ export function comparison(days: Day[], exercise: Exercise) {
 
 export const frequencies = ['Off', 'Milestones', 'Regular']
 export type Message = { sequence: number; key: string; at: number; text: string; source: string }
+export const tones = ['Supportive', 'Balanced', 'Strict'] as const
+export type Tone = (typeof tones)[number]
+export function greeting(focus: Focus, tone: Tone) {
+  if (tone === 'Balanced') return focus.opening
+  const lines: Record<Focus['id'], [string, string]> = {
+    drive: ['You showed up. That counts.', 'Still weak. But you showed up.'],
+    brace: ['Every small step adds up.', 'One step. No shortcuts.'],
+    balance: ['Your promise is worth keeping.', 'Hold your line. Keep your word.'],
+    stride: ['Take your time. Find your balance.', 'No wasted movement.'],
+    press: ['You learn something with every rep.', 'Make every rep deliberate.'],
+    posture: ['Relax your shoulders. You’ve got this.', 'Stay sharp. Keep control.'],
+    base: ['Your patience is paying off.', 'Discipline starts with the basics.'],
+  }
+  return lines[focus.id][tone === 'Strict' ? 1 : 0]
+}
 export type Companion = {
+  tone?: Tone
   rival: Focus['id'] | null
 
   frequency: string

@@ -321,6 +321,15 @@ test('verified receipts reconcile attribute gains, progress, score and daily lim
   assert.ok(assess(p, now + 20000, now + 50000).score > 0)
 })
 const strict = { frequency: 'Regular' }
+test('tone persists independently of frequency and does not trigger a check-in', () => {
+  const s = setup(),
+    state = view(s, 'a', player(), now)
+  const set = (b: Record<string, string>) => companion(s, 'a', state, 'companion', b)
+  assert.throws(() => set({ ...strict, tone: 'Unknown' }))
+  assert.deepEqual(set({ ...strict, tone: 'Strict' }).recent, [])
+  assert.equal(readCompanion(s, 'a').tone, 'Strict')
+  assert.equal(set({ frequency: 'Off' }).tone, 'Strict')
+})
 test('companion defaults on, bounded, isolated from training and removed on deletion', () => {
   const s = setup(),
     p = player()

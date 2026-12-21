@@ -1,9 +1,17 @@
 import { Activate } from './Custom'
-import { stills } from './stills'
+import { LinearGradient } from 'expo-linear-gradient'
+import { stills, illustrated, sheet } from './stills'
 import { ChevronRight, ExternalLink, MessageSquareText } from 'lucide-react-native'
 import React, { useState } from 'react'
-import { Image, Linking, View } from 'react-native'
-import { comparison, focusFor, frequencies, rivals, type Focus } from '../../packages/characters'
+import { Image, Linking, View, ScrollView, useWindowDimensions } from 'react-native'
+import {
+  comparison,
+  focusFor,
+  frequencies,
+  greeting,
+  tones,
+  type Focus,
+} from '../../packages/characters'
 import type { Props, State } from './client'
 import { guide, regions } from './guide'
 import { MuscleMap } from './MuscleMap'
@@ -13,6 +21,7 @@ import {
   border,
   Btn,
   Card,
+  center,
   Choices,
   gray,
   Head,
@@ -83,20 +92,88 @@ function adaptation(s: State, focus: Focus) {
 }
 const order: Focus['id'][] = ['drive', 'brace', 'balance', 'posture', 'stride', 'press', 'base']
 const roster = order.map((id) => focusFor(id)!)
+const shortNames = ['Toji', 'Jinwoo', 'Zoro', 'Gojo', 'Levi', 'Baki', 'Lee']
 function Portrait({ focus, avatar = false }: { focus: Focus; avatar?: boolean }) {
-  const still = stills[focus.id]
-  if (!still) return null
+  const tile = illustrated[focus.id],
+    still = stills[focus.id]
+  const name = guide[focus.id].name
+  if (still)
+    return (
+      <Image
+        source={still.source}
+        accessibilityLabel={name + ' · ' + still.series + ' · ' + still.episode}
+        resizeMode="cover"
+        style={{ width: '100%', height: '100%' }}
+      />
+    )
+  if (tile === undefined)
+    return (
+      <View style={{ ...center, flex: 1, backgroundColor: '#192630' }}>
+        <Head color="#82AEC4" size={avatar ? 16 : 66}>
+          {name
+            .split(' ')
+            .map((n) => n[0])
+            .join('')}
+        </Head>
+      </View>
+    )
+  const scale = avatar ? 218 : 100
   return (
-    <Image
-      source={still.source}
-      accessibilityLabel={guide[focus.id].name + ' · ' + still.series + ' · ' + still.episode}
-      resizeMode={avatar ? 'cover' : 'contain'}
-      style={
-        avatar
-          ? { width: 42, height: 42, borderRadius: 21 }
-          : { width: '100%', aspectRatio: 16 / 9, borderRadius: 10 }
-      }
-    />
+    <View
+      style={{
+        width: '100%',
+        aspectRatio: 1,
+        overflow: 'hidden',
+        transform: [{ scaleX: tile === 0 ? -1 : 1 }],
+      }}
+    >
+      <Image
+        source={sheet}
+        accessibilityLabel={name + ' · design illustration'}
+        resizeMode="stretch"
+        style={{
+          position: 'absolute',
+          width: `${scale * 2}%`,
+          height: `${scale * 2}%`,
+          left: `${(100 - scale) / 2 - (tile % 2) * scale}%`,
+          top: tile > 1 ? `-${scale}%` : '0%',
+        }}
+      />
+    </View>
+  )
+}
+function Voice({
+  s,
+  save,
+  focus,
+  detail = false,
+}: Pick<Props, 's' | 'save'> & { focus: Focus; detail?: boolean }) {
+  const tone = s.companion.tone ?? 'Balanced'
+  const resting =
+    s.plan.rest ||
+    s.day.recovery ||
+    s.day.sessions.some((x) => x.effort === 'Pain' || x.effort === 'Hard') ||
+    s.day.review === 'Tired'
+  return (
+    <>
+      <Card style={{ gap: 8, padding: detail ? 17 : 14 }}>
+        <T size={detail ? 19 : 15} style={{ fontFamily: 'InterItalic' }}>
+          “{resting ? 'Recovery comes first. Take today to rest.' : greeting(focus, tone)}”
+        </T>
+        <Note>— {guide[focus.id].name}</Note>
+      </Card>
+      <View style={{ gap: 8 }}>
+        <Label size={12}>Companion tone</Label>
+        <Sections
+          tone={detail ? 'pill' : 'rail'}
+          items={[...tones]}
+          value={tone}
+          set={(value) => {
+            if (value !== tone) void save('companion', { frequency: s.companion.frequency, tone: value })
+          }}
+        />
+      </View>
+    </>
   )
 }
 function Meta({ focus }: { focus: Focus }) {
@@ -116,7 +193,11 @@ function Meta({ focus }: { focus: Focus }) {
   )
 }
 export function Rivals({ s, go, save }: Props) {
-  const { ink: cyan, edge, tint } = useTheme()
+  const { accent: cyan } = useTheme()
+  const rail = React.useRef<ScrollView>(null)
+  const [more, setMore] = useState(false)
+  const { width, height } = useWindowDimensions()
+  const step = (Math.min(510, width) - 78) / 4
   const focus = focusFor(s.companion.rival) ?? roster[0],
     active = s.p.activeRivals?.includes(focus.id),
     ref = guide[focus.id],
@@ -125,79 +206,129 @@ export function Rivals({ s, go, save }: Props) {
     focus.id === 'drive' ? ['Shoulders', 'Upper Back', 'Lats'] : ref.areas.map((x) => regions[x][0])
   return (
     <>
-      <Tap label="Rival details" on={open}>
-        <Card style={{ gap: 9 }}>
-          <View style={between}>
-            <Label color={cyan}>{active ? 'Selected rival' : 'Rival preview'}</Label>
-            <ChevronRight size={17} color={gray} />
-          </View>
+      <View style={{ gap: 14 }}>
+        <Tap
+          label="Rival details"
+          on={open}
+          style={{
+            aspectRatio: height < 865 ? 1.26 : 1.21,
+            width: '100%',
+            backgroundColor: '#131419',
+            borderRadius: 14,
+            overflow: 'hidden',
+            borderColor: border,
+            borderWidth: 1,
+            justifyContent: 'flex-start',
+          }}
+        >
           <Portrait focus={focus} />
-          <Head size={24}>{ref.name}</Head>
-          <Note>
-            {ref.series} · {focus.name}
-          </Note>
-        </Card>
-      </Tap>
-      <View style={{ gap: 10 }}>
-        <Label>Select Rival</Label>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {roster.map((r) => {
-            const selected = !!s.p.activeRivals?.includes(r.id)
-            const name = guide[r.id].name
-            return (
-              <Tap
-                key={r.id}
-                label={name}
-                on={() => go('Guide/' + r.id)}
-                selected={selected}
-                style={{
-                  ...row,
-                  justifyContent: 'center',
-                  gap: 6,
-                  minHeight: 44,
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: selected ? edge : border,
-                  backgroundColor: selected ? tint : 'transparent',
-                }}
-              >
-                <Portrait focus={r} avatar />
-                <T size={13} color={selected ? cyan : white}>
-                  {selected ? '✓ ' : ''}
-                  {name}
-                </T>
-              </Tap>
-            )
-          })}
-        </View>
-      </View>
-      <Tap on={open} label="Target muscle focus">
-        <Card style={{ gap: 7 }}>
-          <Label>Target Focus</Label>
-          <T bold size={15}>
-            Target: {tags.slice(0, -1).join(', ')} &amp; {tags.at(-1)}
-          </T>
-          <View style={{ ...row, flexWrap: 'wrap', gap: 6 }}>
-            {tags.map((t) => (
-              <View
-                key={t}
-                style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 4,
-                  borderRadius: 18,
-                  backgroundColor: tint,
-                }}
-              >
-                <T size={12} color={cyan}>
-                  {t}
-                </T>
-              </View>
-            ))}
+          <LinearGradient
+            colors={['#08080A00', '#08080AEC']}
+            style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '44%' }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              left: 12,
+              top: 12,
+              backgroundColor: '#24242ADD',
+              borderWidth: 1,
+              borderColor: '#38383F',
+              borderRadius: 5,
+              paddingHorizontal: 7,
+              paddingVertical: 4,
+            }}
+          >
+            <Label size={10} strong>
+              {active ? 'Selected rival' : 'Rival preview'}
+            </Label>
           </View>
-        </Card>
-      </Tap>
+          <View style={{ position: 'absolute', left: 15, bottom: 15, right: 15, gap: 4 }}>
+            <Head size={24}>{ref.name}</Head>
+            <Meta focus={focus} />
+          </View>
+        </Tap>
+        <View style={{ gap: 9 }}>
+          <Label>Select Rival</Label>
+          <View style={{ ...row, gap: 0 }}>
+            <ScrollView
+              ref={rail}
+              style={{ flex: 1 }}
+              onScroll={(e) => setMore(e.nativeEvent.contentOffset.x > step)}
+              scrollEventThrottle={80}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={step}
+              decelerationRate="fast"
+            >
+              {roster.map((r, i) => (
+                <Tap
+                  key={r.id}
+                  label={guide[r.id].name}
+                  on={() => go('Guide/' + r.id)}
+                  selected={s.p.activeRivals?.includes(r.id)}
+                  style={{ alignItems: 'center', gap: 5, width: step }}
+                >
+                  <View
+                    style={{
+                      width: Math.min(54, step - 6),
+                      height: Math.min(54, step - 6),
+                      borderRadius: 28,
+                      padding: 2,
+                      borderWidth: 2,
+                      borderColor: r.id === focus.id ? cyan : border,
+                    }}
+                  >
+                    <View style={{ flex: 1, borderRadius: 25, overflow: 'hidden' }}>
+                      <Portrait focus={r} avatar />
+                    </View>
+                  </View>
+                  <T size={12} color={r.id === focus.id ? white : gray}>
+                    {shortNames[i]}
+                  </T>
+                </Tap>
+              ))}
+            </ScrollView>
+            <Tap
+              label={more ? 'Previous rivals' : 'More rivals'}
+              style={{ width: 44, ...center }}
+              on={() => rail.current?.scrollTo({ x: more ? 0 : step * 3, animated: true })}
+            >
+              <ChevronRight
+                size={18}
+                color={gray}
+                style={{ transform: [{ rotate: more ? '180deg' : '0deg' }] }}
+              />
+            </Tap>
+          </View>
+        </View>
+        <Tap on={() => go('Guide/' + focus.id + '/X-ray')} label="Target muscle focus">
+          <Card style={{ gap: 7 }}>
+            <Label>Target Focus</Label>
+            <T bold size={15}>
+              Target: {tags.slice(0, -1).join(', ')} &amp; {tags.at(-1)}
+            </T>
+            <View style={{ ...row, flexWrap: 'wrap', gap: 6 }}>
+              {tags.map((t) => (
+                <View
+                  key={t}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 4,
+                    borderRadius: 18,
+                    backgroundColor: '#192C37',
+                  }}
+                >
+                  <T size={12} color={cyan}>
+                    {t}
+                  </T>
+                </View>
+              ))}
+            </View>
+          </Card>
+        </Tap>
+        <Voice s={s} save={save} focus={focus} />
+      </View>
       <Card>
         <Label>Active rivals · {s.p.activeRivals?.length ?? 0}/2</Label>
         {(s.p.activeRivals ?? []).map((id) => {
@@ -251,7 +382,7 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
   const focus = focusFor(route.split('/')[1])!
   const ref = guide[focus.id],
     active = s.p.activeRivals?.includes(focus.id)
-  const [section, setSection] = useState('Overview')
+  const [section, setSection] = useState(route.endsWith('/X-ray') ? 'X-ray' : 'Overview')
   const { ink } = useTheme()
   return (
     <>
@@ -265,7 +396,11 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
       </View>
       {section === 'Overview' ? (
         <>
-          <Portrait focus={focus} />
+          {(stills[focus.id] || illustrated[focus.id] !== undefined) && (
+            <View style={{ aspectRatio: 1.35, overflow: 'hidden', borderRadius: 14 }}>
+              <Portrait focus={focus} />
+            </View>
+          )}
           <Card>
             <Title>{focus.name}</Title>
             <T>{ref.bio}</T>
@@ -292,6 +427,7 @@ export function Reference({ s, route, go, save, run }: Props & { route: string }
       ) : section === 'X-ray' ? (
         <>
           <MuscleMap areas={ref.areas}>
+            <Voice s={s} save={save} focus={focus} detail />
             <Card>
               <Label>
                 Primary · {focus.id === 'drive' ? 'Upper back & lats' : regions[ref.areas[0]][0]}

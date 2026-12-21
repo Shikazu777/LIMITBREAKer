@@ -33,7 +33,7 @@ Send POST /api/{action} with Content-Type application/json. Authenticated calls 
 | state | stats includes seven skills, legacy five campaign attributes, XP and combat power. Current day includes frozen opportunities, rest history and optional raid. challenge describes Sunday availability and stages. |
 | finish | The saved session receipt includes xp, record, verifiedQuest, gains, weekly preparation and assessment changes. |
 | manual, practice, lesson, walk, battle | Retired. Requests cannot grant completion or rewards. |
-| companion | request and frequency (Off, Milestones or Regular). |
+| companion | request and frequency (Off, Milestones or Regular) and optional tone (Supportive, Balanced or Strict). Omitting tone retains the saved value. Tone changes do not send a check-in. |
 | verifyWalk | Walking ticket and ordered samples of elapsed ms, interval ms, metres, step delta and estimated accuracy in metres. Never send coordinates. |
 | read | request. Marks retained system alerts read. |
 | checkin | request. Requires enabled messages. Selects a safe topic with local rules or optional loopback inference. The server controls message content and source. |

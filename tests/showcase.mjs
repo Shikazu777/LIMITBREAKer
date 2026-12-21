@@ -32,7 +32,7 @@ try {
     state.p.profile.zone = 'Asia/Kolkata'
     state.p.profile.name = 'ShadowMonarch'
     state.p.profile.nutritionGoals = { kcal: 2200, protein: 140, carbs: 260, fat: 75 }
-    Object.assign(state.companion, { rival: 'drive' })
+    Object.assign(state.companion, { rival: 'drive', tone: 'Strict' })
     Object.assign(stats, { level: 24, xp: 5952 })
     Object.assign(history[0], { consistency: 98 })
     stats.skills.forEach((skill, i) => {

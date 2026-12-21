@@ -1,5 +1,4 @@
 import type { Focus } from '../../packages/characters'
-import type { Slug } from 'react-native-body-highlighter'
 
 export const regions = {
   chest: ['Chest', 'Push-up', 'Lower to a comfortable depth. Keep both hands evenly loaded.'],
@@ -20,7 +19,7 @@ export const regions = {
   gluteal: ['Glutes', 'Squat', 'Drive through both feet and finish standing tall without leaning back.'],
   hamstring: ['Hamstrings', 'Squat', 'Sit your hips back slightly and keep your feet planted.'],
   calves: ['Calves', 'Squat', 'Keep both heels supported and reduce the depth if they lift.'],
-} as const satisfies Partial<Record<Slug, readonly [string, string, string]>>
+} as const
 export type Region = keyof typeof regions
 type Reference = {
   name: string

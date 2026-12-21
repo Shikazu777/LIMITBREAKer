@@ -13,8 +13,8 @@ The in-app links are in `apps/mobile/guide.ts`. Toji's 188 cm, 86 kg and S-tier 
 
 Wikipedia entries are secondary references. Philosophy, movement suggestions and training roles are editorial interpretations. Generic anatomical diagrams illustrate training priorities.
 
-## Built-in portrait policy
+## Development artwork
 
-Use only original anime stills supplied for this project. Record each series and episode in apps/mobile/stills.ts and check distribution rights before release. No generated likenesses, fan art or images derived from UI mockups. The seven entries currently have no verified stills. No missing portrait is silently replaced. Custom rivals use the owner’s own optional upload.
+The development UI reuses the four portraits from the supplied Rivals design for Toji, Jinwoo, Zoro and Gojo. They are illustrations. Levi, Baki and Rock Lee display initials. No original episode stills have been verified. Record the series and episode for supplied stills in `apps/mobile/stills.ts` and check distribution rights before release. Custom rivals retain the owner's optional upload.
 
-The muscle diagram uses the vector assets from react-native-body-highlighter 3.2.0 under its [MIT license](BODY_HIGHLIGHTER_LICENSE.txt). Figures show generic training regions. There is no body scan or individualized muscle measurement.
+The shared SVG in `apps/mobile/Anatomy.tsx` shows generic training regions. The exercise library determines the highlights during training. The camera does not measure muscle activation.

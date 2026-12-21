@@ -1,4 +1,10 @@
-import { focusFor, defaultCompanion, frequencies, type Companion } from '../../packages/characters.ts'
+import {
+  focusFor,
+  defaultCompanion,
+  frequencies,
+  tones,
+  type Companion,
+} from '../../packages/characters.ts'
 import { classes, sessions } from '../../packages/rules.ts'
 import type { State, Body } from './game.ts'
 import { guard, type Store } from './store.ts'
@@ -6,7 +12,13 @@ export function readCompanion(s: Store, id: string): Companion {
   const row = s.one('SELECT settings FROM companions WHERE uid=?', id)
   if (!row) return defaultCompanion()
   const saved = JSON.parse(row.settings)
-  if ('rival' in saved) return { rival: saved.rival, frequency: saved.frequency, recent: saved.recent }
+  if ('rival' in saved)
+    return {
+      ...(tones.includes(saved.tone) ? { tone: saved.tone } : {}),
+      rival: saved.rival,
+      frequency: saved.frequency,
+      recent: saved.recent,
+    }
   // Legacy preset indexes do not identify a user-selected rival.
   const current = { ...defaultCompanion(), frequency: saved.frequency }
   s.run('UPDATE companions SET settings=? WHERE uid=?', JSON.stringify(current), id)
@@ -167,16 +179,19 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
   pref = { ...pref, rival: focusFor(which)?.id ?? null, recent: changed ? [] : pref.recent }
   if (action === 'companion') {
     guard(frequencies.includes(b.frequency))
+    if (b.tone !== undefined) guard(tones.includes(b.tone))
     pref = {
       ...pref,
       frequency: b.frequency,
-
+      ...(b.tone !== undefined ? { tone: b.tone } : {}),
       recent: b.frequency === 'Off' ? [] : pref.recent,
     }
   }
   if (action === 'checkin') guard(pref.frequency !== 'Off', 'Enable companion messages first.')
   const rotation = (pref.recent[0]?.sequence ?? 0) + 1
-  const e = pref.frequency !== 'Off' ? event(v, action, b, pref.frequency, rotation) : undefined
+  const toneChange = action === 'companion' && b.tone !== undefined
+  const e =
+    pref.frequency !== 'Off' && !toneChange ? event(v, action, b, pref.frequency, rotation) : undefined
   if (
     e &&
     (!pref.recent.some((x) => x.key === e.key) || action === 'checkin' || action === 'companion')
@@ -205,9 +220,15 @@ export function companion(s: Store, id: string, v: State, action: string, b: Bod
         !e.rest && focus && action === 'finish' && v.day.sessions.at(-1)?.exercise === focus.exercise
           ? focus.cue
           : ''
-      return [!e.rest && focus && j % 2 === 0 ? focus.opening : prompts[j], e.body.trim(), tip]
-        .filter(Boolean)
-        .join(' ')
+      const intro = !e.rest && focus && j % 2 === 0 ? focus.opening : prompts[j]
+      const encouragement = e.rest
+        ? ''
+        : pref.tone === 'Supportive'
+          ? 'Take your time.'
+          : pref.tone === 'Strict'
+            ? 'Stay focused.'
+            : ''
+      return [intro, encouragement, e.body.trim(), tip].filter(Boolean).join(' ')
     })
     const prefix = custom ? custom.name + ' · ' : focus ? focus.name + ' · ' : ''
     const text =
